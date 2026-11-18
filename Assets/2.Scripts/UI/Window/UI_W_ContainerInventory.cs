@@ -13,7 +13,7 @@ public class UI_W_ContainerInventory : MonoBehaviour, IUI_WindowContent
         if (Bag != null) Bag.OnMoved -= OnBagMoved;
     }
 
-    // Ȯ������ ������ �ٸ� UI_ItemGrid�� �̵��ߴٸ� �ݱ�
+    // 열어 둔 가방이 다른 UI_ItemGrid로 이동했다면 닫기
     private void OnBagMoved() => Window.WindowClose();
 
     public void Init(Item_Container bag)

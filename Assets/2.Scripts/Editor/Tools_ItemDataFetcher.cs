@@ -8,7 +8,8 @@ using GoogleSheetsToUnity;
 public class Tools_ItemDataFetcher : EditorWindow
 {
     private static readonly string SheetID    = "1UCd3jIo20DEq1X40wNzIar4UIqBldI7rN66u5g6hwUc";
-    private static readonly string SaveDir    = "Assets/Resources/Data"; // 시트별 파일 저장 폴더 (ItemData_{종류}.json)
+    private static readonly string SaveDir    = "GameData/ItemData"; // 시트별 파일 저장 폴더 (ItemData_{종류}.json) — 프로젝트 루트 기준
+    private static readonly string RecipeDir  = "GameData/RecipeData"; // 레시피 파일 저장 폴더 (HideoutFurniture_RecipeData.json) — 프로젝트 루트 기준
 
     private static int            TotalSheets;
     private static int            LoadedSheets;
@@ -17,7 +18,7 @@ public class Tools_ItemDataFetcher : EditorWindow
     [MenuItem("Tools/Dead Outlook/구글시트 업데이트")]
     public static void FetchItemData()
     {
-        TotalSheets  = Enum.GetValues(typeof(EItemType)).Length;
+        TotalSheets  = Enum.GetValues(typeof(EItemType)).Length + 1; // 아이템 시트들 + 레시피 시트
         LoadedSheets = 0;
         TotalItems   = 0;
 
@@ -31,6 +32,9 @@ public class Tools_ItemDataFetcher : EditorWindow
             SpreadsheetManager.Read(new GSTU_Search(SheetID, sheetName),
                 sheet => OnSheetLoaded(sheet, capturedType));
         }
+
+        // 은신처 가구 레시피 시트
+        SpreadsheetManager.Read(new GSTU_Search(SheetID, "HideoutFurniture_Recipe_Sheet"), OnRecipeSheetLoaded);
     }
 
     // 시트 하나를 읽으면 바로 그 시트의 파일 저장
@@ -84,6 +88,51 @@ public class Tools_ItemDataFetcher : EditorWindow
                 break;
         }
 
+        OnSheetDone();
+    }
+
+    // 레시피 시트 읽기 — 제작할 물건 | 재료1 | 개수 | 재료2 | 개수 … (재료는 빈 칸이 나올 때까지)
+    private static void OnRecipeSheetLoaded(GstuSpreadSheet sheet)
+    {
+        RecipeDataList data = new RecipeDataList();
+
+        foreach (var pair in sheet.rows.primaryDictionary)
+        {
+            if (pair.Key == 1) continue; // 제목 줄
+
+            List<GSTU_Cell> cells = pair.Value;
+            if (cells.Count < 1 || string.IsNullOrEmpty(cells[0].value)) continue; // 제작할 물건 없음
+
+            try
+            {
+                FRecipe recipe = new FRecipe
+                {
+                    Result = cells[0].value.Trim(),
+                    Name   = cells.Count > 1 && !string.IsNullOrEmpty(cells[1].value) ? cells[1].value.Trim() : "", // B열 — 이름
+                };
+                for (int i = 2; i + 1 < cells.Count; i += 2) // C열부터 재료 · 개수
+                {
+                    if (string.IsNullOrEmpty(cells[i].value)) break; // 재료 끝
+                    recipe.Materials.Add(new FRecipeMaterial { ID = cells[i].value.Trim(), Count = int.Parse(cells[i + 1].value) });
+                }
+                data.Recipes.Add(recipe);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tools_ItemDataFetcher] 레시피 파싱 실패 Row {pair.Key}: {e.Message}");
+            }
+        }
+
+        if (!Directory.Exists(RecipeDir)) Directory.CreateDirectory(RecipeDir);
+        File.WriteAllText($"{RecipeDir}/HideoutFurniture_RecipeData.json", JsonUtility.ToJson(data, true));
+        Debug.Log($"[Tools_ItemDataFetcher] 레시피 저장 — {data.Recipes.Count}개 → {RecipeDir}/HideoutFurniture_RecipeData.json");
+
+        OnSheetDone();
+    }
+
+    // 시트 하나 끝 — 모두 끝나면 새로고침 · 완료 로그
+    private static void OnSheetDone()
+    {
         LoadedSheets++;
         if (LoadedSheets < TotalSheets) return;
 

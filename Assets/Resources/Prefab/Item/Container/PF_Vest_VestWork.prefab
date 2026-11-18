@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1123624283016913618}
   - component: {fileID: 3444911629331665281}
   - component: {fileID: 5483283226828131624}
-  m_Layer: 6
+  m_Layer: 7
   m_Name: PF_Vest_VestWork
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -158,6 +158,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 4a47c187d4984b74fb37c22a80aa4318, type: 3}
       propertyPath: m_Name
       value: VestWork
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 4a47c187d4984b74fb37c22a80aa4318, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

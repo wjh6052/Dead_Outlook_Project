@@ -1,6 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class Mgr_Item : MonoBehaviour
 {
@@ -8,30 +11,38 @@ public class Mgr_Item : MonoBehaviour
     [SerializeField] private List<Item>     DebugItems     = new List<Item>();     // 디버그용 인스펙터 확인
     [SerializeField] private List<Item_Container> DebugBagItems  = new List<Item_Container>(); // 가방 아이템 디버그용
 
-    // ERarity 순서대로 — Normal, Rare, Epic, Unique, Legendary
-    [SerializeField] private Color[] RarityColors = new Color[]
-    {
-        new Color(0.59f, 0.59f, 0.59f, 0.39f), // Normal    — 회색
-        new Color(0.39f, 0.71f, 1.00f, 0.39f), // Rare      — 하늘색
-        new Color(0.71f, 0.39f, 1.00f, 0.39f), // Epic      — 보라색
-        new Color(1.00f, 0.78f, 0.00f, 0.39f), // Unique    — 노란색
-        new Color(0.39f, 1.00f, 0.59f, 0.39f), // Legendary — 초록색
-    };
+    private Dictionary<string, FRecipe>          Recipes      = new Dictionary<string, FRecipe>();          // 제작할 물건별 레시피 (예: Box_Fridge)
+    [SerializeField] private List<FRecipe>       DebugRecipes = new List<FRecipe>();                       // 디버그용 인스펙터 확인
 
 
     public static Mgr_Item Inst { get; private set; }
 
-    // 아이템 데이터를 불러온 뒤, 아이템이 들어왔을 때만 싱글톤 등록 (Mgr_Game.C_GameStart가 Inst로 준비 완료 확인)
+    // 싱글톤 등록 — 아이템 불러오기는 Mgr_Game이 C_ItemMgrSetUp으로 실행
     private void Awake()
+    {
+        Inst = this;
+    }
+
+    // 준비 — 아이템 데이터 불러오기, 결과를 onComplete로 전달 (Mgr_Game이 실행 · 대기)
+    public IEnumerator C_ItemMgrSetUp(Action<bool> onComplete)
     {
         LoadFromJson();
 
-        if (Items.Count > 0) Inst = this;
-        else Debug.LogWarning("[Mgr_Item] 불러온 아이템이 없어 Inst를 등록하지 않음 — 게임 시작이 대기 상태로 멈춤");
+        // 불러온 아이템이 없으면 알림 후 키 입력 시 게임 종료
+        if (Items.Count == 0)
+        {
+            yield return Mgr_Game.Inst.C_WaitAnyButton("아이템 준비 실패 — 불러온 아이템 없음 (아무 키나 눌러 종료)");
+            Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+            yield break;
+        }
+
+        LoadRecipes(); // 레시피 — 재료 ID 확인을 위해 아이템 다음에
+
+        onComplete?.Invoke(true);
     }
 
 
-    // 월드에 아이템 스폰
+    // 월드에 아이템 스폰 — map을 넘기면 그 맵에, 없으면 현재 맵에 등록
     public void SpawnItem(Item item, Vector3 pos)
     {
         if (item?.Prefab == null)
@@ -43,33 +54,53 @@ public class Mgr_Item : MonoBehaviour
         GameObject go = Instantiate(item.Prefab, pos, Quaternion.identity);
         Interactable_Item worldItem = go.GetComponent<Interactable_Item>() ?? go.AddComponent<Interactable_Item>();
         worldItem.Init(item, pos);
+
+        // 현재 맵에 등록
+        MapController map = Mgr_Map.Inst.CurrentMap;
+        if (map != null)
+        {
+            SceneManager.MoveGameObjectToScene(go, map.gameObject.scene); // 현재 맵 씬으로 이동
+            map.AddDropItem(worldItem);
+        }
     }
 
-
-    // ERarity에 해당하는 색상 반환
-    public Color GetRarityColor(ERarity rarity) => RarityColors[(int)rarity];
 
     public IEnumerable<Item> GetAllItems() => Items.Values;
 
     // ID로 아이템 반환
     public Item GetItem(string id)
     {
-        Items.TryGetValue(id, out Item item);
-        return item?.Copy();
+        return GetItemData(id)?.Copy();
     }
 
-    // ItemSpawnData 기반으로 희귀도 결정 후 랜덤 아이템 반환 — null이면 미등장
-    public Item GetRandomItem(ItemSpawnData data)
+    // ID로 원본 데이터 반환 — 복사 없음, 표시용 읽기 전용 (수정 금지 · 인벤토리에 넣지 말 것)
+    public Item GetItemData(string id)
     {
-        ERarity? rarity = data.PickRarity();
-        if (rarity == null) return null;
+        Items.TryGetValue(id, out Item item);
+        return item;
+    }
 
-        List<Item> filtered = new List<Item>();
-        foreach (Item item in Items.Values)
-            if (item.ItemType == data.ItemType && item.Rarity == rarity.Value) filtered.Add(item);
+    // 저장 목록으로 아이템 생성 · 배치 — Parent 0은 target 칸에, 그 외는 그 번호 가방 안에 (저장된 위치 그대로)
+    public void LoadItems(InventoryData target, List<FBoxItemSave> saves)
+    {
+        if (saves == null) return;
 
-        if (filtered.Count == 0) return null;
-        return filtered[UnityEngine.Random.Range(0, filtered.Count)].Copy();
+        List<Item> created = new List<Item>(); // 번호(1부터)로 가방 찾기 — 없는 ID도 null로 자리 유지
+        foreach (FBoxItemSave save in saves)
+        {
+            Item item = GetItem(save.ID);
+            created.Add(item);
+            if (item == null) { Debug.LogWarning($"[Mgr_Item] 없는 아이템 ID: {save.ID}"); continue; }
+
+            item.SetAmount(save.Amount);
+            item.SetSlot(save.SlotX, save.SlotY);
+            if (save.IsRotated) item.ToggleRotation();
+
+            InventoryData into = save.Parent == 0 ? target : (created[save.Parent - 1] as Item_Container)?.ContainerInventory;
+            if (into == null) { Debug.LogWarning($"[Mgr_Item] 담긴 가방 없음 — {save.ID} 건너뜀 (Parent {save.Parent})"); continue; }
+
+            into.Items.Add(item); // 저장된 위치 그대로 (자동 배치 X)
+        }
     }
 
     
@@ -141,17 +172,25 @@ public class Mgr_Item : MonoBehaviour
         RefreshDebugList();
     }
 
-    // ItemData_{종류}.json 불러오기 — 파일이 없으면 경고 후 빈 목록
+    // ItemData_{종류}.json 불러오기 — 파일이 없거나 읽기 실패면 경고 후 빈 목록
     private List<T> LoadList<T>(EItemType itemType) where T : ItemDataDTO
     {
-        TextAsset jsonFile = Resources.Load<TextAsset>($"Data/ItemData_{itemType}");
-        if (jsonFile == null)
+        string path = GetItemDataPath(itemType);
+        if (!File.Exists(path))
         {
-            Debug.LogWarning($"[Mgr_Item] ItemData_{itemType}.json 없음 — Tools/Dead Outlook/구글시트 업데이트 실행 필요");
+            Debug.LogWarning($"[Mgr_Item] ItemData_{itemType}.json 없음 — Tools/Dead Outlook/구글시트 업데이트 실행 필요: {path}");
             return new List<T>();
         }
 
-        return JsonUtility.FromJson<ItemDataList<T>>(jsonFile.text).Items;
+        try   { return JsonUtility.FromJson<ItemDataList<T>>(File.ReadAllText(path)).Items; }
+        catch (Exception e) { Debug.LogWarning($"[Mgr_Item] ItemData_{itemType}.json 읽기 실패: {path}\n{e.Message}"); return new List<T>(); }
+    }
+
+    // 아이템 데이터 파일 경로 — {게임 폴더}/GameData/ItemData/ItemData_{종류}.json
+    private string GetItemDataPath(EItemType itemType)
+    {
+        string root = Path.GetDirectoryName(Application.dataPath);
+        return Path.Combine(root, "GameData", "ItemData", $"ItemData_{itemType}.json");
     }
 
     // 공통 리소스 불러오기 — 희귀도 · 아이콘 · 프리팹 (경로가 틀리면 기본값으로 대체)
@@ -200,6 +239,67 @@ public class Mgr_Item : MonoBehaviour
         }
 
         //Debug.Log("아이템 로드 완료");
+    }
+
+    #endregion
+
+
+
+    #region 레시피
+
+    // 제작할 물건의 레시피 (예: Box_Fridge) — 없으면 null
+    public FRecipe GetRecipe(string furnitureId)
+    {
+        Recipes.TryGetValue(furnitureId, out FRecipe recipe);
+        return recipe;
+    }
+
+    // 모든 레시피 — 제작 패널 목록용
+    public IEnumerable<FRecipe> GetAllRecipes()
+    {
+        return Recipes.Values;
+    }
+
+    // HideoutFurniture_RecipeData.json 불러오기 — 제작할 물건 · 재료 ID 확인 (틀리면 경고)
+    private void LoadRecipes()
+    {
+        Recipes.Clear();
+        DebugRecipes.Clear();
+
+        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "GameData", "RecipeData", "HideoutFurniture_RecipeData.json"); // {게임 폴더}/GameData/RecipeData/HideoutFurniture_RecipeData.json
+        if (!File.Exists(path))
+        {
+            Debug.LogWarning($"[Mgr_Item] HideoutFurniture_RecipeData.json 없음 — Tools/Dead Outlook/구글시트 업데이트 실행 필요: {path}");
+            return;
+        }
+
+        RecipeDataList data;
+        try   { data = JsonUtility.FromJson<RecipeDataList>(File.ReadAllText(path)); }
+        catch (Exception e) { Debug.LogWarning($"[Mgr_Item] HideoutFurniture_RecipeData.json 읽기 실패: {path}\n{e.Message}"); return; }
+
+        foreach (FRecipe recipe in data.Recipes)
+        {
+            // 제작할 물건 — 지금은 상자(Box_{EHideoutBoxType})만, 아니면 건너뜀
+            if (!recipe.Result.StartsWith("Box_"))
+            {
+                Debug.LogWarning($"[Mgr_Item] 레시피 제작할 물건 — 상자(Box_)만 가능: {recipe.Result}");
+                continue;
+            }
+            if (!Enum.TryParse(recipe.Result.Substring("Box_".Length), out EHideoutBoxType boxType))
+            {
+                Debug.LogWarning($"[Mgr_Item] 레시피 제작할 물건 없음 — {recipe.Result}");
+                continue;
+            }
+            recipe.BoxType = boxType; // 설치 모드에 넘길 상자 종류
+
+            // 재료 ID — 아이템 데이터에 없으면 경고
+            foreach (FRecipeMaterial material in recipe.Materials)
+                if (!Items.ContainsKey(material.ID))
+                    Debug.LogWarning($"[Mgr_Item] 레시피 재료 없음 — {recipe.Result} : {material.ID}");
+
+            Recipes[recipe.Result] = recipe;
+            DebugRecipes.Add(recipe);
+        }
     }
 
     #endregion

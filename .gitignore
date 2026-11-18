@@ -20,6 +20,9 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# 게임 세이브 파일 (에디터 테스트 시 프로젝트 루트의 GameData/Save에 생성)
+/GameData/[Ss]ave/
+
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be committed to version control.
 *.blend1
 *.blend1.meta

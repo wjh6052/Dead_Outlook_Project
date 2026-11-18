@@ -1,0 +1,639 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+#region 저장용 구조 — 드랍 아이템
+
+// 드랍 아이템 하나 — 저장용
+[System.Serializable]
+public struct FDropItemSave
+{
+    public string  ID;       // 아이템 ID
+    public int     Amount;   // 수량
+    public Vector3 Position; // 위치
+    public List<FBoxItemSave> Contents; // 가방이면 안의 아이템 (일반 아이템은 비어 있음)
+}
+
+// 맵 하나의 드랍 아이템 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈
+[System.Serializable]
+public class DropItemSaveList
+{
+    public List<FDropItemSave> Items = new List<FDropItemSave>();
+}
+
+#endregion
+
+
+#region 저장용 구조 — 상자
+
+// 상자 안 아이템 하나 — 저장용
+[System.Serializable]
+public struct FBoxItemSave
+{
+    public string ID;        // 아이템 ID
+    public int    Amount;    // 수량
+    public int    SlotX;     // 칸 위치 X
+    public int    SlotY;     // 칸 위치 Y
+    public bool   IsRotated; // 회전 여부
+    public int    Parent;    // 담긴 가방 번호 — 0 = 상자에 바로, n = 같은 목록 n번째 아이템 안 (1부터)
+}
+
+// 상자 하나 — 저장용
+[System.Serializable]
+public class FBoxSave
+{
+    public string             BoxId;      // 상자 ID
+    public int                GridWidth;  // 칸 가로
+    public int                GridHeight; // 칸 세로
+    public List<FBoxItemSave> Items = new List<FBoxItemSave>(); // 상자 안 아이템
+}
+
+// 맵 하나의 상자 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈
+[System.Serializable]
+public class BoxSaveList
+{
+    public List<FBoxSave> Boxes = new List<FBoxSave>();
+}
+
+
+// 은신처 상자 하나 — 저장용 (상자 정보 + 종류 · 칸 · 회전)
+[System.Serializable]
+public class FHideoutBoxSave : FBoxSave
+{
+    public EHideoutBoxType BoxType;      // 상자 종류
+    public Vector2Int      GridCell;     // 설치 그리드 영역 시작 칸
+    public int             GridRotation; // 회전 단계 (0~3, 1단계 = 90도)
+}
+
+// 맵 하나의 은신처 상자 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈
+[System.Serializable]
+public class HideoutBoxSaveList
+{
+    public List<FHideoutBoxSave> Boxes = new List<FHideoutBoxSave>();
+}
+
+#endregion
+
+
+#region 저장용 구조 — 플레이어
+
+// 장착 칸 하나 — 저장용
+[System.Serializable]
+public struct FEquipSave
+{
+    public EEquipSlotType     Slot;     // 장착 칸 종류
+    public string             ID;       // 아이템 ID
+    public List<FBoxItemSave> Contents; // 조끼 · 가방이면 안의 아이템 (무기는 비어 있음)
+}
+
+// 플레이어 인벤토리 — 저장용 (주머니 + 장착)
+[System.Serializable]
+public class FPlayerInventorySave
+{
+    public List<FBoxItemSave> Pocket = new List<FBoxItemSave>(); // 주머니 아이템 (가방 안 아이템까지)
+    public List<FEquipSave>   Equips = new List<FEquipSave>();   // 장착 칸 (빈 칸은 저장 안 함)
+}
+
+#endregion
+
+
+#region 불러오기 결과 — 맵 단위
+
+// 필드 맵 불러오기 결과 — 드랍 아이템 + 필드 상자
+public class FFieldMapSave
+{
+    public List<FDropItemSave> DropItems; // 드랍 아이템
+    public List<FBoxSave>      Boxes;     // 필드 상자
+}
+
+// 은신처 맵 불러오기 결과 — 드랍 아이템 + 은신처 상자
+public class FHideoutMapSave
+{
+    public List<FDropItemSave>   DropItems; // 드랍 아이템
+    public List<FHideoutBoxSave> Boxes;     // 은신처 상자
+}
+
+#endregion
+
+
+
+// 세이브 매니저 — 각 매니저의 데이터를 JSON으로 저장 · 불러와 나눠 줌
+public class Mgr_Save : MonoBehaviour
+{
+    [Header("세이브")]
+    [Tooltip("현재 세이브 이름 — GameData/Save/{이름}/ 폴더에 저장")]
+    [SerializeField] private string SaveName = "Save_01";
+
+    public static Mgr_Save Inst { get; private set; }
+
+    private void Awake()
+    {
+        Inst = this;
+    }
+
+
+    #region 매니저 셋팅
+
+    // 준비 — GameData/Save 폴더 확인 (없으면 만듦), 결과를 onComplete로 전달 (Mgr_Game이 실행 · 대기)
+    public IEnumerator C_SaveMgrSetUp(System.Action<bool> onComplete)
+    {
+        string saveRoot = GetSaveRoot(); // {게임 폴더}/GameData/Save
+
+        // 세이브 폴더 확인 — 없으면 만들고, 만들지 못하면 알림 후 키 입력 시 게임 종료
+        if (!Directory.Exists(saveRoot))
+        {
+            try   { Directory.CreateDirectory(saveRoot); }
+            catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 세이브 폴더 만들기 실패: {saveRoot}\n{e.Message}"); }
+        }
+        if (!Directory.Exists(saveRoot))
+        {
+            yield return Mgr_Game.Inst.C_WaitAnyButton("세이브 준비 실패 — GameData/Save 폴더를 만들 수 없음 (아무 키나 눌러 종료)");
+            Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+            yield break;
+        }
+
+        onComplete?.Invoke(true);
+    }
+
+    #endregion
+
+
+    #region 저장
+
+    // 필드 맵 저장 — 드랍 아이템 + 필드 상자, 모두 성공하면 true (실패 이유는 error로, 첫 실패에서 멈춤)
+    public bool SaveMapData(MapController_Field map, out string error)
+    {
+        if (!SaveDropItems(map.Map, map.DropItems, out error)) return false; // 드랍 아이템
+        if (!SaveBoxes(map.Map, map.Boxes, out error))         return false; // 필드 상자
+        return true;
+    }
+
+    // 은신처 맵 저장 — 드랍 아이템 + 은신처 상자, 모두 성공하면 true (실패 이유는 error로, 첫 실패에서 멈춤)
+    public bool SaveMapData(MapController_Hideout map, out string error)
+    {
+        if (!SaveDropItems(map.Map, map.DropItems, out error))   return false; // 드랍 아이템
+        if (!SaveHideoutBoxes(map.Map, map.Boxes, out error))    return false; // 은신처 상자
+        return true;
+    }
+
+
+    // 드랍 아이템 저장 — 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveDropItems(EScene map, List<Interactable_Item> dropItems, out string error)
+    {
+        error = "";
+
+        // 1. 오브젝트 → 저장용 데이터
+        DropItemSaveList data = new DropItemSaveList();
+        int skipped = 0; // 건너뛴 아이템 수
+        foreach (Interactable_Item dropItem in dropItems)
+        {
+            if (dropItem == null || dropItem.ItemData == null) { skipped++; continue; } // 사라졌거나 데이터 없음
+
+            List<FBoxItemSave> contents = new List<FBoxItemSave>(); // 가방이면 안의 아이템
+            if (dropItem.ItemData is Item_Container container) AddItemSaves(contents, container.ContainerInventory.Items, 0);
+
+            data.Items.Add(new FDropItemSave
+            {
+                ID       = dropItem.ItemData.ID,
+                Amount   = dropItem.ItemData.Amount,
+                Position = dropItem.transform.position,
+                Contents = contents,
+            });
+        }
+        if (skipped > 0) Debug.LogWarning($"[Mgr_Save] {map} 버린 아이템 {skipped}개 건너뜀 (사라졌거나 데이터 없음)");
+
+
+        // 2. 저장 경로
+        string path = GetDropItemsPath(map);
+
+
+        // 3. JSON으로 파일에 쓰기
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 4. 검증 — 다시 읽어서 개수 · 내용 비교
+        DropItemSaveList check;
+        try   { check = JsonUtility.FromJson<DropItemSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.Items.Count != data.Items.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 저장 검증 실패 — 개수 다름 ({data.Items.Count} → {check?.Items.Count}): {path}");
+            error = $"저장 확인 실패 (개수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        for (int i = 0; i < data.Items.Count; i++)
+        {
+            if (check.Items[i].ID != data.Items[i].ID || check.Items[i].Amount != data.Items[i].Amount
+                || (check.Items[i].Contents?.Count ?? 0) != data.Items[i].Contents.Count) // 가방 안 아이템 수
+            {
+                Debug.LogError($"[Mgr_Save] 저장 검증 실패 — {i}번째 아이템 다름 ({data.Items[i].ID}): {path}");
+                error = $"저장 확인 실패 (내용 다름) — {Path.GetFileName(path)}";
+                return false;
+            }
+        }
+        return true;
+    }
+
+
+
+    // 상자 저장 — 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveBoxes(EScene map, IEnumerable<Interactable_Box> boxes, out string error)
+    {
+        error = "";
+
+        // 1. 상자 → 저장용 데이터
+        BoxSaveList data = new BoxSaveList();
+        foreach (Interactable_Box box in boxes)
+        {
+            if (box == null || box.BoxInventory == null) continue; // 사라졌거나 데이터 없음
+
+            FBoxSave boxSave = new FBoxSave
+            {
+                BoxId      = box.BoxId,
+                GridWidth  = box.BoxInventory.GridWidth,
+                GridHeight = box.BoxInventory.GridHeight,
+            };
+            AddItemSaves(boxSave.Items, box.BoxInventory.Items, 0); // 가방 안 아이템까지
+            data.Boxes.Add(boxSave); // 빈 상자도 저장 (다 꺼낸 상태 기록)
+        }
+
+
+        // 2. 저장 경로
+        string path = GetBoxesPath(map);
+
+
+        // 3. JSON으로 파일에 쓰기
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 상자 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 4. 검증 — 다시 읽어서 상자 · 아이템 비교
+        BoxSaveList check;
+        try   { check = JsonUtility.FromJson<BoxSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 상자 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.Boxes.Count != data.Boxes.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 상자 저장 검증 실패 — 상자 수 다름 ({data.Boxes.Count} → {check?.Boxes.Count}): {path}");
+            error = $"저장 확인 실패 (상자 수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        for (int i = 0; i < data.Boxes.Count; i++)
+        {
+            FBoxSave saved = data.Boxes[i];
+            FBoxSave read  = check.Boxes[i];
+
+            // 상자 정보
+            if (read.BoxId != saved.BoxId || read.GridWidth != saved.GridWidth || read.GridHeight != saved.GridHeight || read.Items.Count != saved.Items.Count)
+            {
+                Debug.LogError($"[Mgr_Save] 상자 저장 검증 실패 — 상자 정보 다름 ({saved.BoxId}): {path}");
+                error = $"저장 확인 실패 (상자 정보 다름) — {Path.GetFileName(path)}";
+                return false;
+            }
+
+            // 상자 안 아이템
+            for (int j = 0; j < saved.Items.Count; j++)
+            {
+                FBoxItemSave a = saved.Items[j];
+                FBoxItemSave b = read.Items[j];
+                if (a.ID != b.ID || a.Amount != b.Amount || a.SlotX != b.SlotX || a.SlotY != b.SlotY || a.IsRotated != b.IsRotated || a.Parent != b.Parent)
+                {
+                    Debug.LogError($"[Mgr_Save] 상자 저장 검증 실패 — {saved.BoxId}의 {j}번째 아이템 다름 ({a.ID}): {path}");
+                    error = $"저장 확인 실패 (아이템 다름) — {Path.GetFileName(path)}";
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+
+
+    // 은신처 상자 저장 — 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveHideoutBoxes(EScene map, IEnumerable<Interactable_Box_Hideout> boxes, out string error)
+    {
+        error = "";
+
+        // 1. 상자 → 저장용 데이터
+        HideoutBoxSaveList data = new HideoutBoxSaveList();
+        foreach (Interactable_Box_Hideout box in boxes)
+        {
+            if (box == null || box.BoxInventory == null) continue; // 사라졌거나 데이터 없음
+
+            FHideoutBoxSave boxSave = new FHideoutBoxSave
+            {
+                BoxId        = box.BoxId,
+                GridWidth    = box.BoxInventory.GridWidth,
+                GridHeight   = box.BoxInventory.GridHeight,
+                BoxType      = box.BoxType,
+                GridCell     = box.GridCell,
+                GridRotation = box.GridRotation,
+            };
+            AddItemSaves(boxSave.Items, box.BoxInventory.Items, 0); // 가방 안 아이템까지
+            data.Boxes.Add(boxSave); // 빈 상자도 저장 (설치 기록)
+        }
+
+
+        // 2. 저장 경로
+        string path = GetHideoutBoxesPath(map);
+
+
+        // 3. JSON으로 파일에 쓰기
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 은신처 상자 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 4. 검증 — 다시 읽어서 상자 · 아이템 비교
+        HideoutBoxSaveList check;
+        try   { check = JsonUtility.FromJson<HideoutBoxSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 은신처 상자 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.Boxes.Count != data.Boxes.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 은신처 상자 저장 검증 실패 — 상자 수 다름 ({data.Boxes.Count} → {check?.Boxes.Count}): {path}");
+            error = $"저장 확인 실패 (상자 수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        for (int i = 0; i < data.Boxes.Count; i++)
+        {
+            FHideoutBoxSave saved = data.Boxes[i];
+            FHideoutBoxSave read  = check.Boxes[i];
+
+            // 상자 정보 (칸 · 회전)
+            if (read.BoxId != saved.BoxId || read.BoxType != saved.BoxType || read.GridCell != saved.GridCell || read.GridRotation != saved.GridRotation
+                || read.GridWidth != saved.GridWidth || read.GridHeight != saved.GridHeight || read.Items.Count != saved.Items.Count)
+            {
+                Debug.LogError($"[Mgr_Save] 은신처 상자 저장 검증 실패 — 상자 정보 다름 ({saved.BoxId}): {path}");
+                error = $"저장 확인 실패 (상자 정보 다름) — {Path.GetFileName(path)}";
+                return false;
+            }
+
+            // 상자 안 아이템
+            for (int j = 0; j < saved.Items.Count; j++)
+            {
+                FBoxItemSave a = saved.Items[j];
+                FBoxItemSave b = read.Items[j];
+                if (a.ID != b.ID || a.Amount != b.Amount || a.SlotX != b.SlotX || a.SlotY != b.SlotY || a.IsRotated != b.IsRotated || a.Parent != b.Parent)
+                {
+                    Debug.LogError($"[Mgr_Save] 은신처 상자 저장 검증 실패 — {saved.BoxId}의 {j}번째 아이템 다름 ({a.ID}): {path}");
+                    error = $"저장 확인 실패 (아이템 다름) — {Path.GetFileName(path)}";
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // 플레이어 인벤토리 저장 — 주머니 + 장착, 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SavePlayerInventory(InventoryComponent inventory, out string error)
+    {
+        error = "";
+
+        // 1. 인벤토리 → 저장용 데이터
+        FPlayerInventorySave data = new FPlayerInventorySave();
+        AddItemSaves(data.Pocket, inventory.PocketData.Items, 0); // 주머니 (가방 안 아이템까지)
+
+        foreach (EEquipSlotType slot in System.Enum.GetValues(typeof(EEquipSlotType)))
+        {
+            Item item = inventory.GetEquip(slot);
+            if (item == null) continue; // 빈 칸
+
+            List<FBoxItemSave> contents = new List<FBoxItemSave>(); // 조끼 · 가방이면 안의 아이템
+            if (item is Item_Container container) AddItemSaves(contents, container.ContainerInventory.Items, 0);
+
+            data.Equips.Add(new FEquipSave { Slot = slot, ID = item.ID, Contents = contents });
+        }
+
+
+        // 2. 저장 경로
+        string path = GetPlayerInventoryPath();
+
+
+        // 3. JSON으로 파일에 쓰기
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 4. 검증 — 다시 읽어서 개수 비교
+        FPlayerInventorySave check;
+        try   { check = JsonUtility.FromJson<FPlayerInventorySave>(File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.Pocket.Count != data.Pocket.Count || check.Equips.Count != data.Equips.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 검증 실패 — 개수 다름: {path}");
+            error = $"저장 확인 실패 (개수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        return true;
+    }
+
+    // 아이템 목록 → 평평한 저장 목록 — 가방이면 안의 아이템을 바로 뒤에 이어서 (parent = 담긴 가방 번호, 0 = 맨 위)
+    private void AddItemSaves(List<FBoxItemSave> list, List<Item> items, int parent)
+    {
+        foreach (Item item in items)
+        {
+            list.Add(new FBoxItemSave
+            {
+                ID        = item.ID,
+                Amount    = item.Amount,
+                SlotX     = item.SlotX,
+                SlotY     = item.SlotY,
+                IsRotated = item.IsRotated,
+                Parent    = parent,
+            });
+
+            int number = list.Count; // 이 아이템 번호 (1부터)
+            if (item is Item_Container container) AddItemSaves(list, container.ContainerInventory.Items, number);
+        }
+    }
+
+    #endregion
+
+
+    #region 불러오기
+
+    // 필드 맵 불러오기 — 드랍 아이템 + 필드 상자 (파일 없으면 빈 목록, 하나라도 읽기 실패면 null)
+    public FFieldMapSave LoadMapData(MapController_Field map, out string error)
+    {
+        List<FDropItemSave> dropItems = LoadDropItems(map.Map, out string dropError); // 드랍 아이템
+        List<FBoxSave>      boxes     = LoadBoxes(map.Map,     out string boxError);  // 필드 상자
+        error = JoinError(dropError, boxError);                                       // 실패 이유 합치기
+        if (dropItems == null || boxes == null) return null;    // 읽기 실패 (로그는 각 함수에서)
+
+        return new FFieldMapSave { DropItems = dropItems, Boxes = boxes };
+    }
+
+    // 은신처 맵 불러오기 — 드랍 아이템 + 은신처 상자 (파일 없으면 빈 목록, 하나라도 읽기 실패면 null)
+    public FHideoutMapSave LoadMapData(MapController_Hideout map, out string error)
+    {
+        List<FDropItemSave>   dropItems = LoadDropItems(map.Map,    out string dropError); // 드랍 아이템
+        List<FHideoutBoxSave> boxes     = LoadHideoutBoxes(map.Map, out string boxError);  // 은신처 상자
+        error = JoinError(dropError, boxError);                                            // 실패 이유 합치기
+        if (dropItems == null || boxes == null) return null;         // 읽기 실패 (로그는 각 함수에서)
+
+        return new FHideoutMapSave { DropItems = dropItems, Boxes = boxes };
+    }
+
+    // 실패 이유 합치기 — 빈 것은 빼고 " · "로 연결
+    private string JoinError(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a)) return b;
+        if (string.IsNullOrEmpty(b)) return a;
+        return $"{a} · {b}";
+    }
+
+
+    // 드랍 아이템 불러오기 — DropItems_{맵}.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 목록, 실패 null)
+    public List<FDropItemSave> LoadDropItems(EScene map, out string error)
+    {
+        error = "";
+
+        // 1. 파일 확인
+        string path = GetDropItemsPath(map);
+        if (!File.Exists(path)) return new List<FDropItemSave>(); // 저장된 적 없음 → 빈 목록 (에러 아님)
+
+
+        // 2. JSON → 저장용 데이터
+        DropItemSaveList data;
+        try   { data = JsonUtility.FromJson<DropItemSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 불러오기 실패 — 빈 파일: {path}"); return null; } // 빈 파일 = 저장 중 끊김 (데이터 손실)
+
+        return data.Items;
+    }
+
+
+
+    // 상자 불러오기 — Boxes_{맵}.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 목록, 실패 null)
+    public List<FBoxSave> LoadBoxes(EScene map, out string error)
+    {
+        error = "";
+
+        // 1. 파일 확인
+        string path = GetBoxesPath(map);
+        if (!File.Exists(path)) return new List<FBoxSave>(); // 저장된 적 없음 (첫 방문) → 빈 목록 (에러 아님)
+
+
+        // 2. JSON → 저장용 데이터
+        BoxSaveList data;
+        try   { data = JsonUtility.FromJson<BoxSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 상자 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 상자 불러오기 실패 — 빈 파일: {path}"); return null; } // 빈 파일 = 저장 중 끊김 (데이터 손실)
+
+        return data.Boxes;
+    }
+
+    // 은신처 상자 불러오기 — HideoutBoxes_{맵}.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 목록, 실패 null)
+    public List<FHideoutBoxSave> LoadHideoutBoxes(EScene map, out string error)
+    {
+        error = "";
+
+        // 1. 파일 확인
+        string path = GetHideoutBoxesPath(map);
+        if (!File.Exists(path)) return new List<FHideoutBoxSave>(); // 저장된 적 없음 (설치한 상자 없음) → 빈 목록 (에러 아님)
+
+
+        // 2. JSON → 저장용 데이터
+        HideoutBoxSaveList data;
+        try   { data = JsonUtility.FromJson<HideoutBoxSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 은신처 상자 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 은신처 상자 불러오기 실패 — 빈 파일: {path}"); return null; } // 빈 파일 = 저장 중 끊김 (데이터 손실)
+
+        return data.Boxes;
+    }
+
+    // 플레이어 인벤토리 불러오기 — Player/Inventory.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 인벤토리, 실패 null)
+    public FPlayerInventorySave LoadPlayerInventory(out string error)
+    {
+        error = "";
+
+        // 1. 파일 확인
+        string path = GetPlayerInventoryPath();
+        if (!File.Exists(path)) return new FPlayerInventorySave(); // 저장된 적 없음 (첫 실행) → 빈 인벤토리 (에러 아님)
+
+
+        // 2. JSON → 저장용 데이터
+        FPlayerInventorySave data;
+        try   { data = JsonUtility.FromJson<FPlayerInventorySave>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 불러오기 실패 — 빈 파일: {path}"); return null; } // 빈 파일 = 저장 중 끊김 (데이터 손실)
+
+        return data;
+    }
+
+    // 플레이어 인벤토리 저장 파일이 있는지 (첫 실행 확인용)
+    public bool HasPlayerInventory() => File.Exists(GetPlayerInventoryPath());
+
+
+    #endregion
+
+
+    #region 삭제
+
+    // 맵 저장 데이터 삭제 — MapData/{맵}/ 폴더 통째로, 성공 여부 반환
+    public bool DeleteMapData(EScene map, out string error)
+    {
+        error = "";
+
+        string dir = GetMapDataDir(map);
+        if (!Directory.Exists(dir)) return true; // 지울 것 없음
+
+        try   { Directory.Delete(dir, true); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 맵 데이터 삭제 실패: {dir}\n{e.Message}"); error = $"폴더 삭제 실패 — MapData/{map}"; return false; }
+
+        Debug.LogWarning($"[Mgr_Save] {map} 맵 데이터 삭제: {dir}");
+        return true;
+    }
+
+    #endregion
+
+
+    #region 경로
+
+    // 세이브 폴더 — {게임 폴더}/GameData/Save/{SaveName}
+    private string GetSaveDir() => Path.Combine(GetSaveRoot(), SaveName);
+
+    // 세이브 루트 — {게임 폴더}/GameData/Save
+    private string GetSaveRoot()
+    {
+        string root = Path.GetDirectoryName(Application.dataPath);
+        return Path.Combine(root, "GameData", "Save");
+    }
+
+    // 맵 데이터 폴더 — {세이브 폴더}/MapData/{맵}
+    private string GetMapDataDir(EScene map) => Path.Combine(GetSaveDir(), "MapData", map.ToString());
+
+    // 드랍 아이템 파일 경로 — {맵 데이터 폴더}/DropItems_{맵}.json
+    private string GetDropItemsPath(EScene map) => Path.Combine(GetMapDataDir(map), $"DropItems_{map}.json");
+
+    // 상자 파일 경로 — {맵 데이터 폴더}/Boxes_{맵}.json
+    private string GetBoxesPath(EScene map) => Path.Combine(GetMapDataDir(map), $"Boxes_{map}.json");
+
+    // 은신처 상자 파일 경로 — {맵 데이터 폴더}/HideoutBoxes_{맵}.json
+    private string GetHideoutBoxesPath(EScene map) => Path.Combine(GetMapDataDir(map), $"HideoutBoxes_{map}.json");
+
+    // 플레이어 인벤토리 파일 경로 — {세이브 폴더}/Player/Inventory.json
+    private string GetPlayerInventoryPath() => Path.Combine(GetSaveDir(), "Player", "Inventory.json");
+
+    #endregion
+}

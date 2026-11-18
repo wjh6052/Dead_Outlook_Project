@@ -24,17 +24,7 @@ public class WUI_Interact : MonoBehaviour
         if (show && target != null)
         {
             this.transform.position = target.InteractUIPosition;
-
-            if (string.IsNullOrEmpty(interactText))
-            {
-                // interactText가 없으면 아이템 이름 표시
-                if (target is Interactable_Item itemTarget)
-                    InteractName_TMP.text = $"{itemTarget.ItemData.Name} {itemTarget.ItemData.Amount}개 줍기";
-            }
-            else
-            {
-                InteractName_TMP.text = interactText;
-            }
+            InteractName_TMP.text   = interactText; // 문구는 대상이 정함 (Interactable/GetInteractText)
         }
     }
 

@@ -18,6 +18,13 @@ public class Interactable_Item : Interactable
 
 
 
+    // 상호작용 문구 — InteractText가 비어 있으면 "이름 N개 줍기"
+    public override string GetInteractText()
+    {
+        if (!string.IsNullOrEmpty(InteractText) || ItemData == null) return InteractText;
+        return $"{ItemData.Name} {ItemData.Amount}개 줍기";
+    }
+
     public override void Interact()
     {
         if (ItemData == null) return;
@@ -26,15 +33,14 @@ public class Interactable_Item : Interactable
         if (inv.TryAddItem(ItemData))
         {
             Mgr_UI.Inst.ShowInteractUI(false);
+            if (Mgr_Map.Inst.CurrentMap != null) Mgr_Map.Inst.CurrentMap.RemoveDropItem(this); // 현재 맵에서 해제
             Destroy(gameObject);
         }
         // 가방 아이템이 인벤토리에 안 들어갈 경우 인벤토리 열고 가방 창 표시
         else if (ItemData is Item_Container bag)
         {
             Mgr_PlayerController.Inst.OnInventory();
-            UI_W_ContainerInventory content = Instantiate(Resources.Load<UI_W_ContainerInventory>("Prefab/UI/Window/PF_UI_W_ContainerInventory"));
-            content.Init(bag);
-            Mgr_UI.Inst.SpawnWindow(bag.Name, content);
+            Mgr_UI.Inst.ShowContainerWindow(bag);
         }
     }
 }

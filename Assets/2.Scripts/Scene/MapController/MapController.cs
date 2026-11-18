@@ -1,42 +1,143 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 // 맵 컨트롤러 공통 부모 — Mgr_Map에 등록, 맵 진입 · 나감 처리
-public class MapController : SceneController
+public abstract class MapController : SceneController
 {
     [field: Tooltip("이 컨트롤러가 속한 맵")]
     [field: SerializeField] public EScene Map { get; private set; } // 속한 맵
 
+
+
+    #region 스폰 위치
     [Header("스폰 위치")]
     [Tooltip("플레이어 스폰 위치 (월드 좌표)")]
     public Vector3 SpawnPosition; // 스폰 위치
     [Tooltip("스폰 방향 (오일러 각도)")]
     public Vector3 SpawnRotation; // 스폰 방향
+    [Tooltip("씬 뷰에 스폰 위치 · 방향 기즈모 표시")]
+    [SerializeField] private bool ShowSpawnGizmo = true;
+    #endregion
 
-    // 준비 작업 (맵 공통)
-    protected override IEnumerator C_Prepare()
+
+    #region 아이템 데이터
+
+    [field: Header("바닥의 아이템")]
+    [field: SerializeField] public List<Interactable_Item> DropItems { get; private set; } = new List<Interactable_Item>();
+    public void AddDropItem(Interactable_Item item) { DropItems.Add(item); }
+    public void RemoveDropItem(Interactable_Item item) { DropItems.Remove(item); }
+
+    // 드랍 아이템 생성 — 읽은 데이터로 이 맵에 생성 (누락은 기록만, 자식의 C_LoadMapData에서 호출)
+    protected void FillDropItems(List<FDropItemSave> saves)
     {
-        yield return base.C_Prepare();
+        foreach (FDropItemSave save in saves)
+        {
+            Item item = Mgr_Item.Inst.GetItem(save.ID);
+            if (item == null) { Debug.LogWarning($"[MapController] 없는 아이템 ID: {save.ID}"); continue; }
+
+            item.SetAmount(save.Amount);
+            if (item is Item_Container container) Mgr_Item.Inst.LoadItems(container.ContainerInventory, save.Contents); // 가방이면 안의 아이템
+            Mgr_Item.Inst.SpawnItem(item, save.Position); // 이 맵에 생성 · 등록
+        }
+
+        if (DropItems.Count != saves.Count)
+            Debug.LogError($"[MapController] {Map} 드랍 아이템 누락 — 파일 {saves.Count}개 → 생성 {DropItems.Count}개");
     }
 
-    // Mgr_Map에 등록 — C_Prepare가 끝난 후 호출
-    protected override void Register()
+    #endregion
+
+
+
+    #region 등록
+
+    // Mgr_Map에 등록
+    protected override void RegisterToMgr()
     {
         Mgr_Map.Inst.RegisterMap(this);
     }
 
-    // Mgr_Map에서 해제
-    protected override void Unregister()
-    {
-        if (Mgr_Map.Inst != null) Mgr_Map.Inst.UnregisterMap(this); // 종료 시 매니저가 먼저 사라질 수 있음
-    }
+    #endregion
 
-    // 맵 진입 — 스폰 위치로 이동 (자식은 base 호출 필수)
-    public virtual void OnMapEnter()
+
+
+    #region 준비
+
+    // 준비 — 자식이 반드시 구현 (선언만)
+    public abstract override IEnumerator C_SceneSetUp(System.Action<bool> onComplete);
+
+    // 맵 데이터 불러오기 — 상자 · 드랍 아이템 데이터를 읽어서 넣기, 결과를 onComplete로 전달 (자식이 반드시 구현)
+    protected abstract IEnumerator C_LoadMapData(System.Action<bool> onComplete);
+
+    #endregion
+
+
+    #region 맵 시작
+
+    // 맵 시작 — 스폰 위치로 이동
+    public void OnMapStart()
     {
         Character_Player.Inst.Movement.Teleport(SpawnPosition, Quaternion.Euler(SpawnRotation));
     }
 
-    // 맵 나감 (언로드 직전)
-    public virtual void OnMapExit() { }
+    #endregion
+
+
+    #region 맵 나감
+
+    // 맵 나감 — 맵 데이터 저장, 자식이 반드시 구현 (언로드 직전)
+    public abstract IEnumerator C_MapExit(System.Action<bool> onComplete);
+
+    // 맵 데이터 저장 — 상자 · 드랍 아이템 데이터 저장, 결과를 onComplete로 전달 (자식이 반드시 구현)
+    protected abstract IEnumerator C_SaveMapData(System.Action<bool> onComplete);
+
+    #endregion
+
+
+    #region 해제
+
+    // Mgr_Map에서 해제
+    protected override void UnregisterFromMgr()
+    {
+        if (Mgr_Map.Inst != null) Mgr_Map.Inst.UnregisterMap(this); // 종료 시 매니저가 먼저 사라질 수 있음
+    }
+
+    #endregion
+
+
+
+#if UNITY_EDITOR
+    private const float SpawnGizmoHeight = 1.8f; // 스폰 캡슐 높이 (m)
+    private const float SpawnGizmoRadius = 0.3f; // 스폰 캡슐 반지름 (m)
+
+    // 씬 뷰에 스폰 위치(캡슐) · 방향(화살표) 표시
+    protected virtual void OnDrawGizmos()
+    {
+        if (!ShowSpawnGizmo) return; // 표시 꺼짐
+
+        float   r      = SpawnGizmoRadius;
+        Vector3 bottom = SpawnPosition + Vector3.up * r;                      // 아래 반구 중심
+        Vector3 top    = SpawnPosition + Vector3.up * (SpawnGizmoHeight - r); // 위 반구 중심
+
+        UnityEditor.Handles.color = Color.green;
+
+        // 위 · 아래 원
+        UnityEditor.Handles.DrawWireDisc(bottom, Vector3.up, r);
+        UnityEditor.Handles.DrawWireDisc(top,    Vector3.up, r);
+
+        // 옆선
+        foreach (Vector3 dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            UnityEditor.Handles.DrawLine(bottom + dir * r, top + dir * r);
+
+        // 위 · 아래 반구
+        UnityEditor.Handles.DrawWireArc(top,    Vector3.right,   Vector3.forward, -180f, r);
+        UnityEditor.Handles.DrawWireArc(top,    Vector3.forward, Vector3.right,    180f, r);
+        UnityEditor.Handles.DrawWireArc(bottom, Vector3.right,   Vector3.forward,  180f, r);
+        UnityEditor.Handles.DrawWireArc(bottom, Vector3.forward, Vector3.right,   -180f, r);
+
+        // 스폰 방향 화살표 — 캡슐 가운데 높이
+        Vector3 center = SpawnPosition + Vector3.up * (SpawnGizmoHeight * 0.5f);
+        UnityEditor.Handles.ArrowHandleCap(0, center, Quaternion.Euler(SpawnRotation), 0.8f, EventType.Repaint);
+    }
+#endif
 }

@@ -1,4 +1,4 @@
-using UnityEditor.Rendering;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -8,12 +8,25 @@ public class Mgr_Noise : MonoBehaviour
 
     public static Mgr_Noise Inst;
 
+    // 싱글톤 등록 — 소음 준비는 Mgr_Game이 C_NoiseMgrSetUp으로 실행
     private void Awake()
     {
         Inst = this;
+    }
 
+    // 준비 — 파동 프리팹 불러오기, 결과를 onComplete로 전달 (Mgr_Game이 실행 · 대기)
+    public IEnumerator C_NoiseMgrSetUp(System.Action<bool> onComplete)
+    {
+        // 파동 프리팹 확인 — 없으면 알림 후 키 입력 시 게임 종료
         WavePrefab = Resources.Load<NoiseWave>("Prefab/PF_NoiseWave");
-        if (WavePrefab == null) Debug.LogError("[Mgr_Noise] 파동 프리팹을 찾지 못함 — Resources/Prefab/PF_NoiseWave");
+        if (WavePrefab == null)
+        {
+            yield return Mgr_Game.Inst.C_WaitAnyButton("소음 준비 실패 — Resources/Prefab/PF_NoiseWave 없음 (아무 키나 눌러 종료)");
+            Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+            yield break;
+        }
+
+        onComplete?.Invoke(true);
     }
 
     // ============================

@@ -10,7 +10,7 @@ public class UI_WindowDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandle
     public void Init(RectTransform windowRT)
     {
         WindowRT = windowRT;
-        Debug.Log("성공");
+        //Debug.Log("성공");
     }
 
     public void OnBeginDrag(PointerEventData eventData)

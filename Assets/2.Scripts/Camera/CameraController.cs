@@ -16,13 +16,13 @@ public class CameraController : MonoBehaviour
     private float Yaw;
     private float Pitch;
 
-    private void Start()
+    // 카메라 준비 — 찾은 카메라 저장 · 위치 적용 (SceneController_Camera가 호출)
+    public void Init(Camera mainCamera, Camera worldUICamera)
     {
-        MainCamera = transform.Find("Camera_Main").GetComponent<Camera>();
-        WorldUICamera = transform.Find("Camera_WorldUI").GetComponent<Camera>();
-        MainCamera.transform.localPosition = CameraOffset;
+        MainCamera    = mainCamera;
+        WorldUICamera = worldUICamera;
+        MainCamera.transform.localPosition    = CameraOffset;
         WorldUICamera.transform.localPosition = CameraOffset;
-        Mgr_Camera.Inst.RegisterCamera(this);
     }
 
     private void OnValidate()
@@ -30,11 +30,6 @@ public class CameraController : MonoBehaviour
         Camera cam = GetComponentInChildren<Camera>();
         if (cam == null) return;
         cam.transform.localPosition = CameraOffset;
-    }
-
-    private void Update()
-    {
-        
     }
 
     private void LateUpdate()

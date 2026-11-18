@@ -1,0 +1,32 @@
+{
+    "Recipes": [
+        {
+            "Result": "Box_Storage",
+            "Name": "상자",
+            "Materials": [
+                {
+                    "ID": "General_DuctTape",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Box_Fridge",
+            "Name": "냉장고",
+            "Materials": [
+                {
+                    "ID": "General_DuctTape",
+                    "Count": 2
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Count": 2
+                }
+            ]
+        }
+    ]
+}

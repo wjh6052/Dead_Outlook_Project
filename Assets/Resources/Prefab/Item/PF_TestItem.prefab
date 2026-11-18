@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 1994672186682269979}
   - component: {fileID: 8844703841709476561}
   - component: {fileID: 8897697305266200764}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PF_TestItem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49,6 +49,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Interactable_Item
   InteractUIOffset: {x: 0, y: 0, z: 0}
+  InteractText: 
+  ShowInteractUIOffsetGizmo: 0
   ItemData:
     <ItemType>k__BackingField: 0
     <Rarity>k__BackingField: 0

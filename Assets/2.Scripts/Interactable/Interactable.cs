@@ -92,8 +92,11 @@ public class Interactable : MonoBehaviour
     public virtual void OnFocus()
     {
         foreach (Outline outline in OutlineComps) outline.enabled = true;
-        Mgr_UI.Inst.ShowInteractUI(true, this, InteractText);
+        Mgr_UI.Inst.ShowInteractUI(true, this, GetInteractText());
     }
+
+    // 상호작용 UI에 표시될 문구 — 기본은 InteractText, 자식이 바꿀 수 있음
+    public virtual string GetInteractText() => InteractText;
 
     // 레이가 이 오브젝트에서 벗어날 때 호출
     public virtual void OnLoseFocus()

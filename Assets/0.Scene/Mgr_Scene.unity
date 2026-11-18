@@ -164,7 +164,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Game
   <GameState>k__BackingField: 0
+  <IsAdmin>k__BackingField: 1
   DeathDelay: 5
+  LoadingDelay: 0.001
 --- !u!1 &269039862
 GameObject:
   m_ObjectHideFlags: 0
@@ -241,7 +243,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0379deb4316e1c43ab43d30d05aff15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test_
-  Test_Character_Zombie: {fileID: 0}
   NoiseIntensity: 4
   NoiseRadius: 10
 --- !u!4 &352234523
@@ -301,7 +302,7 @@ MonoBehaviour:
   - {r: 0.56, g: 0.93, b: 0.56, a: 1}
   SlotCellSize: 63
   SlotSpacing: 2
-  IsOnUI: 0
+  SystemMessageTime: 2
 --- !u!4 &357426250
 Transform:
   m_ObjectHideFlags: 0
@@ -471,7 +472,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82bc4364dfcc7964a8e2bfdd6c741e87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Map
-  <CurrentMap>k__BackingField: 0
 --- !u!4 &1385585637
 Transform:
   m_ObjectHideFlags: 0
@@ -516,7 +516,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cbc6e839ae432942a23251eb737e653, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_PlayerController
+  <PlayState>k__BackingField: 0
   InteractRange: 5
+  BuildRange: 8
 --- !u!4 &1388210467
 Transform:
   m_ObjectHideFlags: 0
@@ -609,12 +611,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Item
   DebugItems: []
   DebugBagItems: []
-  RarityColors:
-  - {r: 0.59, g: 0.59, b: 0.59, a: 0.39}
-  - {r: 0.39, g: 0.71, b: 1, a: 0.39}
-  - {r: 0.71, g: 0.39, b: 1, a: 0.39}
-  - {r: 1, g: 0.78, b: 0, a: 0.39}
-  - {r: 0.39, g: 1, b: 0.59, a: 0.39}
+  DebugRecipes: []
 --- !u!1 &1647807197
 GameObject:
   m_ObjectHideFlags: 0
@@ -644,10 +641,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8681d902f86ed6846a738ba28be822b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Hideout
-  StorageData:
-    GridWidth: 15
-    GridHeight: 20
-    Items: []
 --- !u!4 &1647807199
 Transform:
   m_ObjectHideFlags: 0
@@ -657,6 +650,51 @@ Transform:
   m_GameObject: {fileID: 1647807197}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2101100713
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2101100715}
+  - component: {fileID: 2101100714}
+  m_Layer: 0
+  m_Name: Mgr_Save
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2101100714
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101100713}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb04286eeb0fbea40ba7efaceca16ddb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mgr_Save
+  SaveName: Save_01
+--- !u!4 &2101100715
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101100713}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -676,5 +714,6 @@ SceneRoots:
   - {fileID: 357426250}
   - {fileID: 968192633}
   - {fileID: 1385585637}
+  - {fileID: 2101100715}
   - {fileID: 1439022709}
   - {fileID: 352234523}

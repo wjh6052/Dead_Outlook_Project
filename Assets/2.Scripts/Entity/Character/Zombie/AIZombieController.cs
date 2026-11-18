@@ -44,6 +44,8 @@ public class AIZombieController : MonoBehaviour
     // 런타임 상태
     [Header("탐지된 타겟")]
     [field: SerializeField] public Character_Player Target { get; private set; } // 시각으로 감지한 플레이어 (null = 미감지)
+
+
     private Vector3          AlertPoint;       // 경계 상태에서 확인하러 갈 위치 (소음 발생 위치 · 마지막으로 본 플레이어 위치)
     private Vector3          LastSeenPosition; // 마지막으로 본 플레이어 위치
     private ESpeedType       SpeedType;    // 현재 이동 속도 타입 (ChangeState에서 갱신)
@@ -379,8 +381,25 @@ public class AIZombieController : MonoBehaviour
 
 
 #if UNITY_EDITOR
-    // 씬 뷰에서 정면 기준 부채꼴 감지 영역 시각화
+    [Header("디버그")]
+    [Tooltip("true면 선택하지 않아도 씬 뷰에 시야 영역 항상 표시")]
+    [SerializeField] private bool AlwaysShowGizmo = false;
+
+
+    // 항상 표시 — AlwaysShowGizmo가 true일 때
+    private void OnDrawGizmos()
+    {
+        if (AlwaysShowGizmo) DrawDetectionGizmo();
+    }
+
+    // 선택 시 표시 — AlwaysShowGizmo가 false일 때 (true면 OnDrawGizmos에서 이미 그림)
     private void OnDrawGizmosSelected()
+    {
+        if (!AlwaysShowGizmo) DrawDetectionGizmo();
+    }
+
+    // 씬 뷰에서 정면 기준 부채꼴 감지 영역 시각화
+    private void DrawDetectionGizmo()
     {
         Gizmos.color = Color.red;
 

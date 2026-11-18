@@ -173,16 +173,20 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         if      (Stamina.IsEmpty)                        IsExhausted = true;
         else if (Stamina.Ratio >= StaminaExhaustRecover) IsExhausted = false;
 
-        // 배고픔 · 목마름 — 시간이 지나면 감소
-        Hunger.Add(-HungerDecay * Time.deltaTime);
-        Thirst.Add(-ThirstDecay * Time.deltaTime);
-
-        // 굶주림 — 배고픔이 0이면 체력 감소, 0이 되면 사망
-        // TakeDamage를 쓰지 않음 — 매 프레임 데미지 로그 · 스태미나 회복 대기 타이머 리셋 방지
-        if (Hunger.IsEmpty && !HP.IsEmpty)
+        // 플레이 중에만 — 로딩 중에는 배고픔 · 목마름 · 굶주림 멈춤
+        if (Mgr_Game.Inst.GameState == EGameState.Play)
         {
-            HP.Add(-HungerDamage * Time.deltaTime);
-            if (HP.IsEmpty) OnDeath();
+            // 배고픔 · 목마름 — 시간이 지나면 감소
+            Hunger.Add(-HungerDecay * Time.deltaTime);
+            Thirst.Add(-ThirstDecay * Time.deltaTime);
+
+            // 굶주림 — 배고픔이 0이면 체력 감소, 0이 되면 사망
+            // TakeDamage를 쓰지 않음 — 매 프레임 데미지 로그 · 스태미나 회복 대기 타이머 리셋 방지
+            if (Hunger.IsEmpty && !HP.IsEmpty)
+            {
+                HP.Add(-HungerDamage * Time.deltaTime);
+                if (HP.IsEmpty) OnDeath();
+            }
         }
     }
 
@@ -264,7 +268,7 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     // zombie : 잡은 좀비 (플레이어 회전 방향 계산에 사용)
     public void OnGrabbed(Character_Zombie zombie)
     {
-        Mgr_UI.Inst.Reset();                         // 열려 있던 인벤토리 · 컨텍스트 메뉴 · 상호작용 표시 닫기
+        Mgr_UI.Inst.CloseMenu();                     // 열려 있던 인벤토리 · 컨텍스트 메뉴 · 상호작용 표시 닫기 (탈출 타이머 등은 유지)
         Mgr_PlayerController.Inst.SetPlayState(EPlayState.Grabbed); // 조작 · 카메라 잠금
 
         // 하던 행동 취소
@@ -390,17 +394,17 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
     #region 아이템 사용 ---------------------------------------
 
-    // 아이템 사용 — 타입별로 처리, 사용 성공 시 true 반환
-    public bool UseItem(Item item)
+    // 아이템 사용 — 타입별로 처리, 사용 성공 시 true 반환 (from은 아이템이 있는 칸 — 다 쓰면 거기서 삭제)
+    public bool UseItem(Item item, InventoryData from = null)
     {
         switch (item.ItemType)
         {
             case EItemType.Food:
-                StartCoroutine(C_Eat(item as Item_Food)); // 먹기 시작 (배고픔 · 목마름이 가득이어도 먹을 수 있음)
+                StartCoroutine(C_Eat(item as Item_Food, from)); // 먹기 시작 (배고픔 · 목마름이 가득이어도 먹을 수 있음)
                 return true;
             case EItemType.Medical:
                 if (HP.Current >= HP.Max) return false;
-                StartCoroutine(C_Heal(item as Item_Medical));
+                StartCoroutine(C_Heal(item as Item_Medical, from));
                 return true;
         }
 
@@ -408,21 +412,21 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     }
 
     // UseTime초 동안 집중 후 아이템 소모 + HealAmount만큼 회복
-    private IEnumerator C_Heal(Item_Medical medical)
+    private IEnumerator C_Heal(Item_Medical medical, InventoryData from)
     {
         yield return StartCoroutine(C_Focus(EFocusType.Medical, (int)medical.MedicalType, medical.UseTime, () =>
         {
-            medical.DecreaseAmount(1);
+            InventoryComp.ConsumeItem(medical, 1, from);
             Heal(medical.HealAmount);
         }));
     }
 
     // UseTime초 동안 집중 후 아이템 소모 + 배고픔 · 목마름 회복
-    private IEnumerator C_Eat(Item_Food food)
+    private IEnumerator C_Eat(Item_Food food, InventoryData from)
     {
         yield return StartCoroutine(C_Focus(EFocusType.Food, (int)food.EatType, food.UseTime, () =>
         {
-            food.DecreaseAmount(1);
+            InventoryComp.ConsumeItem(food, 1, from);
             Hunger.Add(food.HungerAmount);
             Thirst.Add(food.ThirstAmount);
         }));
@@ -439,25 +443,23 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         FocusSubType = subType;
         Animator.UpdateFocus();
 
-        // 집중 타이머 UI 활성화
-        UI_FocusTimer focusTimer = Mgr_UI.Inst.FocusTimer;
-        focusTimer.gameObject.SetActive(true);
-        focusTimer.Init(useTime);
+        // 집중 타이머 UI 생성
+        UI_FocusTimer focusTimer = Mgr_UI.Inst.ShowFocusTimer(useTime);
 
         float elapsed = 0f;
         while (elapsed < useTime)
         {
-            if (!IsFocusing)                           // 외부에서 집중 취소 → UI 비활성 후 중단
+            if (!IsFocusing)                           // 외부에서 집중 취소 → UI 삭제 후 중단
             {
-                focusTimer.gameObject.SetActive(false);
+                Mgr_UI.Inst.HideFocusTimer();
                 Animator.UpdateFocus();
                 yield break;
             }
             elapsed += Time.deltaTime;
-            focusTimer.UpdateTimer(useTime - elapsed, useTime);
+            if (focusTimer != null) focusTimer.UpdateTimer(useTime - elapsed, useTime); // ?.는 삭제된 UI를 못 거름
             yield return null;
         }
-        focusTimer.gameObject.SetActive(false);
+        Mgr_UI.Inst.HideFocusTimer();
         IsFocusing = false;
         Animator.UpdateFocus();
         onComplete?.Invoke();
@@ -505,13 +507,6 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
 
     #region 애니메이션 이벤트 ---------------------------------------
-
-    // 공격 애니메이션 시작 프레임 이벤트로 호출
-    // → 콤보 입력 윈도우를 닫아 공격 시작 직후 연타 방지
-    public void OnAttackStart()
-    {
-
-    }
 
     // 공격 애니메이션 중간 프레임 이벤트로 호출
     // → 콤보 입력 윈도우를 열고, 이미 예약된 콤보가 있으면 즉시 다음 공격 실행

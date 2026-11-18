@@ -48,6 +48,12 @@ public class Item
     [field: SerializeField] public Sprite     Icon        { get; private set; } // UI 아이콘 스프라이트
     [field: SerializeField] public GameObject Prefab      { get; private set; } // 필드 드롭 프리팹
 
+    public bool CanOpen   => ItemType == EItemType.Container;                             // 열기 가능 (가방 · 조끼)
+    public bool CanUse    => ItemType == EItemType.Food || ItemType == EItemType.Medical; // 사용 가능 (음식 · 의료)
+    public bool HasAmount => ItemType != EItemType.WeaponMelee && ItemType != EItemType.WeaponRanged
+                          && ItemType != EItemType.Armor       && ItemType != EItemType.Container; // 수량 개념 있음 (수량 표시 · 분할 버튼)
+    public bool CanSplit  => HasAmount && Amount > 1;                                     // 지금 분할 가능 (2개 이상)
+
     // 생성자
     public Item(EItemType itemType, ERarity rarity, string id, string name, string description,
                 float weight, int maxStack, int tileSizeX, int tileSizeY, Sprite icon, GameObject prefab)
@@ -70,7 +76,13 @@ public class Item
     public Action OnAmountChanged; // 수량이 변경될 때 호출
 
     // 동일한 새 인스턴스 반환
-    public virtual Item Copy() => (Item)MemberwiseClone();
+    public virtual Item Copy()
+    {
+        Item copy = (Item)MemberwiseClone();
+        copy.OnMoved         = null; // 원본 구독(아이콘 · 가방 창)까지 복사되지 않게 비움
+        copy.OnAmountChanged = null;
+        return copy;
+    }
 
     // 인벤토리 그리드 위치 설정
     public void SetSlot(int x, int y)

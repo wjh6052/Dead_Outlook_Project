@@ -31,7 +31,7 @@ public class Item_Container : Item
     // ContainerInventory를 독립적으로 복사
     public override Item Copy()
     {
-        Item_Container copy = (Item_Container)MemberwiseClone();
+        Item_Container copy = (Item_Container)base.Copy(); // 이벤트 비우기 포함
         copy.ContainerInventory = new InventoryData
         {
             GridWidth  = ContainerInventory.GridWidth,
@@ -50,6 +50,15 @@ public class Item_Container : Item
             else                                  total += item.Weight * item.Amount;
         }
         return total;
+    }
+
+    // 이 가방 안(몇 겹이든)에 그 칸이 있는지 — 가방을 자기 안에 넣지 못하게
+    public bool Contains(InventoryData data)
+    {
+        if (ContainerInventory == data) return true;
+        foreach (Item item in ContainerInventory.Items)
+            if (item is Item_Container inner && inner.Contains(data)) return true;
+        return false;
     }
 
     

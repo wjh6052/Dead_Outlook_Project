@@ -36,7 +36,8 @@ public class UI_W_ItemSplit : MonoBehaviour, IUI_WindowContent
         Amount_Input.text             = SplitCount.ToString();
         Amount_Input.contentType      = TMP_InputField.ContentType.IntegerNumber;
         Split_Slider.numberOfSteps    = Amount - 1;
-        Split_Slider.value            = (float)(SplitCount - 1) / (Amount - 2);
+        Split_Slider.value            = ToSliderValue(SplitCount);
+        Split_Slider.interactable     = Amount > 2; // 2개면 1개로만 나눌 수 있어 슬라이더 고정
 
         Split_Slider.onValueChanged.AddListener(OnSliderChanged);
         Amount_Input.onEndEdit.AddListener(OnInputChanged);
@@ -61,21 +62,18 @@ public class UI_W_ItemSplit : MonoBehaviour, IUI_WindowContent
         Amount_Input.text = SplitCount.ToString();
 
         Split_Slider.onValueChanged.RemoveListener(OnSliderChanged);
-        Split_Slider.value = (float)(SplitCount - 1) / (max - 1);
+        Split_Slider.value = ToSliderValue(SplitCount);
         Split_Slider.onValueChanged.AddListener(OnSliderChanged);
     }
+
+    // 나눌 개수(1~Amount-1) → 슬라이더 값(0~1) — 2개면 범위가 1개뿐이라 0 (0으로 나누기 방지)
+    private float ToSliderValue(int count) => Amount > 2 ? (float)(count - 1) / (Amount - 2) : 0f;
 
     // 확인 버튼
     private void OnConfirm()
     {
-        Item splitItem = TargetIcon.ItemData.Copy();
-        splitItem.SetAmount(SplitCount);
-
-        if (TargetIcon.Inventory.TryAddItem(splitItem))
-        {
-            TargetIcon.ItemData.DecreaseAmount(SplitCount);
-            TargetIcon.UpdateAmount();
-        }
+        // 칸 데이터에서 분할 — 그리드는 OnChanged로 다시 그림
+        TargetIcon.Inventory.Data.SplitItem(TargetIcon.ItemData, SplitCount);
 
         Window.WindowClose();
     }

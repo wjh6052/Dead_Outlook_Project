@@ -7,12 +7,13 @@ public class EscapeZone : MonoBehaviour
     [SerializeField] private FTimer Escape_Timer; // 귀환 타이머 (Max = 대기 시간)
 
     private bool IsPlayerInZone = false;
+    private UI_EscapeTimer TimerUI; // 표시 중인 탈출 타이머 UI
 
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
         IsPlayerInZone = true;
-        Mgr_UI.Inst.EscapeTimer.Init(true);
+        TimerUI = Mgr_UI.Inst.ShowEscapeTimer();
     }
 
     private void OnTriggerExit(Collider other)
@@ -20,7 +21,8 @@ public class EscapeZone : MonoBehaviour
         if (!other.CompareTag("Player")) return;
         IsPlayerInZone = false;
         Escape_Timer.Reset();
-        Mgr_UI.Inst.EscapeTimer.Init(false);
+        Mgr_UI.Inst.HideEscapeTimer();
+        TimerUI = null;
     }
 
     private void Update()
@@ -28,13 +30,14 @@ public class EscapeZone : MonoBehaviour
         if (!IsPlayerInZone) return;
 
         Escape_Timer.Tick();
-        Mgr_UI.Inst.EscapeTimer.UpdateTimer(Escape_Timer);
+        if (TimerUI != null) TimerUI.UpdateTimer(Escape_Timer); // ?.는 삭제된 UI를 못 거름
 
         if (Escape_Timer.IsReached)
         {
             IsPlayerInZone = false;
             Escape_Timer.Reset();
-            Mgr_UI.Inst.EscapeTimer.Init(false);
+            Mgr_UI.Inst.HideEscapeTimer();
+            TimerUI = null;
             Mgr_Game.Inst.ChangeScene(TargetScene);
         }
     }
