@@ -23,6 +23,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     public bool    bRunInput    { get; set; } // 달리기 버튼
     public bool    bJump        { get; set; } // 점프 버튼
     public bool    bAim         { get; set; } // 조준 버튼
+    private bool   IsAiming => bAim; // 앉은 상태에서는 조준 무시 → 앉아서도 조준 (웅크림 8방향 다리 · Aim Move Tree)
     public bool    bCrouchInput { get; set; } // 웅크리기 버튼
 
     #endregion
@@ -68,6 +69,15 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     [Header("회전")]
     [Tooltip("캐릭터 회전 속도 — 높을수록 즉각 회전")]
     [SerializeField] private float RotationSpeed = 15f; // 캐릭터 회전 속도 — 높을수록 즉각 회전
+    [Tooltip("카메라 쪽으로 머리 · 목이 좌우로 먼저 돌아가는 최대 각도 (도)")]
+    [SerializeField] private float LookMaxHeadYaw = 50f;
+    public float GetLookMaxHeadYaw() => LookMaxHeadYaw;
+    [Tooltip("머리 각도를 넘으면 허리 · 가슴이 더 돌아가는 최대 각도 (도) — 머리 + 허리를 넘으면 몸 전체가 돎")]
+    [SerializeField] private float LookMaxBodyYaw = 30f;
+    public float GetLookMaxBodyYaw() => LookMaxBodyYaw;
+    [Tooltip("서서 몸을 돌리는 속도 — 높을수록 빨리 돎")]
+    [SerializeField] private float IdleTurnSpeed = 6f;
+    private bool IsIdleTurning; // 서서 카메라 방향으로 몸을 돌리는 중 (거의 맞을 때까지)
 
     private bool bPrevCrouch;    // 이전 프레임 웅크리기 버튼 상태 — 상승 엣지 감지용
     private bool bPrevJump;      // 이전 프레임 점프 버튼 상태 — 상승 엣지 감지용
@@ -75,6 +85,13 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     [HideInInspector] public bool doJump; // 이번 프레임 점프 실행 플래그
 
     private Vector3 RootMotionVelocity; // 루트 모션 속도 캐시 — OnAnimatorMove에서 갱신
+
+    // 위치 맞춤 (암살 등) — 정해진 시간 동안 목표 위치 · 방향으로 미끄러지듯 이동 (StartAlign)
+    private Vector3    AlignOffset;         // 시작 → 목표 위치 차이 (수평)
+    private Quaternion AlignStartRotation;  // 시작 방향
+    private Quaternion AlignTargetRotation; // 목표 방향
+    private float      AlignDuration;       // 맞추는 시간
+    private float      AlignTime;           // 지난 시간 (AlignDuration 이상이면 끝)
     private static readonly int HashRootMotionTag = UnityEngine.Animator.StringToHash("RootMotion"); // 루트 모션으로 이동할 애니메이터 상태 태그
 
     private Character_Player        Player;   // 플레이어 엔티티
@@ -95,6 +112,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     // 모델의 PlayerAnimationEvents.OnAnimatorMove에서 호출
     public void UpdateRootMotion()
     {
+        if (Time.deltaTime <= 0f) return; // 히트 스톱 등 게임 시간 정지 — 0으로 나누기 방지 (이전 속도 유지)
         RootMotionVelocity = Anim.deltaPosition / Time.deltaTime;
     }
 
@@ -161,6 +179,26 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         KCC.SetPositionAndRotation(position, rotation);
     }
 
+    // 위치 맞춤 시작 — duration초 동안 목표 위치 · 방향으로 미끄러지듯 이동 (Character_Player.Assassinate에서 호출)
+    public void StartAlign(Vector3 position, Quaternion rotation, float duration)
+    {
+        AlignOffset         = Vector3.ProjectOnPlane(position - KCC.TransientPosition, Vector3.up);
+        AlignStartRotation  = KCC.TransientRotation;
+        AlignTargetRotation = rotation;
+        AlignDuration       = Mathf.Max(duration, 0.01f);
+        AlignTime           = 0f;
+    }
+
+    // 이번 프레임 몫의 위치 맞춤 속도 — 시간 안에 정확히 목표에 도착 (UpdateVelocity에서 호출)
+    private Vector3 GetAlignVelocity(float deltaTime)
+    {
+        if (AlignTime >= AlignDuration || deltaTime <= 0f) return Vector3.zero;
+
+        float step = Mathf.Min(deltaTime, AlignDuration - AlignTime); // 마지막 프레임은 남은 시간만큼
+        AlignTime += deltaTime;
+        return AlignOffset * (step / AlignDuration) / deltaTime;
+    }
+
     // 잡힘 — Character_Player.OnGrabbed에서 호출
     // grabberPosition : 잡은 좀비의 위치 (회전 방향 계산용)
     public void OnGrabbed(Vector3 grabberPosition)
@@ -214,14 +252,14 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     // 캐릭터 속도 결정 — 이동·점프·중력 등 currentVelocity 값을 직접 설정
     public void UpdateVelocity(ref Vector3 currentVelocity, float deltaTime)
     {
-        if (IsFrozen) { currentVelocity = Vector3.zero; return; } // 고정 중 — 이동 · 중력 정지
+        if (IsFrozen) { currentVelocity = Vector3.zero; GetAlignVelocity(deltaTime); return; } // 고정 중 — 이동 · 중력 정지 (위치 맞춤은 시간만 진행)
 
         if (KCC.GroundingStatus.IsStableOnGround)
         {
             // RootMotion 태그 상태면 루트 모션 속도 사용 — 애니메이션의 XZ 이동을 KCC에 전달
             if (IsRootMotionState())
             {
-                currentVelocity = RootMotionVelocity;
+                currentVelocity = RootMotionVelocity + GetAlignVelocity(deltaTime); // 위치 맞춤 중이면 그 몫을 더함
                 return;
             }
 
@@ -236,6 +274,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
             };
             CurrentSpeed *= Player.GetMoveSpeedMultiplier(); // 디버프 이동 속도 감소 (배고픔 · 초과적)
             currentVelocity = GetDesiredMoveDirection() * CurrentSpeed;
+            currentVelocity += GetAlignVelocity(deltaTime); // 위치 맞춤 — 루트 모션 상태로 바뀌기 전 첫 프레임
 
             if (doJump)
             {
@@ -252,17 +291,47 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         {
             // 공중 — 중력 누적
             currentVelocity += Physics.gravity * deltaTime;
+            GetAlignVelocity(deltaTime); // 공중이면 위치 맞춤은 건너뜀 (시간만 진행)
         }
     }
 
     // 캐릭터 회전 결정 — currentRotation 값을 직접 설정
     public void UpdateRotation(ref Quaternion currentRotation, float deltaTime)
     {
+        // 위치 맞춤 중 — 시작 방향 → 목표 방향 (UpdateVelocity보다 먼저 불리므로 이번 프레임 시간까지 포함)
+        if (AlignTime < AlignDuration)
+        {
+            currentRotation = Quaternion.Slerp(AlignStartRotation, AlignTargetRotation, Mathf.Clamp01((AlignTime + deltaTime) / AlignDuration));
+            return;
+        }
+
         // 조준 중이면 카메라 방향, 아니면 이동 방향으로 회전
-        Vector3 lookDir = bAim ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up)
-                               : GetDesiredMoveDirection();
+        Vector3 lookDir = IsAiming ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up)
+                                   : GetDesiredMoveDirection();
+        float   speed   = RotationSpeed;
+        if (lookDir.sqrMagnitude < 0.01f) // 서 있음 — 카메라와 많이 벌어지면 몸 돌리기
+        {
+            lookDir = GetIdleTurnDirection(currentRotation);
+            speed   = IdleTurnSpeed;
+        }
+        else IsIdleTurning = false;
+
         if (lookDir.sqrMagnitude < 0.01f) return; // 방향이 없으면 회전 안 함
-        currentRotation = Quaternion.Slerp(currentRotation, Quaternion.LookRotation(lookDir), RotationSpeed * deltaTime);
+        currentRotation = Quaternion.Slerp(currentRotation, Quaternion.LookRotation(lookDir), speed * deltaTime);
+    }
+
+    // 서 있을 때 몸 돌리기 방향 — 카메라와 머리 + 허리 각도 넘게 벌어지면 카메라 방향, 거의 맞으면 멈춤 (조작 중 · 공격 · 잡힘 아닐 때만)
+    private Vector3 GetIdleTurnDirection(Quaternion currentRotation)
+    {
+        bool canTurn = Mgr_PlayerController.Inst != null && Character_Player.Inst != null && !IsGrabbed && !Character_Player.Inst.IsAttack
+                       && (Mgr_PlayerController.Inst.PlayState == EPlayState.Play || Mgr_PlayerController.Inst.PlayState == EPlayState.Build);
+        if (!canTurn) { IsIdleTurning = false; return Vector3.zero; }
+
+        Vector3 cameraForward = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up);
+        float   angle         = Vector3.Angle(currentRotation * Vector3.forward, cameraForward);
+        if (angle > LookMaxHeadYaw + LookMaxBodyYaw) IsIdleTurning = true;
+        else if (angle < 5f)       IsIdleTurning = false; // 거의 맞음 — 멈춤
+        return IsIdleTurning ? cameraForward : Vector3.zero;
     }
 
     // 착지 판정 직후 호출 — 착지 이벤트 처리 (사운드, 이펙트 등)
@@ -280,7 +349,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         else if (!bPrevGrounded) SetCrouch(false); // 착지 순간 Stand로 복귀
         bPrevGrounded = bIsGrounded;
 
-        Animator.UpdateAnimator(StanceType, SpeedType, bIsGrounded, bAim, doJump, MoveInput, IsGrabbed);
+        Animator.UpdateAnimator(StanceType, SpeedType, bIsGrounded, IsAiming, doJump, MoveInput, IsGrabbed);
     }
     #endregion
 

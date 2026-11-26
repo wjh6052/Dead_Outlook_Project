@@ -23,6 +23,10 @@
 # 게임 세이브 파일 (에디터 테스트 시 프로젝트 루트의 GameData/Save에 생성)
 /GameData/[Ss]ave/
 
+# 다운로드한 원본 모델 · 텍스처 (용량이 커서 PC에만 보관)
+/[Aa]ssets/Download/
+/[Aa]ssets/Download.meta
+
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be committed to version control.
 *.blend1
 *.blend1.meta

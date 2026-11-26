@@ -16,6 +16,7 @@ public class Mgr_Item : MonoBehaviour
 
 
     public static Mgr_Item Inst { get; private set; }
+    public bool IsReady { get; private set; } // 아이템 데이터를 다 불러왔는지 (C_ItemMgrSetUp 끝)
 
     // 싱글톤 등록 — 아이템 불러오기는 Mgr_Game이 C_ItemMgrSetUp으로 실행
     private void Awake()
@@ -38,6 +39,7 @@ public class Mgr_Item : MonoBehaviour
 
         LoadRecipes(); // 레시피 — 재료 ID 확인을 위해 아이템 다음에
 
+        IsReady = true;
         onComplete?.Invoke(true);
     }
 
@@ -93,10 +95,11 @@ public class Mgr_Item : MonoBehaviour
             if (item == null) { Debug.LogWarning($"[Mgr_Item] 없는 아이템 ID: {save.ID}"); continue; }
 
             item.SetAmount(save.Amount);
+            if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
             item.SetSlot(save.SlotX, save.SlotY);
             if (save.IsRotated) item.ToggleRotation();
 
-            InventoryData into = save.Parent == 0 ? target : (created[save.Parent - 1] as Item_Container)?.ContainerInventory;
+            InventoryData into = save.Parent == 0 ? target : created[save.Parent - 1]?.InnerInventory; // 가방 · 주머니 있는 옷
             if (into == null) { Debug.LogWarning($"[Mgr_Item] 담긴 가방 없음 — {save.ID} 건너뜀 (Parent {save.Parent})"); continue; }
 
             into.Items.Add(item); // 저장된 위치 그대로 (자동 배치 X)
@@ -111,8 +114,8 @@ public class Mgr_Item : MonoBehaviour
     // JSON에서 아이템 데이터 로드 — 시트별 파일 ItemData_{종류}.json
     private void LoadFromJson()
     {
-        // 전용 칸 없는 아이템 (General · Armor · Tool)
-        foreach (EItemType itemType in new[] { EItemType.General, EItemType.Armor, EItemType.Tool })
+        // 전용 칸 없는 아이템 (General · Tool)
+        foreach (EItemType itemType in new[] { EItemType.General, EItemType.Tool })
         {
             foreach (ItemDataDTO dto in LoadList<ItemDataDTO>(itemType))
             {
@@ -120,6 +123,17 @@ public class Mgr_Item : MonoBehaviour
                 Add(new Item(itemType, rarity, dto.ID, dto.Name, dto.Description,
                              dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab));
             }
+        }
+
+        // 옷
+        foreach (ItemDataDTO_Armor dto in LoadList<ItemDataDTO_Armor>(EItemType.Armor))
+        {
+            LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
+            Item_Armor armor = new Item_Armor(rarity, dto.ID, dto.Name, dto.Description,
+                                              dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab,
+                                              Enum.Parse<EArmorType>(dto.ArmorType), dto.GridWidth, dto.GridHeight);
+            armor.SetWornPrefab(LoadWornPrefab(dto, prefab));
+            Add(armor);
         }
 
         // 원거리 무기 — 전용 클래스가 없어 일반 아이템으로 (클래스 추가 예정)
@@ -136,9 +150,10 @@ public class Mgr_Item : MonoBehaviour
             LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
             EWeaponType      weaponType      = Enum.Parse<EWeaponType>(dto.WeaponType);
             EWeaponMeleeType weaponMeleeType = Enum.Parse<EWeaponMeleeType>(dto.WeaponMeleeType);
+            EWeaponHandType  handType        = string.IsNullOrEmpty(dto.HandType) ? EWeaponHandType.TwoHand : Enum.Parse<EWeaponHandType>(dto.HandType); // 칸 없으면 양손
             Add(new Item_Weapon_Melee(rarity, dto.ID, dto.Name, dto.Description,
                                       dto.Weight, dto.TileSizeX, dto.TileSizeY, icon, prefab,
-                                      weaponType, weaponMeleeType, dto.Damage, dto.AttackSpeed));
+                                      weaponType, weaponMeleeType, handType, dto.Damage, dto.AttackSpeed));
         }
 
         // 치료
@@ -156,7 +171,8 @@ public class Mgr_Item : MonoBehaviour
             LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
             Add(new Item_Food(rarity, dto.ID, dto.Name, dto.Description,
                               dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab,
-                              dto.HungerAmount, dto.ThirstAmount, dto.UseTime, Enum.Parse<EEatType>(dto.EatType)));
+                              dto.HungerAmount, dto.ThirstAmount, dto.UseTime, Enum.Parse<EEatType>(dto.EatType), dto.ExpireHours,
+                              dto.MaxDurability, dto.CanEatPartial));
         }
 
         // 컨테이너
@@ -212,6 +228,15 @@ public class Mgr_Item : MonoBehaviour
             Debug.LogWarning($"프리팹을 찾지 못했습니다 ({dto.ID}) — {prefabKey}");
             prefab = Resources.Load<GameObject>("Prefab/Item/PF_TestItem"); // 경로가 틀리면 테스트 프리팹으로 대체
         }
+    }
+
+    // 옷 착용용 프리팹 — {PrefabKey}_Worn, 없으면 EquipItem_Armor가 있는 바닥 프리팹으로 대체 (나누기 전 옷)
+    private GameObject LoadWornPrefab(ItemDataDTO dto, GameObject prefab)
+    {
+        GameObject worn = string.IsNullOrEmpty(dto.PrefabKey) ? null : Resources.Load<GameObject>(dto.PrefabKey + "_Worn");
+        if (worn != null) return worn;
+
+        return prefab != null && prefab.GetComponent<EquipItem_Armor>() != null ? prefab : null;
     }
 
     // 아이템 추가

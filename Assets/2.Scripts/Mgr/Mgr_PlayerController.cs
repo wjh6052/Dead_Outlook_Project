@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum EPlayState
@@ -7,7 +8,18 @@ public enum EPlayState
     UI,      // UI 열림
     Build,   // 설치 모드
     Grabbed, // 잡힘
+    Assassinate, // 암살 중
     Dead     // 사망
+}
+
+// 무기 종류별 암살 위치 — 페어 애니메이션 배치 기준
+[System.Serializable]
+public struct FAssassinateDistance
+{
+    [Tooltip("무기 종류 — 손에 든 근접 무기 (없으면 Fist)")]
+    public EWeaponMeleeType WeaponType; // 무기 종류
+    [Tooltip("암살할 때 플레이어가 설 좀비 등 뒤 거리 (m) — 언리얼 배치의 두 캐릭터 간격")]
+    public float            Distance;   // 플레이어가 설 등 뒤 거리 (m)
 }
 
 public class Mgr_PlayerController : MonoBehaviour
@@ -15,12 +27,23 @@ public class Mgr_PlayerController : MonoBehaviour
     [field: Tooltip("플레이어 조작 상태")]
     [field: SerializeField] public EPlayState PlayState { get; private set; } = EPlayState.Play;
 
+    [Tooltip("상호작용 최대 거리 (m) — Player/CameraTarget 기준, 화면 가운데 레이저에 맞은 지점까지")]
     [SerializeField] private float InteractRange = 5f; // 상호작용 최대 거리
     private Interactable FocusedInteractable;          // 현재 레이에 감지된 상호작용 오브젝트
 
     public InventoryData OpenedBox { get; private set; } // 지금 열어 둔 상자 칸 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
-
+    public InventoryComponent_Zombie OpenedZombie { get; private set; } // 지금 뒤지는 좀비 인벤토리 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
+    [Tooltip("은신처 설치 최대 거리 (m) — 카메라에서 바닥까지, 이보다 멀면 설치 칸을 고르지 않음")]
     [SerializeField] private float BuildRange = 8f; // 설치 최대 거리 (카메라 기준)
+
+    [Header("암살")]
+    [Tooltip("무기 종류별 암살할 때 플레이어가 설 등 뒤 거리 (m) — 언리얼 페어 애니메이션 배치 기준, 목록에 없는 무기는 암살 불가 (왼손 · 오른손 같은 거리)")]
+    [SerializeField] private List<FAssassinateDistance> AssassinateDistances = new List<FAssassinateDistance>
+    {
+        new FAssassinateDistance { WeaponType = EWeaponMeleeType.TwoHand_Blunt, Distance = 1.2475f },
+        new FAssassinateDistance { WeaponType = EWeaponMeleeType.Blunt_Weapon,  Distance = 1.40196f },
+        new FAssassinateDistance { WeaponType = EWeaponMeleeType.Knife,         Distance = 1.148147f },
+    };
 
     
 
@@ -45,7 +68,8 @@ public class Mgr_PlayerController : MonoBehaviour
 
             Character_Player.Inst.Movement.MoveInput    = Mgr_Input.Inst.Move;
             Character_Player.Inst.Movement.bJump        = Mgr_Input.Inst.Jump;
-            Character_Player.Inst.Movement.bAim         = PlayState == EPlayState.Play && Mgr_Input.Inst.Aim; // 조준은 Play에서만
+            Character_Player.Inst.Movement.bAim         = PlayState == EPlayState.Play && Mgr_Input.Inst.Aim // 조준은 Play에서만
+                                                          && Character_Player.Inst.CurrentWeapon != null;     // 맨손이면 우클릭해도 자세 그대로
             Character_Player.Inst.Movement.bRunInput    = Mgr_Input.Inst.Run;
             Character_Player.Inst.Movement.bCrouchInput = Mgr_Input.Inst.Crouch;
 
@@ -116,6 +140,7 @@ public class Mgr_PlayerController : MonoBehaviour
                 {
                     Mgr_UI.Inst.OnInventory(false);
                     SetPlayState(EPlayState.Play);
+                    Mgr_Game.Inst.AutoSave(); // 메뉴를 닫으면 은신처 저장
                 }
                 break;
             case EPlayState.Build:
@@ -126,6 +151,7 @@ public class Mgr_PlayerController : MonoBehaviour
                 }
                 break;
             case EPlayState.Grabbed:
+            case EPlayState.Assassinate:
             case EPlayState.Dead:
                 {
 
@@ -151,7 +177,7 @@ public class Mgr_PlayerController : MonoBehaviour
 
     #region 입력 — 설치 모드
 
-    // 설치 모드 켜기/끄기 — 은신처에서만, 켤 때 종류(설치 · 해체)와 설치할 상자를 받음 (UI_Craft의 제작 · 해체 버튼, 우클릭 · Tab 취소에서 호출)
+    // 설치 모드 켜기/끄기 — 은신처에서만, 켤 때 종류(설치 · 해체 · 이동)와 설치할 상자를 받음 (UI_Craft의 제작 · 해체 · 이동 버튼, 우클릭 · Tab 취소에서 호출)
     public void OnBuildMode(bool isOn, EBuildType buildType = EBuildType.Install, EHideoutBoxType? boxType = null)
     {
         if (Mgr_Game.Inst.GameState != EGameState.Play) return;          // 로딩 중이면 무시
@@ -184,10 +210,44 @@ public class Mgr_PlayerController : MonoBehaviour
         if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 안 열렸으면 취소
     }
 
-    // 아이템 사용 — 사용 시작에 성공하면 메뉴 닫기, from은 아이템이 있는 칸 (UI_ContextMenu의 사용 버튼에서 호출)
-    public void UseItem(Item item, InventoryData from)
+    // 좀비 뒤지기 — 뒤지는 좀비를 기억하고 메뉴 열기 (Interactable_Zombie/Interact에서 호출)
+    public void OpenZombie(InventoryComponent_Zombie zombie)
     {
-        if (Character_Player.Inst.UseItem(item, from)) OnInventory();
+        if (PlayState != EPlayState.Play) return; // 메뉴를 열 수 있을 때만
+
+        OpenedZombie = zombie; // 메뉴보다 먼저 — UI_Inventory/Init이 읽어서 좀비 패널 표시
+        OnInventory();
+        if (PlayState != EPlayState.UI) OpenedZombie = null; // 메뉴가 안 열렸으면 취소
+    }
+
+    // 출격 지도 열기 — 지도 화면 표시 후 UI 상태 (닫기는 Tab · 닫기 버튼 → OnInventory, Interactable_Deploy/Interact에서 호출)
+    public void OpenDeployMap()
+    {
+        if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return; // 조작 가능할 때만
+
+        Mgr_UI.Inst.ShowWorldMap();
+        SetPlayState(EPlayState.UI);
+    }
+
+    // 출격 요청 — 확인 창 후 맵 전환, 지금 있는 맵이면 한 번 더 확인 (지도가 열린 UI 상태에서만, UI_WorldMapBtn에서 호출)
+    public void RequestDeploy(EScene scene)
+    {
+        if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.UI) return; // 로딩 중 · 지도 닫힘이면 무시
+
+        System.Action deploy = () => Mgr_Game.Inst.ChangeScene(scene); // 메뉴 닫기 · 조작 초기화는 Mgr_Game/C_ChangeScene
+
+        bool sameMap = Mgr_Map.Inst.CurrentMap != null && Mgr_Map.Inst.CurrentMap.Map == scene;
+        if (sameMap)
+            deploy = () => Mgr_UI.Inst.ShowConfirmWindow("출격", "지금 있는 곳입니다.\n정말 다시 가시겠습니까?",
+                () => Mgr_Game.Inst.ChangeScene(scene), "출격", "취소"); // 한 번 더 확인
+
+        Mgr_UI.Inst.ShowConfirmWindow("출격", $"{Mgr_Map.GetMapName(scene)}(으)로 출격하시겠습니까?", deploy, "출격", "취소");
+    }
+
+    // 아이템 사용 — 사용 시작에 성공하면 메뉴 닫기, from은 아이템이 있는 칸 (UI_ContextMenu의 사용 버튼에서 호출, 상세보기는 freshness로 먹을 음식 지정)
+    public void UseItem(Item item, InventoryData from, float? freshness = null)
+    {
+        if (Character_Player.Inst.UseItem(item, from, freshness)) OnInventory();
     }
 
     // 제작 시작 — 재료 확인만 하고 메뉴 닫은 뒤 설치 모드 (재료는 설치 확정 때 소모, UI_Craft의 제작 버튼에서 호출)
@@ -210,6 +270,13 @@ public class Mgr_PlayerController : MonoBehaviour
         OnBuildMode(true, EBuildType.Demolish);
     }
 
+    // 이동 시작 — 메뉴 닫은 뒤 이동 모드 (상자 고르기 → 놓기, UI_Craft의 이동 버튼에서 호출)
+    public void StartMove()
+    {
+        OnInventory(); // 메뉴 닫기 — 설치 모드는 Play 상태에서만 켜짐
+        OnBuildMode(true, EBuildType.Move);
+    }
+
     // 설치물 회전 / OnRotate에서 Build일 때 호출
     private void OnRotateBuild()
     {
@@ -221,7 +288,10 @@ public class Mgr_PlayerController : MonoBehaviour
     {
         bool success = Mgr_Hideout.Inst.ConfirmBuild(out string error);
         if (!string.IsNullOrEmpty(error)) Mgr_UI.Inst.ShowSystemMessage(error); // 실패 이유 화면에 표시
-        if (success) OnBuildMode(false); // 설치되면 설치 모드 끄기
+        if (!success) return;
+
+        OnBuildMode(false);       // 설치되면 설치 모드 끄기
+        Mgr_Game.Inst.AutoSave(); // 설치 · 해체 · 이동 확정 후 은신처 저장
     }
 
     #endregion
@@ -244,7 +314,7 @@ public class Mgr_PlayerController : MonoBehaviour
     }
 
 
-    // 무기 슬롯 선택 / Mgr_Input에서 1·2·3키를 눌렀을 경우 호출
+    // 무기 꺼내기 · 넣기 (1번 왼손 · 2번 오른손 · 3번 모두 넣기) / Mgr_Input에서 1·2·3키를 눌렀을 경우 호출
     public void OnWeaponSlot(int slot)
     {
         if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return;
@@ -276,7 +346,27 @@ public class Mgr_PlayerController : MonoBehaviour
     {
         PlayState = newPlayState;
         Mgr_Camera.Inst.SetCursorLock(PlayState != EPlayState.UI);
-        if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 닫히면 열린 상자도 닫힘
+        if (PlayState != EPlayState.UI) OpenedZombie = null; // 메뉴가 닫히면 뒤지던 좀비도 닫힘
+        if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 닫히면 열린 상자도 닫힘    }
+    }
+    #endregion
+
+
+
+    #region 암살
+
+    // 무기 종류의 암살 거리 찾기 — 목록에 없으면 false (Character_Player.CanAssassinate · Assassinate)
+    public bool TryGetAssassinateDistance(EWeaponMeleeType weaponType, out float distance)
+    {
+        foreach (FAssassinateDistance entry in AssassinateDistances)
+        {
+            if (entry.WeaponType != weaponType) continue;
+            distance = entry.Distance;
+            return true;
+        }
+
+        distance = 0f;
+        return false;
     }
 
     #endregion
@@ -284,6 +374,12 @@ public class Mgr_PlayerController : MonoBehaviour
 
 
     #region 상호작용 감지
+
+    // 레이저 길이 — 카메라에서 CameraTarget까지 + InteractRange (CameraTarget 너머까지 닿게)
+    private float GetInteractRayLength(Ray ray)
+    {
+        return Vector3.Distance(ray.origin, Character_Player.Inst.CameraTarget.position) + InteractRange;
+    }
 
     // 시야 상태 갱신 + 레이캐스트 포커스 탐색
     private void UpdateInteractables()
@@ -297,11 +393,13 @@ public class Mgr_PlayerController : MonoBehaviour
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Interactable hit = null;
         float minDist = float.MaxValue;
+        Vector3 origin = Character_Player.Inst.CameraTarget.position; // 거리 기준 (Player/CameraTarget)
 
-        foreach (RaycastHit hitInfo in Physics.RaycastAll(ray, InteractRange))
+        foreach (RaycastHit hitInfo in Physics.RaycastAll(ray, GetInteractRayLength(ray)))
         {
             Interactable interactable = hitInfo.collider.GetComponentInParent<Interactable>();
-            if (interactable == null || interactable.IsDisabled) continue;
+            if (interactable == null || !interactable.CanInteract) continue;
+            if ((hitInfo.point - origin).magnitude > InteractRange) continue; // CameraTarget에서 너무 멂
             if (hitInfo.distance >= minDist) continue;
 
             minDist = hitInfo.distance;
@@ -351,13 +449,15 @@ public class Mgr_PlayerController : MonoBehaviour
     {
         if (!Application.isPlaying) return;
         if (Mgr_Camera.Inst?.CameraController?.MainCamera == null) return;
+        if (Character_Player.Inst == null) return; // 거리 기준(CameraTarget) 없음
 
         Camera cam = Mgr_Camera.Inst.CameraController.MainCamera;
         Ray    ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
 
         // 감지됐으면 초록, 아니면 빨강
         Gizmos.color = FocusedInteractable != null ? Color.green : Color.red;
-        Gizmos.DrawRay(ray.origin, ray.direction * InteractRange);
+        Gizmos.DrawRay(ray.origin, ray.direction * GetInteractRayLength(ray));
+        Gizmos.DrawWireSphere(Character_Player.Inst.CameraTarget.position, InteractRange); // 상호작용 범위 (CameraTarget 기준)
     }
 #endif
 }

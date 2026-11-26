@@ -19,8 +19,14 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     public MeshComponent       MeshComp   { get; private set; }
     public ZombieAnimator      ZombieAnim { get; private set; }
     public AIZombieController  AICtrl     { get; private set; }
-    private Collider           Col;        // 몸 콜라이더 — 사망 시 비활성화
+    public InventoryComponent_Zombie InventoryComp { get; private set; } // 좀비 인벤토리 (옷 · 가방 · 주머니)
+    private Collider           Col;        // 몸 콜라이더 — 사망 시 비활성화 → 트리거로 → 끄고 시체 콜라이더로
+    private ZombieCorpseCollider CorpseCol; // 시체 콜라이더 — 죽으면 누운 몸을 따라감 (뒤지기 레이저용)
     #endregion
+
+    public bool IsAssassinated { get; private set; } // 암살당하는 중 · 암살로 죽음 — 일반 사망 동작 대신 암살 동작 유지
+
+    private const string HPBarPath = "Prefab/WUI/PF_WUI_ZombieHP"; // 어드민 체력 바 프리팹 (Resources)
 
     private void Awake()
     {
@@ -28,7 +34,20 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         MeshComp   = GetComponent<MeshComponent>();
         ZombieAnim = GetComponent<ZombieAnimator>();
         AICtrl     = GetComponent<AIZombieController>();
+        InventoryComp = GetComponent<InventoryComponent_Zombie>();
         Col        = GetComponent<Collider>();
+        CorpseCol  = GetComponent<ZombieCorpseCollider>();
+    }
+
+    private void Start()
+    {
+        // 어드민 — 머리 위 체력 바 (좀비 자식이라 같이 삭제)
+        if (Mgr_Game.Inst != null && Mgr_Game.Inst.IsAdmin)
+        {
+            WUI_ZombieHP prefab = Resources.Load<WUI_ZombieHP>(HPBarPath);
+            if (prefab != null) Instantiate(prefab, transform).Init(this);
+            else                Debug.LogWarning($"[Character_Zombie] 체력 바 프리팹 없음 — Resources/{HPBarPath}");
+        }
     }
 
     // IDamageable — 데미지를 받아 HP 감소, 0이 되면 사망 처리
@@ -55,9 +74,43 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     private void OnDeath()
     {
         Debug.Log($"좀비 사망");
-        ZombieAnim.PlayDeath();
+        if (!IsAssassinated) ZombieAnim.PlayDeath(); // 암살이면 암살당하는 동작이 쓰러짐까지 재생
         AICtrl.OnDeath();
-        Col.enabled = false; // 시체가 길을 막지 않도록 콜라이더 비활성화
+        Col.isTrigger = true; // 시체가 길을 막지 않도록 콜라이더 비활성화 → 트리거로 (뒤지기 레이저는 맞음)
+        if (CorpseCol != null)
+        {
+            Col.enabled = false;        // 서 있던 자리의 캡슐은 끔 — 빈자리에서 레이저를 가로막지 않도록
+            CorpseCol.SetCorpse(true);  // 누운 몸을 따라가는 시체 콜라이더로 뒤지기
+        }
+    }
+
+    // 부활 — 체력 채우기 · 암살 표시 해제 · 콜라이더 되돌리기 · 애니메이터 초기화 (AIZombieController_Dummy에서 호출)
+    public void Revive()
+    {
+        HP.Fill();
+        IsAssassinated = false;
+        Col.isTrigger  = false;
+        Col.enabled    = true;                   // 서 있는 몸 콜라이더 다시 켬
+        if (CorpseCol != null) CorpseCol.SetCorpse(false); // 시체 콜라이더 끔
+        ZombieAnim.ResetPose();
+    }
+
+    // 암살당함 — AI를 멈추고 암살당하는 동작 재생 (Character_Player.Assassinate에서 호출, 죽음은 베기 이벤트에서)
+    public void OnAssassinated(EWeaponMeleeType weaponType)
+    {
+        IsAssassinated = true;
+        Col.isTrigger  = true; // 암살 동작 중 플레이어를 밀지 않도록 (죽으면 그대로 시체 콜라이더)
+        AICtrl.OnAssassinated();
+        ZombieAnim.PlayAssassinated(weaponType);
+    }
+
+    // 암살 취소 — 베기 전에 플레이어가 잡히거나 죽음, 다시 움직이며 플레이어를 알아챔 (Character_Player.C_Assassinate에서 호출)
+    public void OnAssassinateCanceled(GameObject attacker)
+    {
+        IsAssassinated = false;
+        Col.isTrigger  = false; // 다시 단단한 몸
+        ZombieAnim.PlayMove();
+        AICtrl.OnAssassinateCanceled(attacker);
     }
 
     // 대상 위치를 향해 즉시 회전 — 높이 차이는 무시하고 수평으로만 회전

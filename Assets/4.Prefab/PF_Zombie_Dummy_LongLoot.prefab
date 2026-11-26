@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &4445252886345472499
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1240519436208337244, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_Name
+      value: PF_Zombie_Dummy_LongLoot
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6021888649166646701, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.size
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[0].ID
+      value: Armor_Field_Jacket
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[1].ID
+      value: Container_Bag_Hiking
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[2].ID
+      value: Medical_Bandage
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[3].ID
+      value: Medical_Painkiller
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[4].ID
+      value: Food_WaterBottle
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[5].ID
+      value: Food_CupRamen
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[6].ID
+      value: Food_EnergyBar
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[7].ID
+      value: Food_BeefJerky
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[8].ID
+      value: Food_InstantRice
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[0].Count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[1].Count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[2].Count
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[3].Count
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[4].Count
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[5].Count
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[6].Count
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[7].Count
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7938076173643418381, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}
+      propertyPath: StartItems.Array.data[8].Count
+      value: 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f98a0513ca3b11642949c08d59bb4453, type: 3}

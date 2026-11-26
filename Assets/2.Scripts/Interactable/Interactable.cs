@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class Interactable : MonoBehaviour
 {
+    [Header("상호작용 표시")]
     [SerializeField] public Vector3 InteractUIOffset = new Vector3(0f, 0f, 0f); // Interact UI가 표시될 오프셋
                                                                                 // true면 레이캐스트 감지에서 제외 — 상호작용 불가 상태 (아웃라인·UI·Interact 모두 차단)
                                                                                 // 값 변경 시 Rigidbody 중력 자동 연동
@@ -25,10 +26,12 @@ public class Interactable : MonoBehaviour
         }
     }
 
+    public virtual bool CanInteract => !IsDisabled; // 상호작용 가능 여부 — 자식이 조건을 덧붙일 수 있음
+
     List<Outline> OutlineComps = new List<Outline>(); // 외각선 컴포넌트 목록
     public bool IsInView { get; private set; } // 현재 카메라 시야에 들어와 있는지 여부
 
-    public Vector3 InteractUIPosition => transform.position + InteractUIOffset;
+    public virtual Vector3 InteractUIPosition => transform.position + InteractUIOffset;
 
     public static List<Interactable> All = new List<Interactable>(); // 씬의 모든 Interactable 목록
 
@@ -38,8 +41,9 @@ public class Interactable : MonoBehaviour
 
         OutlineComps.Clear();
         // 외각선 — 메쉬 렌더러가 있는 모든 자식 오브젝트에 추가
-        foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>())
+        foreach (Renderer mr in GetComponentsInChildren<Renderer>())
         {
+            if (!(mr is MeshRenderer) && !(mr is SkinnedMeshRenderer)) continue; // 뼈로 움직이는 메쉬(좀비)도 포함
             Outline outline = mr.gameObject.AddComponent<Outline>();
             outline.OutlineMode  = Outline.Mode.OutlineVisible;
             outline.OutlineColor = Color.white;
@@ -47,7 +51,7 @@ public class Interactable : MonoBehaviour
             outline.enabled      = false;
             OutlineComps.Add(outline);
         }
-        gameObject.tag = "Interactable";
+        if (gameObject.CompareTag("Untagged")) gameObject.tag = "Interactable"; // 이미 태그가 있으면 유지 (좀비 등)
     }
 
     private void OnDestroy()
@@ -108,6 +112,7 @@ public class Interactable : MonoBehaviour
     // 플레이어가 F키를 눌렀을 때 호출 — 서브클래스에서 override
     public virtual void Interact() { }
 
+    [Header("디버그")]
     public bool ShowInteractUIOffsetGizmo = false; // 씬 뷰에서 InteractUIOffset 디버그 표시 여부
 
 #if UNITY_EDITOR

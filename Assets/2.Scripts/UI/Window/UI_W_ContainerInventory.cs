@@ -6,7 +6,7 @@ public class UI_W_ContainerInventory : MonoBehaviour, IUI_WindowContent
     public Vector2   WindowSize { get; private set; }
 
     private UI_ItemGrid ItemGrid;
-    private Item_Container    Bag;
+    private Item        Bag; // 열어 둔 가방 (주머니 있는 옷도)
 
     private void OnDestroy()
     {
@@ -16,12 +16,12 @@ public class UI_W_ContainerInventory : MonoBehaviour, IUI_WindowContent
     // 열어 둔 가방이 다른 UI_ItemGrid로 이동했다면 닫기
     private void OnBagMoved() => Window.WindowClose();
 
-    public void Init(Item_Container bag)
+    public void Init(Item bag)
     {
         Bag = bag;
         Bag.OnMoved += OnBagMoved;
 
-        InventoryData data = bag.ContainerInventory;
+        InventoryData data = bag.InnerInventory; // 가방 칸 · 옷 주머니 칸
         float cell    = Mgr_UI.Inst.SlotCellSize;
         float spacing = Mgr_UI.Inst.SlotSpacing;
         WindowSize = new Vector2(

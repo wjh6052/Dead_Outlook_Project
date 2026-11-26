@@ -22,7 +22,9 @@ public class PlayerAnimationEvents : MonoBehaviour
     public void OnCollider(string value)  => Player.OnCollider(value);
     public void TakeWeapon(string attach) => Player.TakeWeapon(attach);
     public void OnHolsterEnd()            => Player.OnHolsterEnd();
+    public void OnHandWeaponSwap(string hand) => Player.OnHandWeaponSwap(hand);
     public void OnGrabEnd()               => Player.OnGrabEnd();
     public void OnPush()                  => Player.OnPush();
+    public void OnAssassinateHit(string value) => Player.OnAssassinateHit(value);
     #endregion
 }

@@ -4,7 +4,8 @@ using UnityEngine;
 public class CameraController : MonoBehaviour
 {
     [Header("카메라 위치")]
-    [SerializeField] private Vector3 CameraOffset = new Vector3(0f, 0f, -5f);
+    [Tooltip("카메라 위치 — 중심점(CameraTarget) 기준, 화면 방향 오프셋 (X 오른쪽 · Y 위 · Z 뒤는 -)")]
+    [SerializeField] private Vector3 CameraOffset = new Vector3(0.5f, 0.2f, -2f);
 
     [Header("수직 각도 제한")]
     public float MinPitch = -30f;
@@ -12,24 +13,17 @@ public class CameraController : MonoBehaviour
 
     public Camera MainCamera { get; private set; }
     public Camera WorldUICamera { get; private set; }
+    public Vector3 Offset { get; private set; } // 지금 카메라 위치 (중심점 기준) — CameraEffect가 원래 자리로 쓸 때 사용
 
     private float Yaw;
     private float Pitch;
 
-    // 카메라 준비 — 찾은 카메라 저장 · 위치 적용 (SceneController_Camera가 호출)
+    // 카메라 준비 — 찾은 카메라 저장 · 위치 적용 (SceneController_Camera가 호출) (위치는 Mgr_Camera/SetTarget에서 → 다시 여기서 CameraOffset으로)
     public void Init(Camera mainCamera, Camera worldUICamera)
     {
         MainCamera    = mainCamera;
         WorldUICamera = worldUICamera;
-        MainCamera.transform.localPosition    = CameraOffset;
-        WorldUICamera.transform.localPosition = CameraOffset;
-    }
-
-    private void OnValidate()
-    {
-        Camera cam = GetComponentInChildren<Camera>();
-        if (cam == null) return;
-        cam.transform.localPosition = CameraOffset;
+        SetOffset(CameraOffset);
     }
 
     private void LateUpdate()
@@ -46,6 +40,14 @@ public class CameraController : MonoBehaviour
         Pitch  = Mathf.Clamp(Pitch, MinPitch, MaxPitch);
 
         transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+    }
+
+    // 카메라 위치 적용 — 중심점 기준 오프셋 (메인 · 월드 UI 카메라 함께)
+    public void SetOffset(Vector3 offset)
+    {
+        Offset = offset;
+        MainCamera.transform.localPosition    = offset;
+        WorldUICamera.transform.localPosition = offset;
     }
 
 #if UNITY_EDITOR

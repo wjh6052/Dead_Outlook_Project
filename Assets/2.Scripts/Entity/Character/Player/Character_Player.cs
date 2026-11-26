@@ -16,6 +16,14 @@ public enum EOverweightState
     SevereOverweight, // 초과적
 }
 
+// 조절할 수 있는 플레이어 스탯
+public enum EPlayerStatType
+{
+    HP,     // 체력
+    Hunger, // 배고픔
+    Thirst, // 목마름
+}
+
 public class Character_Player : MonoBehaviour, IDamageable, IInventory
 {
     #region 스텟 변수 ---------------------------------------
@@ -46,6 +54,8 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     public float StaminaExhaustRecover = 0.3f;
     [field: Tooltip("탈진 여부 — 스태미나가 0이 되면 StaminaExhaustRecover 비율까지 회복될 때까지 뛸 수 없음")]
     [field: SerializeField] public bool IsExhausted { get; private set; }
+    public bool IsInfiniteStamina { get; private set; } // 스태미나 무한 (테스트용)
+    public void SetInfiniteStamina(bool isOn) { IsInfiniteStamina = isOn; }
     #endregion
 
 
@@ -133,7 +143,7 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
     public PlayerMovement     Movement      { get; private set; } // 이동 · 자세 · 회전 · 루트 모션
     public PlayerAnimator     Animator      { get; private set; } // 애니메이터 파라미터 · 트리거
-    public InventoryComponent InventoryComp { get; private set; } // 인벤토리 · 무기 장착
+    public InventoryComponent_Player InventoryComp { get; private set; } // 인벤토리 · 무기 장착
     public MeshComponent      MeshComp      { get; private set; } // 뼈 · 무기 소켓 · IK 참조
 
     public static Character_Player Inst { get; private set; } // 플레이어 싱글톤
@@ -145,7 +155,7 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         Inst          = this;
         Movement      = GetComponent<PlayerMovement>();
         Animator      = GetComponent<PlayerAnimator>();
-        InventoryComp = GetComponent<InventoryComponent>();
+        InventoryComp = GetComponent<InventoryComponent_Player>();
         InventoryComp.Init(this); // 인벤토리에 소유 플레이어 전달 — 무게 계산 결과를 CarryWeight에 적용하기 위해
         MeshComp      = GetComponent<MeshComponent>();
         CameraTarget  = transform.Find("CameraTarget");
@@ -168,6 +178,8 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
             if (StaminaRegen_Timer.IsReached)
                 Stamina.Add(StaminaRegen * GetStaminaRegenMultiplier() * Time.deltaTime); // 디버프 배율 적용
         }
+
+        if (IsInfiniteStamina) Stamina.Fill(); // 스태미나 무한 — 항상 가득
 
         // 탈진 — 0이 되면 탈진, 일정 비율까지 회복되면 해제
         if      (Stamina.IsEmpty)                        IsExhausted = true;
@@ -230,12 +242,33 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     }
 
 
+    // 스탯 증감 — 체력이 0이 되면 메뉴를 닫고 사망 (UI_Test)
+    public void AdjustStat(EPlayerStatType type, float amount)
+    {
+        if (HP.IsEmpty) return; // 이미 사망
+
+        switch (type)
+        {
+            case EPlayerStatType.HP:
+                HP.Add(amount);
+                if (HP.IsEmpty)
+                {
+                    Mgr_UI.Inst.CloseMenu();
+                    OnDeath();
+                }
+                break;
+            case EPlayerStatType.Hunger: Hunger.Add(amount); break;
+            case EPlayerStatType.Thirst: Thirst.Add(amount); break;
+        }
+    }
+
+
     private void OnDeath()
     {
         Debug.Log($"플레이어 죽음 / 현재 체력:{HP}");
 
         // 하던 행동 취소
-        if (IsAttack) OnAttackEnd(); // 공격 — 콤보 초기화 + Upper Body 레이어 비우기
+        if (IsAttack) OnAttackEnd(); // 공격 — 콤보 초기화 + 상체 대기 자세로
         IsFocusing = false;          // 아이템 사용 — C_Focus이 감지해 취소
 
         Animator.PlayDeath();        // 사망 애니메이션
@@ -262,6 +295,24 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     #endregion
 
 
+    #region 스탯 저장 ---------------------------------------
+
+    // 저장할 스탯 — 체력 · 배고픔 · 목마름
+    public FPlayerStatSave GetStatSave() => new FPlayerStatSave { HP = HP.Current, Hunger = Hunger.Current, Thirst = Thirst.Current };
+
+    // 저장된 스탯 적용 — 전부 최대 · 체력 0 이하면 시작값 유지
+    public void LoadStats(FPlayerStatSave save)
+    {
+        if (save.IsFull || save.HP <= 0f) return;
+
+        HP.Current     = Mathf.Clamp(save.HP, 0f, HP.Max);
+        Hunger.Current = Mathf.Clamp(save.Hunger, 0f, Hunger.Max);
+        Thirst.Current = Mathf.Clamp(save.Thirst, 0f, Thirst.Max);
+    }
+
+    #endregion
+
+
     #region 잡힘 ---------------------------------------
 
     // 좀비에게 잡힘 — AIZombieController.UpdateAttack에서 호출
@@ -272,7 +323,7 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         Mgr_PlayerController.Inst.SetPlayState(EPlayState.Grabbed); // 조작 · 카메라 잠금
 
         // 하던 행동 취소
-        if (IsAttack) OnAttackEnd(); // 공격 — 콤보 초기화 + Upper Body 레이어 비우기
+        if (IsAttack) OnAttackEnd(); // 공격 — 콤보 초기화 + 상체 대기 자세로
         IsFocusing = false;          // 아이템 사용 — C_Focus이 감지해 취소 (아이템 소모 없음)
 
         Movement.OnGrabbed(zombie.transform.position); // 잡힘 상태 · 자세 초기화 · 좀비 방향 회전 — 애니메이션보다 먼저
@@ -309,12 +360,107 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     #endregion
 
 
+    #region 암살 ---------------------------------------
+    [Header("암살 연출")]
+    [Tooltip("찌르는 순간 게임이 멈추는 시간 (초)")]
+    public float HitStopTime = 0.08f;
+    [Tooltip("찌르는 순간 카메라 흔들림 세기 (m)")]
+    public float HitShakeStrength = 0.1f;
+    [Tooltip("찌르는 순간 카메라 흔들림 시간 (초)")]
+    public float HitShakeTime = 0.2f;
+
+    private Character_Zombie AssassinateTarget; // 암살 중인 좀비 (암살 중이 아니면 null)
+    private bool             IsAssassinateKilled; // 이번 암살에서 Kill 이벤트가 들어왔는지 — 부활한 좀비를 다시 죽이지 않도록
+
+    // 암살 동작을 고를 무기 종류 — 손에 든 근접 무기, 없으면 맨손
+    public EWeaponMeleeType AssassinateWeaponType => CurrentWeapon != null && CurrentWeapon.WeaponData is Item_Weapon_Melee melee ? melee.WeaponMeleeType : EWeaponMeleeType.Fist;
+
+    // 플레이어 암살 동작 이름 — 무기 종류, 한손 무기면 든 손 _R · _L (양손에 들면 오른손 무기, 좀비는 무기 종류만 씀)
+    public string AssassinateName
+    {
+        get
+        {
+            if (!IsOneHandMelee(CurrentWeapon)) return AssassinateWeaponType.ToString();
+            return $"{AssassinateWeaponType}_{(CurrentWeapon == CurrentWeapon_R ? "R" : "L")}";
+        }
+    }
+
+    // 든 무기로 암살할 수 있는지 — 거리와 암살 동작(손 포함)이 모두 있어야 함 (Interactable_Zombie.CanAssassinate)
+    public bool CanAssassinate => Mgr_PlayerController.Inst.TryGetAssassinateDistance(AssassinateWeaponType, out _) && Animator.HasAssassinate(AssassinateName);
+
+    // 암살 — 좀비 등 뒤로 이동 후 암살 동작, 끝나면 조작 복귀 (Interactable_Zombie.Interact에서 호출)
+    // distance : 좀비 등 뒤에 설 거리 (좀비가 정함 → 플레이어의 AssassinateDistances에서 찾음 → Mgr_PlayerController에서 찾음)
+    public void Assassinate(Character_Zombie zombie)
+    {
+        EWeaponMeleeType weaponType = AssassinateWeaponType;
+        if (!Mgr_PlayerController.Inst.TryGetAssassinateDistance(weaponType, out float distance)) return; // 이 무기의 암살 거리 없음
+        if (!Animator.PlayAssassinate(AssassinateName)) return; // 암살 애니메이션 없음
+
+        Mgr_UI.Inst.ShowInteractUI(false);                              // 암살 표시 닫기
+        Mgr_PlayerController.Inst.SetPlayState(EPlayState.Assassinate); // 조작 · 카메라 잠금
+
+        // 하던 행동 취소
+        if (IsAttack) OnAttackEnd(); // 공격 — 콤보 초기화 + 상체 대기 자세로
+        IsFocusing = false;          // 아이템 사용 — C_Focus이 감지해 취소
+
+        // 좀비 등 뒤에서 좀비와 같은 방향 보기 — 동작이 바뀌는 동안 미끄러지듯 이동
+        Vector3 behind = zombie.transform.position - zombie.transform.forward * distance;
+        Movement.StartAlign(behind, zombie.transform.rotation, PlayerAnimator.AssassinateFade);
+
+        // 클로즈업 — 두 캐릭터 가운데를 좀비 오른쪽 옆에서 바라봄 → 무기별 위치는 카메라(CameraEffect)가 가짐
+        Mgr_Camera.Inst.Effect.PlayAssassinateCloseUp(weaponType, zombie.transform);
+
+        AssassinateTarget   = zombie;
+        IsAssassinateKilled = false;
+        zombie.OnAssassinated(weaponType); // 좀비 암살당하는 동작 — 플레이어와 같은 프레임에 시작
+        StartCoroutine(C_Assassinate());
+    }
+
+    // 암살 동작이 끝날 때까지 대기 후 조작 복귀 — 그 사이 잡히거나 죽었으면 그 상태 유지
+    private IEnumerator C_Assassinate()
+    {
+        while (Animator.IsAssassinatePlaying()) yield return null;
+
+        Character_Zombie zombie = AssassinateTarget;
+        AssassinateTarget = null; // 이후 들어오는 베기 이벤트는 무시
+
+        bool isFinished = Mgr_PlayerController.Inst.PlayState == EPlayState.Assassinate; // 잡히거나 죽지 않고 끝까지 진행
+        if (zombie != null && !IsAssassinateKilled && !zombie.HP.IsEmpty) // 이미 Kill로 죽였으면 (그 사이 부활했어도) 건드리지 않음
+        {
+            if (isFinished) zombie.TakeDamage(zombie.HP.Current, gameObject, gameObject); // 마지막 베기 이벤트가 건너뛰어진 경우
+            else            zombie.OnAssassinateCanceled(gameObject);                     // 베기 전에 잡힘 · 사망 — 좀비는 살아서 플레이어를 알아챔
+        }
+
+        Mgr_Camera.Inst.Effect.StopCloseUp();
+        if (isFinished)
+            Mgr_PlayerController.Inst.SetPlayState(EPlayState.Play);
+    }
+
+    // 베는 순간 — 애니메이션 이벤트, "Kill"이면 좀비 쓰러뜨림 + 히트 스톱 · 카메라 흔들림
+    public void OnAssassinateHit(string value)
+    {
+        if (AssassinateTarget == null) return; // 암살 중이 아님 (잡혀서 취소 등)
+
+        if (value == "Kill")
+        {
+            IsAssassinateKilled = true;
+            AssassinateTarget.TakeDamage(AssassinateTarget.HP.Current, gameObject, gameObject); // 임시 — 바로 쓰러뜨림 (전용 클립이 생기면 찌르는 프레임 이벤트로) → 애니메이션 이벤트(Kill)에서
+        }
+        Mgr_Game.Inst.HitStop(HitStopTime);
+        Mgr_Camera.Inst.Effect.Shake(HitShakeStrength, HitShakeTime);
+    }
+
+    #endregion
+
+
     #region 웅크림 ---------------------------------------
     private Coroutine LerpCameraCoroutine; // C_LerpCameraHeight 코루틴 참조
 
     // PlayerMovement에서 웅크림 상태 전달 — 카메라 높이 코루틴 시작
     public void SetCrouching(bool isCrouching)
     {
+        if (isCrouching && IsAttack) OnAttackEnd(); // 공격 중 앉으면 공격 취소
+
         float target = isCrouching ? CameraCrouchHeight : CameraStandHeight;
         if (LerpCameraCoroutine != null) StopCoroutine(LerpCameraCoroutine);
         LerpCameraCoroutine = StartCoroutine(C_LerpCameraHeight(target));
@@ -339,54 +485,157 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
     #region IInventory ---------------------------------------
 
-    [field: Tooltip("현재 선택된 무기 슬롯 (1·2 = 무기, 3 = 맨손)")]
-    [field: SerializeField] public int CurrentWeaponSlot { get; private set; } // 현재 선택된 무기 슬롯 (1·2=무기, 3=맨손)
-    public EquipItem_Weapon CurrentWeapon { get; private set; } // 현재 손에 들고 있는 무기
+    [field: Header("무기")]
+    [field: Tooltip("오른쪽 허리 무기를 꺼낸 상태인지")]
+    [field: SerializeField] public bool IsDrawn_R { get; private set; } // 오른쪽 허리 무기 꺼냄
+    [field: Tooltip("왼쪽 허리 무기를 꺼낸 상태인지")]
+    [field: SerializeField] public bool IsDrawn_L { get; private set; } // 왼쪽 허리 무기 꺼냄
+    [field: Tooltip("등의 양손 무기를 꺼낸 상태인지")]
+    [field: SerializeField] public bool IsDrawn_Back { get; private set; } // 등 무기 꺼냄
+
+    public EquipItem_Weapon CurrentWeapon_R { get; private set; } // 오른손에 든 무기
+    public EquipItem_Weapon CurrentWeapon_L { get; private set; } // 왼손에 든 무기
+    public EquipItem_Weapon CurrentWeapon => CurrentWeapon_R != null ? CurrentWeapon_R : CurrentWeapon_L; // 현재 손에 들고 있는 무기 (오른손 우선)
+
+    private EquipItem_Weapon WantedWeapon_R => IsDrawn_Back ? InventoryComp.Weapon_Back : IsDrawn_R ? InventoryComp.Weapon_Hip_R : null; // 오른손에 들어야 할 무기
+    private EquipItem_Weapon WantedWeapon_L => IsDrawn_L ? InventoryComp.Weapon_Hip_L : null; // 왼손에 들어야 할 무기
 
 
-    // 무기 슬롯 선택 — 1·2번은 해당 슬롯 무기 장착, 3번은 해제
+    // 무기 키 — 1번 왼쪽 허리 · 2번 오른쪽 허리 · 3번 등 꺼내기/넣기, 4번은 모두 넣기
     public void OnWeaponSlot(int slot)
     {
-        if (CurrentWeaponSlot == slot) return;
+        if (IsFocusing || IsAttack) return; // 아이템 사용 · 공격 중 입력 막기
 
-        CurrentWeaponSlot = slot;
+        if (slot == 4)
+        {
+            IsDrawn_R    = false;
+            IsDrawn_L    = false;
+            IsDrawn_Back = false;
+        }
+        else if (slot == 3) // 등 — 꺼내면 허리 무기는 넣음
+        {
+            if (InventoryComp.Weapon_Back == null) return;
+            IsDrawn_Back = CurrentWeapon_R != InventoryComp.Weapon_Back;
+            if (IsDrawn_Back)
+            {
+                IsDrawn_R = false;
+                IsDrawn_L = false;
+            }
+        }
+        else if (slot == 2) // 오른쪽 허리 — 꺼내면 등 무기는 넣음
+        {
+            if (InventoryComp.Weapon_Hip_R == null) return;
+            IsDrawn_R = CurrentWeapon_R != InventoryComp.Weapon_Hip_R;
+            if (IsDrawn_R) IsDrawn_Back = false;
+        }
+        else // 왼쪽 허리 — 꺼내면 등 무기는 넣음
+        {
+            if (InventoryComp.Weapon_Hip_L == null) return;
+            IsDrawn_L = CurrentWeapon_L != InventoryComp.Weapon_Hip_L;
+            if (IsDrawn_L) IsDrawn_Back = false;
+        }
 
         WeaponSlotUpdate();
     }
 
     public void WeaponSlotUpdate()
     {
-        // 현재 손에 무기가 있으면 홀스터 애니메이션 먼저 재생
-        // → 애니메이션 끝 이벤트(OnHolsterEnd)에서 무기를 소켓으로 복귀 후 EquipCurrentSlot() 호출
-        if (CurrentWeapon != null)
+        // 넣을 무기가 있으면 홀스터 애니메이션 먼저 재생
+        // → 애니메이션 이벤트(OnHolsterEnd)에서 무기를 소켓으로 복귀 후 꺼낼 무기 확인
+        bool holsterR = CurrentWeapon_R != null && CurrentWeapon_R != WantedWeapon_R;
+        bool holsterL = CurrentWeapon_L != null && CurrentWeapon_L != WantedWeapon_L;
+
+        if (holsterR && !IsOneHandWeapon(CurrentWeapon_R)) // 양손 무기는 기존 넣기
         {
             Animator.PlayHolsterWeapon();
             return;
         }
 
-        // 맨손 상태에서 교체 → 바로 장착
-        EquipCurrentSlot();
-    }
+        // 한손 무기는 손마다 따로 Draw 역재생
+        if (holsterR) Animator.PlayHolsterOneHand(false);
+        if (holsterL) Animator.PlayHolsterOneHand(true);
 
-    // CurrentWeaponSlot에 맞는 무기를 꺼냄 — WeaponSlotUpdate와 OnHolsterEnd에서 호출
-    private void EquipCurrentSlot()
-    {
-        // TakeWeapon 애니메이션 시작 전 모든 무기를 소켓 위치로 초기화
-        if (InventoryComp.Weapon_1 != null)
-            InventoryComp.Weapon_1.AttachToHolster(MeshComp.WeaponSocket_1);
-        if (InventoryComp.Weapon_2 != null)
-            InventoryComp.Weapon_2.AttachToHolster(MeshComp.WeaponSocket_2);
-
-        switch (CurrentWeaponSlot)
+        // 등 무기는 양손이 모두 빈 뒤에 꺼내기
+        if (WantedWeapon_R != null && CurrentWeapon_R != WantedWeapon_R && !IsOneHandWeapon(WantedWeapon_R))
         {
-            case 1: CurrentWeapon = InventoryComp.Weapon_1; if (CurrentWeapon != null) Animator.PlayTakeWeapon(); break;
-            case 2: CurrentWeapon = InventoryComp.Weapon_2; if (CurrentWeapon != null) Animator.PlayTakeWeapon(); break;
-            case 3: CurrentWeapon = null;                                                                          break;
+            if (!holsterR && !holsterL) Animator.PlayTakeWeapon();
+            return;
         }
 
-        if (CurrentWeapon == null)
-            Animator.SetWeaponType(0, 0); // 맨손
+        // 넣을 무기가 없는 손 → 바로 꺼내기
+        if (!holsterR && WantedWeapon_R != null && CurrentWeapon_R != WantedWeapon_R) Animator.PlayDrawOneHand(false);
+        if (!holsterL && WantedWeapon_L != null && CurrentWeapon_L != WantedWeapon_L) Animator.PlayDrawOneHand(true);
     }
+
+    public bool HasPendingWeapon => HasWeaponToHolster() || HasWeaponToTake(); // 꺼내거나 넣어야 할 무기가 남았는지
+
+    // 한손 무기인지
+    private bool IsOneHandWeapon(EquipItem_Weapon weapon) => weapon.WeaponData.HandType == EWeaponHandType.OneHand;
+
+    // 손에 있지만 넣어야 할 무기가 있는지
+    private bool HasWeaponToHolster()
+    {
+        return (CurrentWeapon_R != null && CurrentWeapon_R != WantedWeapon_R)
+            || (CurrentWeapon_L != null && CurrentWeapon_L != WantedWeapon_L);
+    }
+
+    // 꺼내야 하는데 아직 손에 없는 무기가 있는지
+    private bool HasWeaponToTake()
+    {
+        return (WantedWeapon_R != null && CurrentWeapon_R != WantedWeapon_R)
+            || (WantedWeapon_L != null && CurrentWeapon_L != WantedWeapon_L);
+    }
+
+    // 무기 오브젝트 삭제 직전 — 손에 들고 있었으면 공격 · 기록 정리 (InventoryComponent/SetWeapon에서 호출)
+    public void OnWeaponRemoved(EquipItem_Weapon weapon)
+    {
+        if (weapon == InventoryComp.Weapon_Hip_R) IsDrawn_R = false;
+        if (weapon == InventoryComp.Weapon_Hip_L) IsDrawn_L = false;
+        if (weapon == InventoryComp.Weapon_Back)  IsDrawn_Back = false;
+        if (weapon != CurrentWeapon_R && weapon != CurrentWeapon_L) return;
+
+        if (IsAttack && (weapon == CurrentWeapon || weapon == AttackWeapon)) OnAttackEnd();
+        if (weapon == CurrentWeapon_R) CurrentWeapon_R = null;
+        if (weapon == CurrentWeapon_L) CurrentWeapon_L = null;
+        ApplyHeldWeapon(); // 남은 무기 기준으로 애니메이터 값 갱신
+    }
+
+    // 넣기로 한 손의 무기만 등 · 허리 위치로 복귀 — 다른 손 무기는 그대로
+    private void ReturnUnwantedWeapons()
+    {
+        EquipItem_Weapon before = CurrentWeapon;
+
+        if (CurrentWeapon_R != null && CurrentWeapon_R != WantedWeapon_R) { ReturnToHolster(CurrentWeapon_R); CurrentWeapon_R = null; }
+        if (CurrentWeapon_L != null && CurrentWeapon_L != WantedWeapon_L) { ReturnToHolster(CurrentWeapon_L); CurrentWeapon_L = null; }
+
+        if (IsAttack && AttackWeapon != CurrentWeapon_R && AttackWeapon != CurrentWeapon_L) OnAttackEnd(); // 휘두르던 손의 무기를 넣음
+        if (CurrentWeapon == before) return;
+        if (IsAttack) OnAttackEnd(); // 공격하던 무기를 넣음
+        ApplyHeldWeapon();
+    }
+
+    // 무기 하나를 등 · 허리 위치로 — 휘두르던 중이면 히트박스 끔
+    private void ReturnToHolster(EquipItem_Weapon weapon)
+    {
+        (weapon as EquipItem_Weapon_Melee)?.OnCollider(false);
+        InventoryComp.AttachWeaponToHolster(weapon, InventoryComp.GetWeaponSlot(weapon));
+    }
+
+    // 지금 든 무기에 맞게 애니메이터 값 적용
+    private void ApplyHeldWeapon()
+    {
+        EquipItem_Weapon weapon = CurrentWeapon;
+        if (weapon == null)
+        {
+            Animator.SetWeaponType(0, 0); // 맨손
+            return;
+        }
+
+        int weaponType = (int)weapon.WeaponData.WeaponType + 1;
+        int weaponMeleeType = weapon.WeaponData is Item_Weapon_Melee melee ? (int)melee.WeaponMeleeType : 0;
+        Animator.SetWeaponType(weaponType, weaponMeleeType);
+    }
+
 
 
     #endregion IInventory ---------------------------------------
@@ -394,13 +643,17 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
     #region 아이템 사용 ---------------------------------------
 
-    // 아이템 사용 — 타입별로 처리, 사용 성공 시 true 반환 (from은 아이템이 있는 칸 — 다 쓰면 거기서 삭제)
-    public bool UseItem(Item item, InventoryData from = null)
+    private const float FocusHolsterTimeout = 3f; // 무기 넣기를 기다리는 최대 시간 (한손 무기 2개 기준)
+    private EquipItem_Weapon FocusWeapon_R; // 사용 전 오른손 무기
+    private EquipItem_Weapon FocusWeapon_L; // 사용 전 왼손 무기
+
+    // 아이템 사용 — 타입별로 처리, 사용 성공 시 true 반환 (from은 아이템이 있는 칸 — 다 쓰면 거기서 삭제, freshness는 먹을 음식의 신선도 — 없으면 낮은 것부터)
+    public bool UseItem(Item item, InventoryData from = null, float? freshness = null)
     {
         switch (item.ItemType)
         {
             case EItemType.Food:
-                StartCoroutine(C_Eat(item as Item_Food, from)); // 먹기 시작 (배고픔 · 목마름이 가득이어도 먹을 수 있음)
+                StartCoroutine(C_Eat(item as Item_Food, from, freshness)); // 먹기 시작 (배고픔 · 목마름이 가득이어도 먹을 수 있음)
                 return true;
             case EItemType.Medical:
                 if (HP.Current >= HP.Max) return false;
@@ -418,17 +671,20 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         {
             InventoryComp.ConsumeItem(medical, 1, from);
             Heal(medical.HealAmount);
+            Mgr_Game.Inst.AutoSave(); // 은신처면 저장
         }));
     }
 
     // UseTime초 동안 집중 후 아이템 소모 + 배고픔 · 목마름 회복
-    private IEnumerator C_Eat(Item_Food food, InventoryData from)
+    private IEnumerator C_Eat(Item_Food food, InventoryData from, float? freshness = null)
     {
         yield return StartCoroutine(C_Focus(EFocusType.Food, (int)food.EatType, food.UseTime, () =>
         {
+            if (freshness.HasValue) food.MoveFreshnessToFront(freshness.Value); // 고른 음식 — 그 사이 없어졌으면 낮은 것부터
             InventoryComp.ConsumeItem(food, 1, from);
             Hunger.Add(food.HungerAmount);
             Thirst.Add(food.ThirstAmount);
+            Mgr_Game.Inst.AutoSave(); // 은신처면 저장
         }));
     }
 
@@ -441,6 +697,15 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         IsFocusing = true;
         FocusType = focusType;
         FocusSubType = subType;
+
+        if (IsAttack) OnAttackEnd(); // 공격 중이면 먼저 종료
+        yield return StartCoroutine(C_HolsterForFocus());
+        if (!IsFocusing) // 넣는 도중 취소
+        {
+            ClearFocusWeapons();
+            yield break;
+        }
+
         Animator.UpdateFocus();
 
         // 집중 타이머 UI 생성
@@ -453,6 +718,7 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
             {
                 Mgr_UI.Inst.HideFocusTimer();
                 Animator.UpdateFocus();
+                ClearFocusWeapons();
                 yield break;
             }
             elapsed += Time.deltaTime;
@@ -463,6 +729,52 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         IsFocusing = false;
         Animator.UpdateFocus();
         onComplete?.Invoke();
+        RestoreFocusWeapons();
+    }
+
+    // 사용 전 무기를 기억하고 양손 무기 넣기 — 넣기 애니메이션이 끝날 때까지 대기
+    private IEnumerator C_HolsterForFocus()
+    {
+        FocusWeapon_R = WantedWeapon_R;
+        FocusWeapon_L = WantedWeapon_L;
+        IsDrawn_R = false;
+        IsDrawn_L = false;
+        IsDrawn_Back = false;
+
+        if (CurrentWeapon_R != null || CurrentWeapon_L != null)
+        {
+            WeaponSlotUpdate();
+
+            float elapsed = 0f;
+            bool isStarted = false; // 넣기 애니메이션이 시작됐는지
+            while (IsFocusing && elapsed < FocusHolsterTimeout)
+            {
+                bool isPlaying = Animator.IsHolsterPlaying();
+                if (isStarted && !isPlaying) break; // 넣기 애니메이션 끝
+                isStarted |= isPlaying;
+
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        ReturnUnwantedWeapons();
+    }
+
+    // 사용 전 무기가 같은 칸에 있으면 다시 꺼내기
+    private void RestoreFocusWeapons()
+    {
+        IsDrawn_R    = FocusWeapon_R != null && FocusWeapon_R == InventoryComp.Weapon_Hip_R;
+        IsDrawn_Back = FocusWeapon_R != null && FocusWeapon_R == InventoryComp.Weapon_Back;
+        IsDrawn_L    = FocusWeapon_L != null && FocusWeapon_L == InventoryComp.Weapon_Hip_L;
+        ClearFocusWeapons();
+        WeaponSlotUpdate();
+    }
+
+    private void ClearFocusWeapons()
+    {
+        FocusWeapon_R = null;
+        FocusWeapon_L = null;
     }
 
     #endregion
@@ -479,19 +791,30 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
     [Tooltip("다음 콤보 예약 여부")]
     public bool NextCombo = false; // 다음 콤보가 예약됐는지
 
+    private EquipItem_Weapon AttackWeapon; // 지금 휘두르는 손의 무기
+
     // 공격 입력 — Mgr_PlayerController에서 호출
     public void Attack()
     {
+        if (IsFocusing) return; // 아이템 사용 중 입력 막기
+        if (Movement.StanceType == EStanceType.Crouch) return; // 앉은 상태에서는 공격 불가
         if (CurrentWeapon == null) return;
 
         if (IsAttack == false)
         {
             // 공격 중이 아님 → 첫 번째 공격 시작
+            if (HasPendingWeapon) return; // 꺼내기 · 넣기 중에는 공격 불가
             if (Stamina.Current < StaminaAttackCost) return; // 스태미나 부족 — 공격 불가
 
+            bool isOneHand = IsOneHandMelee(CurrentWeapon);
+            if (CurrentWeapon.WeaponData is Item_Weapon_Melee && !Animator.IsAim) return; // 근접 무기는 조준 중에만 공격
+
+            int startCombo = isOneHand && CurrentWeapon_R == null ? 2 : 1; // 왼손 무기만 있으면 L 공격부터
+            if (!PlayComboAttack(startCombo)) return; // 공격 애니메이션 없음 — 공격 상태 · 스태미나 유지
+
             IsAttack = true;
-            ComboCount = 1;
-            Animator.PlayAttack(CurrentWeapon.WeaponData, ComboCount);
+            ComboCount = startCombo;
+            AttackWeapon = CurrentWeapon;
             Stamina.Add(-StaminaAttackCost); // 공격 스태미나 소모
         }
         else
@@ -502,6 +825,22 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
         // CanCombo == false 인 동안의 입력은 무시
     }
 
+    // 콤보 단계의 공격 재생 — 1 = 오른손 무기 종류의 R, 2 = 왼손 무기 종류의 L
+    private bool PlayComboAttack(int combo)
+    {
+        if (combo > 2) return false;
+
+        EquipItem_Weapon weapon = combo == 1 ? CurrentWeapon : CurrentWeapon_L;
+        if (weapon == null) return false;
+        return Animator.PlayAttack(weapon.WeaponData, combo == 1 ? "R" : "L");
+    }
+
+    // 나이프 · 한손 둔기인지
+    private bool IsOneHandMelee(EquipItem_Weapon weapon)
+    {
+        return weapon != null && weapon.WeaponData is Item_Weapon_Melee melee
+            && (melee.WeaponMeleeType == EWeaponMeleeType.Knife || melee.WeaponMeleeType == EWeaponMeleeType.Blunt_Weapon);
+    }
     #endregion
 
 
@@ -525,80 +864,91 @@ public class Character_Player : MonoBehaviour, IDamageable, IInventory
 
         if (Stamina.Current < StaminaAttackCost) { OnAttackEnd(); return; } // 스태미나 부족 — 콤보 종료
 
+        bool isOneHand = IsOneHandMelee(CurrentWeapon);
+        if (isOneHand && (ComboCount != 1 || !Animator.IsAim || !IsOneHandMelee(CurrentWeapon_L))) { OnAttackEnd(); return; } // 한손 콤보는 조준 중 왼손 무기가 있을 때 R → L만
+
         ComboCount++;
-        if (!Animator.PlayAttack(CurrentWeapon.WeaponData, ComboCount))
+        if (!PlayComboAttack(ComboCount))
             OnAttackEnd(); // 다음 콤보 애니메이션이 없으면 (마지막 콤보) 공격 종료
         else
+        {
+            (AttackWeapon as EquipItem_Weapon_Melee)?.OnCollider(false); // 이전 공격 히트박스 끄기
+            AttackWeapon = isOneHand ? CurrentWeapon_L : CurrentWeapon;
             Stamina.Add(-StaminaAttackCost); // 다음 콤보가 실제로 나갔을 때만 소모
+        }
     }
 
     // 공격 종료 — OnAttackCombo(콤보가 이어지지 않음) · OnGrabbed(잡혀서 공격 취소)에서 호출
-    // → 콤보 초기화 + Upper Body 레이어 비우기
+    // → 콤보 초기화 + 상체 대기 자세로
     public void OnAttackEnd()
     {
         ComboCount = 0;
         IsAttack = false;
         NextCombo  = false;
-        Animator.PlayEmpty(EAnimatorLayer.Upper);
+        (AttackWeapon as EquipItem_Weapon_Melee)?.OnCollider(false); // 취소돼도 히트박스 끄기
+        AttackWeapon = null;
+        Animator.PlayUpperPose();
     }
 
     // 애니메이션 이벤트 — "true": 히트박스 활성화 / "false": 히트박스 비활성화
-    public void OnCollider(string value) => (CurrentWeapon as EquipItem_Weapon_Melee)?.OnCollider(value == "true");
+    public void OnCollider(string value) => (AttackWeapon as EquipItem_Weapon_Melee)?.OnCollider(value == "true");
 
 
     // HolsterWeapon 애니메이션 끝 프레임 이벤트로 호출
-    // → 손에 든 무기를 소켓으로 복귀 후 새 슬롯 장착
+    // → 넣기로 한 무기를 소켓으로 복귀 후 꺼낼 무기 확인
     public void OnHolsterEnd()
     {
-        // 손에 있던 무기를 원래 소켓으로 복귀 + IK 리셋
-        if (CurrentWeapon != null)
+        // 손에 있던 무기를 원래 소켓으로 복귀
+        ReturnUnwantedWeapons();
+
+        // 꺼낼 무기가 남아 있으면 꺼내기
+        if (HasWeaponToTake()) WeaponSlotUpdate();
+    }
+
+    // Draw_OneHand 이벤트 — 손이 허리에 닿는 순간 무기를 손 ↔ 허리로 이동 (정재생 · 역재생 모두 호출)
+    public void OnHandWeaponSwap(string hand)
+    {
+        bool isLeft = hand == "L";
+        EquipItem_Weapon current = isLeft ? CurrentWeapon_L : CurrentWeapon_R;
+        EquipItem_Weapon wanted  = isLeft ? WantedWeapon_L : WantedWeapon_R;
+
+        if (current != null && current != wanted) // 넣기
         {
-            Transform socket = CurrentWeapon == InventoryComp.Weapon_1
-                ? MeshComp.WeaponSocket_1
-                : MeshComp.WeaponSocket_2;
-            CurrentWeapon.AttachToHolster(socket);
-
-            MeshComp.Target_Hand_L.SetParent(MeshComp.StartTarget_Hand_L, false);
-            MeshComp.Target_Hand_L.localPosition = Vector3.zero;
-            MeshComp.Target_Hand_L.localRotation = Quaternion.identity;
-
-            Animator.SetWeaponType(0, 0);
-            CurrentWeapon = null;
+            ReturnToHolster(current);
+            if (isLeft) CurrentWeapon_L = null;
+            else        CurrentWeapon_R = null;
+            if (IsAttack && current == AttackWeapon) OnAttackEnd();
+            ApplyHeldWeapon();
+        }
+        else if (current == null && wanted != null && IsOneHandWeapon(wanted)) // 꺼내기
+        {
+            if (isLeft) CurrentWeapon_L = wanted;
+            else        CurrentWeapon_R = wanted;
+            wanted.AttachToHand(isLeft ? MeshComp.HandSocket_L : MeshComp.HandSocket_R, isLeft);
+            ApplyHeldWeapon();
         }
 
-        // CurrentWeaponSlot에 맞는 다음 무기 장착 (슬롯 3이면 맨손으로 종료)
-        EquipCurrentSlot();
+        if (HasPendingWeapon) WeaponSlotUpdate(); // 다른 손의 무기가 남아 있으면 이어서
     }
 
     // 애니메이션 이벤트로 호출 — "true" 무기를 손으로 이동 + 애니메이터 파라미터 갱신 / "false" 홀스터로 복귀
     public void TakeWeapon(string attach)
     {
-        if (attach == "true")
+        ReturnUnwantedWeapons(); // 넣기 이벤트가 건너뛰어져도 상태에 맞춤
+        if (attach != "true" || !HasWeaponToTake()) return;
+
+        if (CurrentWeapon_R == null && WantedWeapon_R != null)
         {
-            if (CurrentWeapon == null) return;
-            CurrentWeapon.AttachToHand(MeshComp.HandSocket_R);
-
-            int weaponType = (int)CurrentWeapon.WeaponData.WeaponType + 1;
-            int weaponMeleeType = CurrentWeapon.WeaponData is Item_Weapon_Melee melee ? (int)melee.WeaponMeleeType : 0;
-            Animator.SetWeaponType(weaponType, weaponMeleeType);
-
-            if (CurrentWeapon == null || CurrentWeapon.GripPoint_L == null) return;
-            MeshComp.Target_Hand_L.SetParent(CurrentWeapon.GripPoint_L, false);
-            MeshComp.Target_Hand_L.localPosition = Vector3.zero;
-            MeshComp.Target_Hand_L.localRotation = Quaternion.identity;
+            CurrentWeapon_R = WantedWeapon_R; // 오른쪽 허리 · 등 무기는 오른손
+            CurrentWeapon_R.AttachToHand(MeshComp.HandSocket_R, false);
         }
-        else
+        if (CurrentWeapon_L == null && WantedWeapon_L != null)
         {
-            if (CurrentWeapon == null) return;
-            Transform socket = CurrentWeaponSlot == 1 ? MeshComp.WeaponSocket_1 : MeshComp.WeaponSocket_2;
-            CurrentWeapon.AttachToHolster(socket);
-            Animator.SetWeaponType(0, 0);
-
-            MeshComp.Target_Hand_L.SetParent(MeshComp.StartTarget_Hand_L, false);
-            MeshComp.Target_Hand_L.localPosition = Vector3.zero;
-            MeshComp.Target_Hand_L.localRotation = Quaternion.identity;
+            CurrentWeapon_L = WantedWeapon_L; // 왼쪽 허리 무기는 왼손
+            CurrentWeapon_L.AttachToHand(MeshComp.HandSocket_L, true);
         }
 
+        ApplyHeldWeapon();
     }
 
 

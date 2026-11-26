@@ -48,11 +48,12 @@ public class Item
     [field: SerializeField] public Sprite     Icon        { get; private set; } // UI 아이콘 스프라이트
     [field: SerializeField] public GameObject Prefab      { get; private set; } // 필드 드롭 프리팹
 
-    public bool CanOpen   => ItemType == EItemType.Container;                             // 열기 가능 (가방 · 조끼)
+    public bool CanOpen   => InnerInventory != null;                                      // 열기 가능 (가방 · 조끼 · 주머니 있는 옷)
     public bool CanUse    => ItemType == EItemType.Food || ItemType == EItemType.Medical; // 사용 가능 (음식 · 의료)
     public bool HasAmount => ItemType != EItemType.WeaponMelee && ItemType != EItemType.WeaponRanged
                           && ItemType != EItemType.Armor       && ItemType != EItemType.Container; // 수량 개념 있음 (수량 표시 · 분할 버튼)
     public bool CanSplit  => HasAmount && Amount > 1;                                     // 지금 분할 가능 (2개 이상)
+    public virtual InventoryData InnerInventory => null;                                  // 안쪽 칸 (가방 · 조끼 · 주머니 있는 옷), 없으면 null
 
     // 생성자
     public Item(EItemType itemType, ERarity rarity, string id, string name, string description,
@@ -98,22 +99,29 @@ public class Item
     }
 
     // 수량 직접 설정
-    public void SetAmount(int amount)
+    public virtual void SetAmount(int amount)
     {
         Amount = Mathf.Clamp(amount, 0, MaxStack);
     }
 
     // 수량 추가 — MaxStack 초과 불가
-    public void AddAmount(int amount)
+    public virtual void AddAmount(int amount)
     {
         Amount = Mathf.Min(Amount + amount, MaxStack);
     }
 
     // 수량 감소 — 0 미만 불가
-    public void DecreaseAmount(int amount)
+    public virtual void DecreaseAmount(int amount)
     {
         Amount = Mathf.Max(Amount - amount, 0);
         OnAmountChanged?.Invoke();
+    }
+
+    // 다른 묶음으로 count개 옮기기 — 합치기 · 나누기에 사용 (음식은 개당 신선도도 같이)
+    public virtual void MoveAmountTo(Item target, int count)
+    {
+        target.AddAmount(count);
+        DecreaseAmount(count);
     }
 
     // 완전히 합칠 수 있는지 확인 (green)
@@ -126,5 +134,26 @@ public class Item
     public bool CanPartialStack(Item other)
     {
         return other != null && ID == other.ID && other.Amount < other.MaxStack && Amount + other.Amount > other.MaxStack;
+    }
+
+    // 가방 자체 무게 + 내부 아이템 총 무게 반환 (안쪽 칸이 없으면 무게 × 수량)
+    public float GetTotalWeight()
+    {
+        if (InnerInventory == null) return Weight * Amount;
+
+        float total = Weight;
+        foreach (Item item in InnerInventory.Items)
+            total += item.GetTotalWeight(); // 안에 든 컨테이너는 그 안의 아이템까지 계산
+        return total;
+    }
+
+    // 이 가방 안(몇 겹이든)에 그 칸이 있는지 — 가방을 자기 안에 넣지 못하게
+    public bool Contains(InventoryData data)
+    {
+        if (InnerInventory == null) return false;
+        if (InnerInventory == data) return true;
+        foreach (Item item in InnerInventory.Items)
+            if (item.Contains(data)) return true;
+        return false;
     }
 }

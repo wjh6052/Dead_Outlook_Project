@@ -115,6 +115,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "WeaponSlot4",
+                    "type": "Button",
+                    "id": "8f3a6c21-7d4e-4b19-9a52-6e1c0d7b3f84",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Attack",
                     "type": "Button",
                     "id": "13de2721-d2fe-446a-b930-49adb843a6e1",
@@ -298,6 +307,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "WeaponSlot3",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c27e9b45-1f6a-4d83-b0e7-94a5d2c1f638",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "WeaponSlot4",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

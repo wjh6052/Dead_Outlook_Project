@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 // JSON 저장용 아이템 데이터 — Sprite/GameObject 대신 키(string)로 저장
-// 공통 칸만 가짐 (전용 칸이 없는 General · Armor · Tool은 이 클래스 그대로 사용)
+// 공통 칸만 가짐 (전용 칸이 없는 General · Tool은 이 클래스 그대로 사용)
 [Serializable]
 public class ItemDataDTO
 {
@@ -34,6 +34,7 @@ public class ItemDataDTO_Weapon : ItemDataDTO
 {
     public string WeaponType;
     public string WeaponMeleeType;
+    public string HandType;     // EWeaponHandType 이름 (OneHand · TwoHand)
     public float  Damage;
     public float  AttackSpeed;
 }
@@ -55,6 +56,18 @@ public class ItemDataDTO_Food : ItemDataDTO
     public float  ThirstAmount;
     public float  UseTime;
     public string EatType;      // EEatType 이름 (Eat · Drink)
+    public float  ExpireHours;  // 유통기한 (시간, 0 = 안 썩음)
+    public float  MaxDurability; // 최대 내구도
+    public bool   CanEatPartial; // 나눠 먹을 수 있는지
+}
+
+// Armor 전용
+[Serializable]
+public class ItemDataDTO_Armor : ItemDataDTO
+{
+    public string ArmorType;    // EArmorType 이름 (Hat · Outer · Top · Bottom · Shoes)
+    public int    GridWidth;    // 주머니 가로 칸 (0 = 주머니 없음)
+    public int    GridHeight;   // 주머니 세로 칸
 }
 
 // 파일 하나(ItemData_{종류}.json)의 아이템 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈

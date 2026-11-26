@@ -59,8 +59,19 @@ public class SceneController_Camera : SceneController
             yield break;
         }
 
-        CameraController.Init(mainCamera, worldUICamera); // 카메라 저장 · 위치 적용
+        // CameraController와 같은 오브젝트의 카메라 연출 찾기
+        CameraEffect cameraEffect = CameraController.GetComponent<CameraEffect>();
+        if (cameraEffect == null)
+        {
+            success = false;
+            yield return Mgr_Game.Inst.C_WaitAnyButton("카메라 준비 실패 — CameraEffect 없음 (아무 키나 눌러 종료)"); // 로딩창에 알림
+            Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+            yield break;
+        }
+
+        CameraController.Init(mainCamera, worldUICamera); // 카메라 저장 · 위치 적용 (위치는 Mgr_Camera/SetTarget에서 → CameraController.CameraOffset)
         Mgr_Camera.Inst.RegisterCamera(CameraController); // Mgr_Camera에 카메라 등록
+        Mgr_Camera.Inst.RegisterEffect(cameraEffect);     // Mgr_Camera에 카메라 연출 등록
 
         onComplete?.Invoke(success);
     }

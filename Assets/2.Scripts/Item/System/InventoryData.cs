@@ -39,8 +39,7 @@ public class InventoryData
             if (placed.ID != item.ID || placed.Amount >= placed.MaxStack) continue;
 
             int transfer = Mathf.Min(placed.MaxStack - placed.Amount, item.Amount);
-            placed.AddAmount(transfer);
-            item.DecreaseAmount(transfer);
+            item.MoveAmountTo(placed, transfer);
 
             if (item.Amount <= 0) { OnChanged?.Invoke(); return true; }
         }
@@ -57,11 +56,11 @@ public class InventoryData
         if (count < 1 || count >= item.Amount) return false; // 1 ~ (수량-1)개만 — 원본이 0개가 되지 않게
 
         Item splitItem = item.Copy();
-        splitItem.SetAmount(count);
+        splitItem.SetAmount(0); // 빈 묶음 — 자리 찾은 뒤 원본에서 옮김
 
         if (!TryPlaceItem(splitItem)) return false;
 
-        item.DecreaseAmount(count);
+        item.MoveAmountTo(splitItem, count); // 음식은 부패한 것부터
         OnChanged?.Invoke();
         return true;
     }
@@ -133,11 +132,11 @@ public class InventoryData
         target  = GetItemAt(x, y, item);
 
         // 가방을 자기 안(몇 겹이든)에 넣기 금지
-        if (item is Item_Container self && self.Contains(this)) return EDropResult.None;
+        if (item.Contains(this)) return EDropResult.None;
 
-        // 가방 위 — 안에 공간이 있으면 넣기
-        if (target is Item_Container bag)
-            return bag.ContainerInventory.CanAddItem(item) ? EDropResult.IntoContainer : EDropResult.None;
+        // 가방 위 — 안에 공간이 있으면 넣기 (주머니 있는 옷도)
+        if (target?.InnerInventory != null)
+            return target.InnerInventory.CanAddItem(item) ? EDropResult.IntoContainer : EDropResult.None;
 
         // 같은 아이템 위 — 스택
         if (target != null)
@@ -167,7 +166,7 @@ public class InventoryData
                 return StackItem(from, item, target);
 
             case EDropResult.IntoContainer:
-                return ((Item_Container)target).ContainerInventory.TakeItem(from, item);
+                return target.InnerInventory.TakeItem(from, item);
 
             default:
                 return false;
@@ -224,14 +223,13 @@ public class InventoryData
     {
         if (item.CanStackWith(target))
         {
-            target.AddAmount(item.Amount);
+            item.MoveAmountTo(target, item.Amount);
             from?.Items.Remove(item);
         }
         else if (item.CanPartialStack(target))
         {
             int space = target.MaxStack - target.Amount;
-            target.AddAmount(space);
-            item.DecreaseAmount(space);
+            item.MoveAmountTo(target, space);
         }
         else return false;
 

@@ -9,6 +9,11 @@ public class MapController_Field : MapController
     [field: Tooltip("이 맵의 필드 상자 (확인용)")]
     [field: SerializeField] public List<Interactable_Box_Field> Boxes { get; private set; } = new List<Interactable_Box_Field>();
 
+    [field: Tooltip("이 맵의 좀비 구역 (+ 버튼으로 추가)")]
+    [field: SerializeField] public List<ZombieZone> ZombieZones { get; private set; } = new List<ZombieZone>();
+
+    private readonly FieldNavMeshBaker NavBaker = new FieldNavMeshBaker(); // NavMesh 굽기
+
 
 
 
@@ -32,6 +37,10 @@ public class MapController_Field : MapController
     {
         bool success = true;
         FindBoxes();                                            // 필드 상자 찾기
+
+        yield return NavBaker.C_Bake(gameObject.scene, result => success = result); // NavMesh 굽기 — 드랍 아이템 생성 전
+        if (!success) { onComplete?.Invoke(false); yield break; }
+
         yield return C_LoadMapData(result => success = result); // 맵 데이터 불러오기
 
         onComplete?.Invoke(success);
@@ -111,6 +120,7 @@ public class MapController_Field : MapController
         // 드랍 아이템 + 필드 상자 저장 — 실패하면 이유를 알림 후 키 입력 시 게임 종료
         if (!Mgr_Save.Inst.SaveMapData(this, out string error))
         {
+            Mgr_Save.Inst.CancelSaveSet(); // 인벤토리까지 묶음 저장 취소
             yield return Mgr_Game.Inst.C_WaitAnyButton($"{Map} 맵 저장 실패 — {error} (아무 키나 눌러 종료)");
             Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
             yield break;
@@ -128,6 +138,7 @@ public class MapController_Field : MapController
     // 해제 (필드)
     protected override void UnregisterFromMgr()
     {
+        NavBaker.Clear();         // 구운 NavMesh 삭제
         base.UnregisterFromMgr(); // 부모 해제
     }
 

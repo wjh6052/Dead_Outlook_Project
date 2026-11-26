@@ -2,7 +2,7 @@
     "Recipes": [
         {
             "Result": "Box_Storage",
-            "Name": "상자",
+            "Name": "선반",
             "Materials": [
                 {
                     "ID": "General_DuctTape",

@@ -59,14 +59,14 @@ public class UI_ContextMenu : MonoBehaviour
     // 상세 보기 버튼
     private void OnInfo()
     {
-        Mgr_UI.Inst.ShowItemInfoWindow(TargetItemIcon.ItemData);
+        Mgr_UI.Inst.ShowItemInfoWindow(TargetItemIcon.ItemData, TargetItemIcon.Inventory.Data); // 아이템이 있는 칸도 전달 (창에서 사용)
         Destroy(gameObject);
     }
 
     // 열기(가방) 버튼
     private void OnOpne()
     {
-        Mgr_UI.Inst.ShowContainerWindow(TargetItemIcon.ItemData as Item_Container);
+        Mgr_UI.Inst.ShowContainerWindow(TargetItemIcon.ItemData); // 가방 · 주머니 있는 옷
         Destroy(gameObject);
     }
 
@@ -91,7 +91,8 @@ public class UI_ContextMenu : MonoBehaviour
         Item item = TargetItemIcon.ItemData;
 
         // 칸 데이터에서 빼고 생성 — 그리드는 OnChanged로 다시 그림 (장착 칸은 Data가 없음(null) → 장착 해제)
-        Character_Player.Inst.InventoryComp.DropItem(TargetItemIcon.Inventory.Data, item);
+        InventoryComponent owner = TargetItemIcon.Inventory is UI_EquipSlot slot ? slot.Owner : Character_Player.Inst.InventoryComp; // 장착 칸은 그 칸의 주인이 해제 (좀비 장착 칸 등)
+        owner.DropItem(TargetItemIcon.Inventory.Data, item);
 
         Destroy(gameObject);
     }

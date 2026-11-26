@@ -12,6 +12,7 @@ public enum EZombieState
     Attack, // 공격
     Hit,    // 피격 (행동 중단)
     Death,  // 사망
+    Assassinated, // 암살당하는 중 (행동 중단 · 루트 모션으로 이동)
 }
 
 // 좀비 AI 컨트롤러
@@ -51,6 +52,7 @@ public class AIZombieController : MonoBehaviour
     private ESpeedType       SpeedType;    // 현재 이동 속도 타입 (ChangeState에서 갱신)
     private bool             IsHit;        // 피격 이벤트 발생 여부
     private bool             IsAttacking;  // 공격 애니메이션 진행 중 여부
+    private bool             WasAgentEnabled; // 암살 전 NavMeshAgent가 켜져 있었는지 — 취소 시 되돌림
 
 
     // 컴포넌트
@@ -68,7 +70,7 @@ public class AIZombieController : MonoBehaviour
         Alert_Timer.Current = Alert_Timer.Max; // 시작 시 경계 타이머를 만료 상태로 초기화
     }
 
-    private void Update()
+    protected virtual void Update()
     {
         if (Mgr_Game.Inst.GameState != EGameState.Play) return; // 로딩 중 — 대기
 
@@ -96,6 +98,8 @@ public class AIZombieController : MonoBehaviour
     // 감지 결과에 따라 상태 전환
     private void UpdateState()
     {
+        if (State == EZombieState.Assassinated) return; // 암살당하는 중 — 취소 · 사망까지 유지
+
         // 체력이 0 이하면 사망 상태로 전환
         if (Zombie.HP.IsEmpty)
             ChangeState(EZombieState.Death);
@@ -155,6 +159,12 @@ public class AIZombieController : MonoBehaviour
                 SetSpeedType(ESpeedType.Idle); // 사망 시 정지
                 Agent.enabled = false;         // NavMeshAgent 비활성화
                 break;
+
+            case EZombieState.Assassinated:
+                SetSpeedType(ESpeedType.Idle); // 정지
+                Agent.enabled = false;         // 루트 모션으로 움직이도록 NavMeshAgent 비활성화
+                IsAttacking   = false;
+                break;
         }
     }
 
@@ -169,8 +179,8 @@ public class AIZombieController : MonoBehaviour
             _ => 0f,
         };
 
-        // Idle이면 이동 중단
-        if (speedType == ESpeedType.Idle)
+        // Idle이면 이동 중단 (꺼진 Agent는 경로 초기화 불가 — 더미 · 암살 후 사망)
+        if (speedType == ESpeedType.Idle && Agent.isActiveAndEnabled)
         {
             Agent.ResetPath();
             Agent.velocity = Vector3.zero;
@@ -235,7 +245,7 @@ public class AIZombieController : MonoBehaviour
         Vector3 rayOrigin = Zombie.MeshComp.HeadBone.position;
         Vector3 rayTarget = Character_Player.Inst.MeshComp.HeadBone.position;
         Vector3 rayDir    = (rayTarget - rayOrigin).normalized;
-        if (Physics.Raycast(rayOrigin, rayDir, out RaycastHit hit, ContactRange))
+        if (Physics.Raycast(rayOrigin, rayDir, out RaycastHit hit, ContactRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) // 트리거(시체 · 탈출 구역 등)는 시야를 가리지 않음
         {
             Character_Player player = hit.collider.GetComponentInParent<Character_Player>();
             if (player == null)
@@ -369,9 +379,40 @@ public class AIZombieController : MonoBehaviour
 
     #region 사망
     // Character_Zombie.OnDeath에서 호출
-    public void OnDeath()
+    public virtual void OnDeath()
     {
         ChangeState(EZombieState.Death);
+    }
+
+    // 부활 — 감지 · 피격 · 공격 상태를 비우고 대기로 (NavMeshAgent는 그대로, AIZombieController_Dummy에서 호출)
+    public void OnRevive()
+    {
+        Target      = null;
+        IsHit       = false;
+        IsAttacking = false;
+        Contact_Timer.Reset();
+        Forget_Timer.Reset();
+        ChangeState(EZombieState.Idle);
+    }
+    #endregion
+
+
+    #region 암살
+    // 암살당함 — 행동 중단 (Character_Zombie.OnAssassinated에서 호출)
+    public void OnAssassinated()
+    {
+        WasAgentEnabled = Agent.enabled;
+        ChangeState(EZombieState.Assassinated);
+    }
+
+    // 암살 취소 — NavMeshAgent를 되돌리고 공격자에게 맞은 것처럼 반응 (Character_Zombie.OnAssassinateCanceled에서 호출)
+    public void OnAssassinateCanceled(GameObject attacker)
+    {
+        Agent.enabled = WasAgentEnabled;
+        if (Agent.enabled) Agent.Warp(transform.position); // 루트 모션으로 움직인 위치로 동기화
+
+        State = EZombieState.Idle; // 다음 UpdateState에서 피격 상태로 전환
+        OnHit(attacker);
     }
     #endregion
 

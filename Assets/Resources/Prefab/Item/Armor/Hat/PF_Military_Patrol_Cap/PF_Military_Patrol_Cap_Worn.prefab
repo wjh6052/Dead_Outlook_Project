@@ -1,0 +1,152 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7462719511173328269
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6369611679150440202}
+  - component: {fileID: 8376251587971536895}
+  m_Layer: 0
+  m_Name: PF_Military_Patrol_Cap_Worn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6369611679150440202
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7462719511173328269}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6248217620609292216}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8376251587971536895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7462719511173328269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2cf75f0b69ed0544802e4631ecad3b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EquipItem_Armor
+  ItemData:
+    <ItemType>k__BackingField: 0
+    <Rarity>k__BackingField: 0
+    <ID>k__BackingField: 
+    <Name>k__BackingField: 
+    <Description>k__BackingField: 
+    <Weight>k__BackingField: 0
+    <MaxStack>k__BackingField: 0
+    <TileSizeX>k__BackingField: 0
+    <TileSizeY>k__BackingField: 0
+    <Amount>k__BackingField: 0
+    <SlotX>k__BackingField: 0
+    <SlotY>k__BackingField: 0
+    <IsRotated>k__BackingField: 0
+    <Icon>k__BackingField: {fileID: 0}
+    <Prefab>k__BackingField: {fileID: 0}
+  Owner: {fileID: 0}
+  HolsterPoint: {fileID: 0}
+  WornMesh: {fileID: 0}
+  WornBoneNames: []
+  FitPosition: {x: 0, y: 0, z: 0}
+  FitRotation: {x: 0, y: 0, z: 0, w: 1}
+  FitArm_L:
+    ShoulderDown: 0
+    ShoulderForward: 0
+    ElbowBend: 0
+  FitArm_R:
+    ShoulderDown: 0
+    ShoulderForward: 0
+    ElbowBend: 0
+  FitBones: []
+  FitSmoothness: 0.5
+  FitClipGap: 0
+  HideBodyDistance: 0
+  HiddenBodyTriangles: 
+--- !u!1001 &4599637459911896462
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6369611679150440202}
+    m_Modifications:
+    - target: {fileID: 395982669139499075, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_Name
+      value: Military_Patrol_Cap
+      objectReference: {fileID: 0}
+    - target: {fileID: 395982669139499075, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6964925992818555224, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 0a5cbee030a99b045abcd73f5ed66d10, type: 2}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.6386436
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.036741123
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9785328
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.20609114
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -4161369568681901532, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+--- !u!4 &6248217620609292216 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7593932312088164918, guid: 93b4194df8e0b244d9d4042cba45f136, type: 3}
+  m_PrefabInstance: {fileID: 4599637459911896462}
+  m_PrefabAsset: {fileID: 0}

@@ -166,6 +166,7 @@ MonoBehaviour:
   <GameState>k__BackingField: 0
   <IsAdmin>k__BackingField: 1
   DeathDelay: 5
+  DeathOnEditorStop: 0
   LoadingDelay: 0.001
 --- !u!1 &269039862
 GameObject:
@@ -199,6 +200,7 @@ MonoBehaviour:
   SensitivityX: 0.1
   SensitivityY: 0.1
   <IsCursorLocked>k__BackingField: 0
+  <Target>k__BackingField: {fileID: 0}
 --- !u!4 &269039864
 Transform:
   m_ObjectHideFlags: 0
@@ -517,8 +519,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_PlayerController
   <PlayState>k__BackingField: 0
-  InteractRange: 5
+  InteractRange: 2
   BuildRange: 8
+  AssassinateDistances:
+  - WeaponType: 1
+    Distance: 0.9
+  - WeaponType: 4
+    Distance: 1.1
+  - WeaponType: 3
+    Distance: 0.9
+  - WeaponType: 0
+    Distance: 0.85
 --- !u!4 &1388210467
 Transform:
   m_ObjectHideFlags: 0

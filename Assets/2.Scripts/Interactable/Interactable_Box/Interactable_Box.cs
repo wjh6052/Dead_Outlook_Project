@@ -3,6 +3,7 @@ using UnityEngine;
 // 상자 공통 부모 — 상자 ID · 내용, 열기, 저장된 내용 불러오기
 public abstract class Interactable_Box : Interactable
 {
+    [field: Header("상자")]
     [field: Tooltip("상자 저장용 ID — 같은 맵 안에서 겹치면 안 됨 (예: Pharmacy_Shelf_01)")]
     [field: SerializeField] public string BoxId { get; protected set; } // 상자 ID
 

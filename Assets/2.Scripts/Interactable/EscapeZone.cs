@@ -1,9 +1,8 @@
 using UnityEngine;
 
-// 필드 → 은신처 귀환 존 — 플레이어가 일정 시간 머물면 씬 전환
+// 필드 탈출 존 — 플레이어가 일정 시간 머물면 출격 지도 열기 (닫으면 구역을 나갔다 들어와야 다시 시작)
 public class EscapeZone : MonoBehaviour
 {
-    [SerializeField] private EScene TargetScene = EScene.Hideout; // 타이머 완료 시 이동할 씬
     [SerializeField] private FTimer Escape_Timer; // 귀환 타이머 (Max = 대기 시간)
 
     private bool IsPlayerInZone = false;
@@ -38,7 +37,7 @@ public class EscapeZone : MonoBehaviour
             Escape_Timer.Reset();
             Mgr_UI.Inst.HideEscapeTimer();
             TimerUI = null;
-            Mgr_Game.Inst.ChangeScene(TargetScene);
+            Mgr_PlayerController.Inst.OpenDeployMap(); // 갈 곳은 지도에서 고름
         }
     }
 }

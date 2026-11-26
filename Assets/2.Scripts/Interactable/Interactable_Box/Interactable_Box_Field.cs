@@ -11,6 +11,7 @@ public struct FItemEntry
 // 필드 상자 — 씬에 배치, 첫 방문 때 SpawnItems로 채움 · 칸 자동 확장 · BoxId 자동 입력
 public class Interactable_Box_Field : Interactable_Box
 {
+    [Header("필드 상자")]
     [Tooltip("처음 생성할 아이템 목록 (ID · 개수)")]
     [SerializeField] private List<FItemEntry> SpawnItems;
 

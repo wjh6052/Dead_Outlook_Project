@@ -10,6 +10,7 @@ public enum EHideoutBoxType
 // 은신처 상자 — 플레이어가 설치, 칸 고정 · 설치할 때 BoxId(GUID) 발급
 public class Interactable_Box_Hideout : Interactable_Box, IHideoutObj
 {
+    [field: Header("은신처 상자")]
     [field: Tooltip("은신처 상자 종류 (일반 창고 · 냉장고)")]
     [field: SerializeField] public EHideoutBoxType BoxType { get; private set; } // 상자 종류
 
@@ -53,6 +54,20 @@ public class Interactable_Box_Hideout : Interactable_Box, IHideoutObj
         GridCell     = cell;
         GridRotation = rotation;
         SetBoxId();
+    }
+
+    #endregion
+
+
+
+
+    #region 이동
+
+    // 옮겨졌을 때 — 칸 · 회전만 바꿈, BoxId 유지 (MapController_Hideout/MoveBox에서 호출)
+    public void OnMoved(Vector2Int cell, int rotation)
+    {
+        GridCell     = cell;
+        GridRotation = rotation;
     }
 
     #endregion

@@ -1,0 +1,10 @@
+fileFormatVersion: 2
+guid: f01945d917a64392b1c0591e9cb46616
+timeCreated: 1787838000
+AssetOrigin:
+  serializedVersion: 1
+  productId: 281737
+  packageName: Anime Shading Plus
+  packageVersion: 1.7.0
+  assetPath: Assets/ASP/Scripts/Editor/URPRendererDataEditorAdapter.cs
+  uploadId: 1057948

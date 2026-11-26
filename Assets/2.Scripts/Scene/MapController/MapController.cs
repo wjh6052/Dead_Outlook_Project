@@ -37,7 +37,8 @@ public abstract class MapController : SceneController
             if (item == null) { Debug.LogWarning($"[MapController] 없는 아이템 ID: {save.ID}"); continue; }
 
             item.SetAmount(save.Amount);
-            if (item is Item_Container container) Mgr_Item.Inst.LoadItems(container.ContainerInventory, save.Contents); // 가방이면 안의 아이템
+            if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
+            if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, save.Contents); // 가방이면 안의 아이템 (주머니 있는 옷도)
             Mgr_Item.Inst.SpawnItem(item, save.Position); // 이 맵에 생성 · 등록
         }
 

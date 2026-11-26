@@ -58,6 +58,7 @@ public class Mgr_UI : MonoBehaviour
     private UI_BuildGuide   BuildGuide;         // 지금 떠 있는 설치 모드 키 안내 (없으면 null)
     private UI_FocusTimer   FocusTimer;         // 지금 떠 있는 집중 타이머 (없으면 null)
     private UI_EscapeTimer  EscapeTimer;        // 지금 떠 있는 탈출 타이머 (없으면 null)
+    private UI_WorldMap     WorldMap;           // 지금 떠 있는 출격 지도 (없으면 null)
     private List<UI_Window> OpenWindows = new List<UI_Window>(); // 열려있는 창 목록
 
     #region UI 프리팹
@@ -68,6 +69,7 @@ public class Mgr_UI : MonoBehaviour
     private UI_BuildGuide    BuildGuidePrefab;                // 설치 모드 키 안내 프리팹
     private UI_FocusTimer    FocusTimerPrefab;                // 집중 타이머 프리팹
     private UI_EscapeTimer   EscapeTimerPrefab;               // 탈출 타이머 프리팹
+    private UI_WorldMap      WorldMapPrefab;                  // 출격 지도 프리팹
     private UI_W_ItemInfo           ItemInfoPrefab;           // 아이템 정보 창 내용 프리팹
     private UI_W_ContainerInventory ContainerWindowPrefab;    // 가방 창 내용 프리팹
     private UI_W_ItemSplit          ItemSplitPrefab;          // 아이템 분할 창 내용 프리팹
@@ -96,6 +98,7 @@ public class Mgr_UI : MonoBehaviour
             BuildGuidePrefab    = Resources.Load<UI_BuildGuide>("Prefab/UI/PF_UI_BuildGuide");
             FocusTimerPrefab    = Resources.Load<UI_FocusTimer>("Prefab/UI/PF_UI_FocusTimer");
             EscapeTimerPrefab   = Resources.Load<UI_EscapeTimer>("Prefab/UI/PF_UI_EscapeTimer");
+            WorldMapPrefab      = Resources.Load<UI_WorldMap>("Prefab/UI/PF_UI_WorldMap");
             ItemInfoPrefab        = Resources.Load<UI_W_ItemInfo>("Prefab/UI/Window/PF_UI_W_ItemInfo");
             ContainerWindowPrefab = Resources.Load<UI_W_ContainerInventory>("Prefab/UI/Window/PF_UI_W_ContainerInventory");
             ItemSplitPrefab       = Resources.Load<UI_W_ItemSplit>("Prefab/UI/Window/PF_UI_W_ItemSplit");
@@ -161,6 +164,7 @@ public class Mgr_UI : MonoBehaviour
         else
         {
             UI_Menu.Close(); // 생성된 패널 삭제 후 메뉴 끔
+            HideWorldMap();  // 출격 지도도 같이 닫기 (Tab · 닫기 버튼 · 씬 전환)
 
             foreach (UI_Window window in OpenWindows)
                 if (window != null) Destroy(window.gameObject);
@@ -198,16 +202,16 @@ public class Mgr_UI : MonoBehaviour
         if (addToOpenWindows) OpenWindows.Add(window);
     }
 
-    // 아이템 정보 창 열기 (UI_ContextMenu의 정보 버튼)
-    public void ShowItemInfoWindow(Item item)
+    // 아이템 정보 창 열기 (UI_ContextMenu의 정보 버튼, from은 아이템이 있는 칸 — 창에서 사용할 때)
+    public void ShowItemInfoWindow(Item item, InventoryData from)
     {
         UI_W_ItemInfo content = Instantiate(ItemInfoPrefab);
-        content.Init(item);
+        content.Init(item, from);
         SpawnWindow(item.Name, content);
     }
 
-    // 가방 창 열기 — 가방 안 칸 표시 (UI_ContextMenu의 열기 버튼 · 공간 없을 때 바닥 가방 줍기)
-    public void ShowContainerWindow(Item_Container bag)
+    // 가방 창 열기 — 가방 안 칸 표시 (UI_ContextMenu의 열기 버튼 · 공간 없을 때 바닥 가방 줍기), 주머니 있는 옷도
+    public void ShowContainerWindow(Item bag)
     {
         UI_W_ContainerInventory content = Instantiate(ContainerWindowPrefab);
         content.Init(bag);
@@ -298,6 +302,22 @@ public class Mgr_UI : MonoBehaviour
         if (EscapeTimer == null) return;
         Destroy(EscapeTimer.gameObject);
         EscapeTimer = null;
+    }
+
+    // 출격 지도 표시 — 없으면 메인 캔버스 아래에 생성 (Mgr_PlayerController/OpenDeployMap)
+    public void ShowWorldMap()
+    {
+        if (WorldMapPrefab == null) { Debug.LogWarning("[Mgr_UI] 출격 지도 프리팹 없음 — Prefab/UI/PF_UI_WorldMap"); return; }
+
+        if (WorldMap == null) WorldMap = Instantiate(WorldMapPrefab, MainCanvas.transform);
+    }
+
+    // 출격 지도 삭제
+    public void HideWorldMap()
+    {
+        if (WorldMap == null) return;
+        Destroy(WorldMap.gameObject);
+        WorldMap = null;
     }
 
     

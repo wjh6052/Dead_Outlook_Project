@@ -65,6 +65,7 @@ public class Mgr_Input : MonoBehaviour
     void OnWeaponSlot1(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(1); }
     void OnWeaponSlot2(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(2); }
     void OnWeaponSlot3(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(3); }
+    void OnWeaponSlot4(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(4); }
 
     void OnAttack(InputValue value)      => Mgr_PlayerController.Inst.OnLeftClick();
     #endregion

@@ -29,18 +29,19 @@ public class Interactable_Item : Interactable
     {
         if (ItemData == null) return;
 
-        InventoryComponent inv = Character_Player.Inst.InventoryComp;
+        InventoryComponent_Player inv = Character_Player.Inst.InventoryComp;
         if (inv.TryAddItem(ItemData))
         {
             Mgr_UI.Inst.ShowInteractUI(false);
             if (Mgr_Map.Inst.CurrentMap != null) Mgr_Map.Inst.CurrentMap.RemoveDropItem(this); // 현재 맵에서 해제
             Destroy(gameObject);
+            Mgr_Game.Inst.AutoSave(); // 은신처면 저장
         }
-        // 가방 아이템이 인벤토리에 안 들어갈 경우 인벤토리 열고 가방 창 표시
-        else if (ItemData is Item_Container bag)
+        // 가방 아이템이 인벤토리에 안 들어갈 경우 인벤토리 열고 가방 창 표시 (주머니 있는 옷도)
+        else if (ItemData.InnerInventory != null)
         {
             Mgr_PlayerController.Inst.OnInventory();
-            Mgr_UI.Inst.ShowContainerWindow(bag);
+            Mgr_UI.Inst.ShowContainerWindow(ItemData);
         }
     }
 }

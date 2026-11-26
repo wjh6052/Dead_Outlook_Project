@@ -5,6 +5,7 @@ public class UI_BuildGuide : MonoBehaviour
 {
     [Tooltip("설치 모드 안내")] [SerializeField] private GameObject Install_Guide;
     [Tooltip("해체 모드 안내")] [SerializeField] private GameObject Demolish_Guide;
+    [Tooltip("이동 모드 안내")] [SerializeField] private GameObject Move_Guide;
 
 
     // 안내 표시 — 종류에 맞는 안내만 켬
@@ -12,5 +13,6 @@ public class UI_BuildGuide : MonoBehaviour
     {
         Install_Guide.SetActive(type == EBuildType.Install);
         Demolish_Guide.SetActive(type == EBuildType.Demolish);
+        Move_Guide.SetActive(type == EBuildType.Move);
     }
 }

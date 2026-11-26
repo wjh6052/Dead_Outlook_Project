@@ -8,6 +8,7 @@ public class ZombieAnimator : MonoBehaviour
     #region 설정
     [Tooltip("Speed 파라미터 보간 시간 (초) — 값이 클수록 이동↔대기 전환이 부드러워짐")]
     [SerializeField] private float MoveDampTime = 0.15f;
+    private const float AssassinateFade = 0.25f; // 암살당하는 동작으로 바뀌는 시간 — 플레이어와 같은 값 (PlayerAnimator)
     #endregion
 
     #region 내부 상태
@@ -58,4 +59,18 @@ public class ZombieAnimator : MonoBehaviour
 
     // 밀려남 트리거 — Character_Player.OnPush에서 호출
     public void PlayPushed() => Anim.SetTrigger(HashPushed);
+
+    // 암살당하는 동작 — Assassinated_{무기 종류}, 끝나면 누운 채 유지 (Character_Zombie.OnAssassinated에서 호출)
+    public void PlayAssassinated(EWeaponMeleeType weaponType) => Anim.CrossFadeInFixedTime($"Assassinated_{weaponType}", AssassinateFade);
+
+    // 애니메이터 처음 상태로 — 모든 상태 · 파라미터 초기화 (Character_Zombie.Revive에서 호출)
+    public void ResetPose()
+    {
+        Anim.Rebind();
+        Anim.Update(0f); // 기본 자세 즉시 반영
+        SmoothedSpeed = 0f;
+    }
+
+    // 이동 상태로 복귀 — 암살 취소 시 (Character_Zombie.OnAssassinateCanceled에서 호출)
+    public void PlayMove() => Anim.CrossFadeInFixedTime("Move Tree", AssassinateFade);
 }

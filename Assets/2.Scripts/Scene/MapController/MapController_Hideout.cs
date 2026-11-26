@@ -105,6 +105,7 @@ public class MapController_Hideout : MapController
         // 드랍 아이템 + 은신처 상자 저장 — 실패하면 이유를 알림 후 키 입력 시 게임 종료
         if (!Mgr_Save.Inst.SaveMapData(this, out string error))
         {
+            Mgr_Save.Inst.CancelSaveSet(); // 인벤토리까지 묶음 저장 취소
             yield return Mgr_Game.Inst.C_WaitAnyButton($"{Map} 맵 저장 실패 — {error} (아무 키나 눌러 종료)");
             Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
             yield break;
@@ -158,13 +159,42 @@ public class MapController_Hideout : MapController
         return cell.x >= 0 && cell.x < GridCountX && cell.y >= 0 && cell.y < GridCountZ;
     }
 
-    // 영역(시작 칸 + 칸 수)의 칸이 전부 비어 있는지
-    public bool IsAreaFree(Vector2Int start, Vector2Int size)
+    // 영역(시작 칸 + 칸 수)의 칸이 전부 비어 있는지 — ignore 상자가 차지한 칸은 빈 칸으로 봄 (이동 중인 상자)
+    public bool IsAreaFree(Vector2Int start, Vector2Int size, Interactable_Box_Hideout ignore = null)
     {
         for (int x = 0; x < size.x; x++)
             for (int z = 0; z < size.y; z++)
-                if (GridUsed[start.x + x, start.y + z]) return false;
+            {
+                Vector2Int cell = new Vector2Int(start.x + x, start.y + z);
+                if (GridUsed[cell.x, cell.y] && !IsBoxCell(ignore, cell)) return false;
+            }
         return true;
+    }
+
+    private const float BlockCheckHeight = 2.5f;  // 설치 막기 검사 높이 (바닥 Y=0부터, m)
+    private const float BlockCheckShrink = 0.01f; // 이웃 칸 경계에 닿은 것은 제외하도록 줄이는 양 (m)
+
+    // 영역에 드랍 아이템 · 플레이어가 있는지 — 있으면 true + 이유
+    public bool IsAreaBlocked(Vector2Int start, Vector2Int size, out string error)
+    {
+        error = "";
+        Vector3 center = AreaToWorld(start, size) + Vector3.up * (BlockCheckHeight * 0.5f);
+        Bounds  area   = new Bounds(center, new Vector3(size.x * CellSize - BlockCheckShrink * 2f, BlockCheckHeight, size.y * CellSize - BlockCheckShrink * 2f));
+
+        // 드랍 아이템 — 콜라이더 범위 (없으면 위치)
+        foreach (Interactable_Item item in DropItems)
+        {
+            if (item == null) continue; // 사라진 아이템
+            Collider col = item.GetComponentInChildren<Collider>();
+            bool inside = col != null ? area.Intersects(col.bounds) : area.Contains(item.transform.position);
+            if (inside) { error = "아이템이 있어 설치할 수 없습니다"; return true; }
+        }
+
+        // 플레이어 — KCC 캡슐 범위
+        CapsuleCollider capsule = Character_Player.Inst != null && Character_Player.Inst.Movement != null ? Character_Player.Inst.Movement.GetComponent<CapsuleCollider>() : null;
+        if (capsule != null && area.Intersects(capsule.bounds)) { error = "플레이어가 있어 설치할 수 없습니다"; return true; }
+
+        return false;
     }
 
     // 영역(시작 칸 + 칸 수) → 영역 가운데 월드 위치
@@ -203,18 +233,25 @@ public class MapController_Hideout : MapController
         {
             if (box == null) continue; // 사라진 상자
 
-            Vector2Int size = RotatedSize(box.GridSize, box.GridRotation);
-            if (cell.x >= box.GridCell.x && cell.x < box.GridCell.x + size.x
-             && cell.y >= box.GridCell.y && cell.y < box.GridCell.y + size.y)
-                return box;
+            if (IsBoxCell(box, cell)) return box;
         }
         return null;
+    }
+
+    // 상자가 차지한 칸인지 — 상자 없으면 false
+    private bool IsBoxCell(Interactable_Box_Hideout box, Vector2Int cell)
+    {
+        if (box == null) return false;
+
+        Vector2Int size = RotatedSize(box.GridSize, box.GridRotation);
+        return cell.x >= box.GridCell.x && cell.x < box.GridCell.x + size.x
+            && cell.y >= box.GridCell.y && cell.y < box.GridCell.y + size.y;
     }
 
     private Vector2Int? BuildTargetCell; // 설치 모드에서 상자가 차지할 영역 시작 칸 (없으면 null)
     private bool        BuildCanPlace;   // 바라보는 영역에 설치 가능한지 (겹침 없음)
 
-    private Interactable_Box_Hideout DemolishTarget; // 해체 모드에서 바라보는 상자 (없으면 null)
+    public Interactable_Box_Hideout DemolishTarget { get; private set; } // 해체 모드 · 이동 고르기에서 바라보는 상자 (없으면 null)
 
     // 플레이어가 바라보는 지점 받기 → 상자 가운데 기준 영역 시작 칸, 그리드 밖으로 나가면 안쪽으로 밀어 넣음 (null이면 비움)
     public void SetBuildLookPoint(Vector3? point)
@@ -227,14 +264,15 @@ public class MapController_Hideout : MapController
         Vector2Int cell = WorldToCell(point.Value);
         if (!IsInside(cell)) return; // 바라보는 칸이 그리드 밖 → 표시 안 함
 
-        // 해체 — 그 칸의 상자 영역 전체를 빨강으로 표시 (상자 없으면 표시 안 함)
-        if (Mgr_Hideout.Inst.BuildType == EBuildType.Demolish)
+        // 해체 — 그 칸의 상자 영역 전체를 빨강으로 표시 (상자 없으면 표시 안 함), 이동 고르기는 초록
+        bool isMove = Mgr_Hideout.Inst.BuildType == EBuildType.Move;
+        if (Mgr_Hideout.Inst.BuildType == EBuildType.Demolish || (isMove && Mgr_Hideout.Inst.MoveBox == null))
         {
             DemolishTarget = FindBoxAt(cell);
             if (DemolishTarget == null) return;
 
             BuildTargetCell = DemolishTarget.GridCell;
-            BuildCanPlace   = false; // 해체 대상은 항상 빨강
+            BuildCanPlace   = isMove; // 해체 대상은 항상 빨강
             return;
         }
 
@@ -246,16 +284,19 @@ public class MapController_Hideout : MapController
         start.x = Mathf.Clamp(start.x, 0, GridCountX - size.x);
         start.y = Mathf.Clamp(start.y, 0, GridCountZ - size.y);
         BuildTargetCell = start;
-        BuildCanPlace   = IsAreaFree(start, size); // 바닥 표시 · 미리보기 색에 사용
+        BuildCanPlace   = IsAreaFree(start, size, Mgr_Hideout.Inst.MoveBox) && !IsAreaBlocked(start, size, out _); // 바닥 표시 · 미리보기 색에 사용 (이동 중인 상자 칸은 빈 칸)
     }
 
-    // 상자 설치 — 바라보는 영역 가운데에 생성 · BoxId 발급 · 칸 차지, 영역 없으면 false
-    public bool PlaceBox(Interactable_Box_Hideout prefab, int rotation)
+    // 상자 설치 — 바라보는 영역 가운데에 생성 · BoxId 발급 · 칸 차지, 영역 없으면 false (아이템 · 플레이어로 막히면 이유는 error로)
+    public bool PlaceBox(Interactable_Box_Hideout prefab, int rotation, out string error)
     {
+        error = "";
         if (!BuildTargetCell.HasValue || prefab == null) return false; // 바라보는 영역 없음
 
         Vector2Int start = BuildTargetCell.Value;
-        if (!IsAreaFree(start, RotatedSize(prefab.GridSize, rotation))) return false; // 이미 차 있는 칸과 겹침
+        Vector2Int size  = RotatedSize(prefab.GridSize, rotation);
+        if (!IsAreaFree(start, size)) return false; // 이미 차 있는 칸과 겹침
+        if (IsAreaBlocked(start, size, out error)) return false; // 드랍 아이템 · 플레이어가 있음
 
         // 미리보기와 같은 위치 · 방향으로 생성
         Interactable_Box_Hideout box = SpawnBox(prefab, start, rotation);
@@ -308,6 +349,36 @@ public class MapController_Hideout : MapController
         box.IsDisabled = true; // 삭제 전 상호작용 막기 (같은 프레임에 포커스 · [F] 표시 방지)
         Destroy(box.gameObject);
         DemolishTarget = null;
+        return true;
+    }
+
+    // 상자 이동 — 바라보는 영역으로 옮김 · 원래 칸 비우고 새 칸 차지 (BoxId · 아이템 유지), 영역 없으면 false (막히면 이유는 error로)
+    public bool MoveBox(Interactable_Box_Hideout box, int rotation, out string error)
+    {
+        error = "";
+        if (!BuildTargetCell.HasValue || box == null) return false; // 바라보는 영역 없음
+
+        Vector2Int start = BuildTargetCell.Value;
+        Vector2Int size  = RotatedSize(box.GridSize, rotation);
+        if (!IsAreaFree(start, size, box)) return false;         // 다른 상자와 겹침 (자기 칸은 빈 칸)
+        if (IsAreaBlocked(start, size, out error)) return false; // 드랍 아이템 · 플레이어가 있음
+
+        // 원래 칸 비움 — 그리드 밖이면 차지한 적 없으니 건너뜀
+        Vector2Int oldSize = RotatedSize(box.GridSize, box.GridRotation);
+        if (IsInside(box.GridCell) && IsInside(box.GridCell + oldSize - Vector2Int.one))
+            for (int x = 0; x < oldSize.x; x++)
+                for (int z = 0; z < oldSize.y; z++)
+                    GridUsed[box.GridCell.x + x, box.GridCell.y + z] = false;
+
+        // 새 칸 차지
+        for (int x = 0; x < size.x; x++)
+            for (int z = 0; z < size.y; z++)
+                GridUsed[start.x + x, start.y + z] = true;
+
+        // 위치 · 방향 — 지금 방향에서 회전 단계 차이만큼 더 돌림
+        Quaternion rot = Quaternion.Euler(0f, 90f * (rotation - box.GridRotation), 0f) * box.transform.rotation;
+        box.transform.SetPositionAndRotation(AreaToWorld(start, size), rot);
+        box.OnMoved(start, rotation); // 칸 · 회전 기억 (BoxId 유지)
         return true;
     }
 
@@ -523,7 +594,8 @@ public class MapController_Hideout : MapController
         foreach (Renderer r in DemolishTarget.GetComponentsInChildren<Renderer>())
             DemolishOriginalMaterials[r] = r.sharedMaterials;
 
-        SetAllMaterial(DemolishTarget.gameObject, BuildTargetCantMaterial);
+        bool isMove = Mgr_Hideout.Inst.BuildType == EBuildType.Move;
+        SetAllMaterial(DemolishTarget.gameObject, isMove ? BuildTargetCanMaterial : BuildTargetCantMaterial); // 해체 빨강 · 이동 고르기 초록
         DemolishShownBox = DemolishTarget;
     }
 

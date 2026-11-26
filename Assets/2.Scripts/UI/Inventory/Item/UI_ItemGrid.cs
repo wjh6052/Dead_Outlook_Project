@@ -129,7 +129,7 @@ public class UI_ItemGrid : MonoBehaviour
     public virtual bool TryDrop(Item item, int x, int y, bool rotated, UI_ItemGrid source, UI_ItemIcon sourceIcon)
     {
         bool changed = source is UI_EquipSlot fromEquip
-            ? Character_Player.Inst.InventoryComp.UnequipDrop(fromEquip.Type, Data, x, y, rotated) // 장착 칸에서 끌어옴 — 해제 후 놓기
+            ? fromEquip.Owner.UnequipDrop(fromEquip.Type, Data, x, y, rotated) // 장착 칸에서 끌어옴 — 해제 후 놓기 (그 칸의 주인 인벤토리)
             : Data.DropItemAt(source.Data, item, x, y, rotated);                                   // 배치 · 스택 · 가방 안 (InventoryData가 판단)
 
         if (changed) Destroy(sourceIcon.gameObject); // 새로 그린 아이콘이 대신함

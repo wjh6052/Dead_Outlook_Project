@@ -1,0 +1,55 @@
+fileFormatVersion: 2
+guid: 0edc6acb69efd854e9299a1510674732
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
+  editorImportSettings:
+    generateSecondaryUVSet: 0
+  importSettings:
+    nodeNameMethod: 1
+    animationMethod: 2
+    generateMipMaps: 1
+    texturesReadable: 0
+    defaultMinFilterMode: 9729
+    defaultMagFilterMode: 9729
+    anisotropicFilterLevel: 1
+  instantiationSettings:
+    mask: -1
+    layer: 0
+    skinUpdateWhenOffscreen: 1
+    lightIntensityFactor: 1
+    sceneObjectCreation: 2
+  assetDependencies:
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Enamel_Base.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Enamel_Base.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Enamel_Normal.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Enamel_Normal.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Steel_Base.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Steel_Base.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Steel_Normal.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Steel_Normal.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_BaseColor.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_BaseColor.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_Normal.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_Normal.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Rubber_Base.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Rubber_Base.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Rubber_Normal.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Rubber_Normal.png
+  - type: 1
+    originalUri: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_EquipmentLabel.png
+    assetPath: Assets\99.Test\TestObjects\Axe\Textures\T_Axe_Shaft_EquipmentLabel.png
+  reportItems: []

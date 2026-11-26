@@ -4,6 +4,7 @@ using UnityEngine;
 public enum EMedicalType
 {
     Bandage, // 붕대 감기
+    Eat,     // 먹기
 }
 
 [System.Serializable]

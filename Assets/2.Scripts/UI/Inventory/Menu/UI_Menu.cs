@@ -25,8 +25,7 @@ public class UI_Menu : MonoBehaviour
     [Tooltip("정보 탭 버튼")]     [SerializeField] private Button Info_Tab;
     [Tooltip("인벤토리 탭 버튼")] [SerializeField] private Button Inventory_Tab;
     [Tooltip("제작 탭 버튼")]     [SerializeField] private Button Craft_Tab;
-    [Tooltip("테스트 탭 버튼 (어드민일 때만 보임)")] [SerializeField] private Button Test_Tab;
-    [Tooltip("게임 종료 탭 버튼 (패널 없음 — 누르면 확인 창)")] [SerializeField] private Button Quit_Tab;
+    [Tooltip("테스트 탭 버튼 (어드민일 때만 보임)")] [SerializeField] private Button Test_Tab;    [Tooltip("게임 종료 탭 버튼 (패널 없음 — 누르면 확인 창)")] [SerializeField] private Button Quit_Tab;
 
     private Dictionary<EMenuTab, MonoBehaviour> PanelPrefabs = new Dictionary<EMenuTab, MonoBehaviour>(); // 탭별 패널 프리팹
     private MonoBehaviour CurrentPanel; // 지금 열린 패널 (없으면 null)
@@ -40,12 +39,10 @@ public class UI_Menu : MonoBehaviour
         LoadPanel<UI_Craft>    (EMenuTab.Craft,     "Prefab/UI/Menu/Craft/PF_UI_Menu_Craft");
         LoadPanel<UI_Info>     (EMenuTab.Info,      "Prefab/UI/Menu/Info/PF_UI_Menu_Info");
         LoadPanel<UI_Test>     (EMenuTab.Test,      "Prefab/UI/Menu/Test/PF_UI_Menu_Test");
-
         Inventory_Tab.onClick.AddListener(() => ShowTab(EMenuTab.Inventory));
         Craft_Tab.onClick.AddListener(() => ShowTab(EMenuTab.Craft));
         Info_Tab.onClick.AddListener(() => ShowTab(EMenuTab.Info));
-        Test_Tab.onClick.AddListener(() => ShowTab(EMenuTab.Test));
-        Quit_Tab.onClick.AddListener(OnClickQuit);
+        Test_Tab.onClick.AddListener(() => ShowTab(EMenuTab.Test));        Quit_Tab.onClick.AddListener(OnClickQuit);
     }
 
     // 메뉴 열 때 초기화 — 고른 탭의 패널 생성 · 그리기 (탭 안 주면 인벤토리 탭)
@@ -66,12 +63,10 @@ public class UI_Menu : MonoBehaviour
     {
         Craft_Tab.gameObject.SetActive(Mgr_Hideout.Inst.CanBuildHere); // 은신처에서만 제작 탭
         Test_Tab.gameObject.SetActive(Mgr_Game.Inst.IsAdmin);          // 어드민일 때만 테스트 탭
-
         Inventory_Tab.interactable = tab != EMenuTab.Inventory; // 고른 탭은 눌린 상태
         Craft_Tab.interactable     = tab != EMenuTab.Craft;
         Info_Tab.interactable      = tab != EMenuTab.Info;
         Test_Tab.interactable      = tab != EMenuTab.Test;
-
         if (CurrentPanel != null && CurrentTab == tab) return; // 이미 열린 탭 — 다시 만들지 않음
 
         HidePanel();

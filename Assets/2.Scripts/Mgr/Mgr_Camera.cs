@@ -14,14 +14,24 @@ public class Mgr_Camera : MonoBehaviour
     public CameraController CameraController { get; private set; }
     public void RegisterCamera(CameraController cameraController) { CameraController = cameraController; }
 
+    // 카메라 연출 등록 — SceneController_Camera.C_SceneSetUp에서 호출
+    public CameraEffect Effect { get; private set; }
+    public void RegisterEffect(CameraEffect effect) { Effect = effect; }
+
 
     public SceneController_Camera SceneCamera { get; private set; } // 카메라 씬 컨트롤러
     public void SetSceneCamera(SceneController_Camera scene) { SceneCamera = scene; }
 
 
     // 카메라가 따라갈 대상 설정
-    public Transform Target       { get; private set; }
-    public void SetTarget(Transform target) { Target = target; }
+    [field: Tooltip("카메라가 따라가는 대상")]
+    [field: SerializeField] public Transform Target { get; private set; }
+
+    // 대상 저장 — 플레이어 것이면 플레이어의 카메라 위치(CameraOffset) 적용 → 카메라 위치는 CameraController가 가짐 (대상 저장만)
+    public void SetTarget(Transform target)
+    {
+        Target = target;
+    }
 
 
 

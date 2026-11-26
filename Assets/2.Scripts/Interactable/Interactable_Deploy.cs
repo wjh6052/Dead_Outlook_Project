@@ -1,13 +1,10 @@
 using UnityEngine;
 
-// 필드 이동 상호작용 — 은신처에서 필드 씬으로 전환
+// 출격 문 상호작용 — 출격 지도 열기 (갈 곳은 지도의 출격지 버튼 UI_WorldMapBtn이 정함)
 public class Interactable_Deploy : Interactable
 {
-    [Header("필드 이동")]
-    [SerializeField] private EScene TargetScene = EScene.Field; // 필드 이동시 이동할 씬
-
     public override void Interact()
     {
-        Mgr_Game.Inst.ChangeScene(TargetScene);
+        Mgr_PlayerController.Inst.OpenDeployMap();
     }
 }

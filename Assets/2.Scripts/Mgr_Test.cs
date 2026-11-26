@@ -27,8 +27,7 @@ public class Mgr_Test : MonoBehaviour
         new FItemEntry { ID = "Container_Vest_VestWork", Count = 1  }, // 조끼 자동 장착
         new FItemEntry { ID = "Container_Bag_Hiking",    Count = 1  }, // 가방 자동 장착
         new FItemEntry { ID = "Container_Bag_Laptop",    Count = 1  }, // 예비 가방
-        new FItemEntry { ID = "WeaponMelee_Bet",         Count = 1  }, // 무기 1
-        new FItemEntry { ID = "WeaponMelee_Axe",         Count = 1  }, // 무기 2
+        new FItemEntry { ID = "WeaponMelee_Bat_Wood",    Count = 1  }, // 무기 1
         new FItemEntry { ID = "General_Battery",         Count = 15 }, // 부분 스택 (최대 20)
         new FItemEntry { ID = "General_Battery",         Count = 10 },
         new FItemEntry { ID = "Food_EnergyBar",          Count = 3  }, // 부분 스택 (최대 5)
@@ -77,7 +76,7 @@ public class Mgr_Test : MonoBehaviour
         {
             //Test_Character_Zombie?.TakeDamage(0.5f, this.gameObject, this.gameObject);
             // 플레이어에게 배트 지급
-            Character_Player.Inst?.InventoryComp.TryAddItem(Mgr_Item.Inst.GetItem("WeaponMelee_Bet"));
+            Character_Player.Inst?.InventoryComp.TryAddItem(Mgr_Item.Inst.GetItem("WeaponMelee_Bat_Wood"));
         }
 
 

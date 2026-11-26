@@ -1,0 +1,10 @@
+fileFormatVersion: 2
+guid: 5a91444c567d4aa9b48d21a9042aa60b
+timeCreated: 1787837000
+AssetOrigin:
+  serializedVersion: 1
+  productId: 281737
+  packageName: Anime Shading Plus
+  packageVersion: 1.7.0
+  assetPath: Assets/ASP/Scripts/RenderPass/ASPBlitRendererFeature.RenderGraph.cs
+  uploadId: 1057948

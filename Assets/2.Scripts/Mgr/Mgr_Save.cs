@@ -11,6 +11,8 @@ public struct FDropItemSave
 {
     public string  ID;       // 아이템 ID
     public int     Amount;   // 수량
+    public List<float> Freshness; // 개당 신선도 (음식이 아니면 비어 있음)
+    public List<float> Durability; // 개당 내구도 (나눠 먹는 음식이 아니면 비어 있음)
     public Vector3 Position; // 위치
     public List<FBoxItemSave> Contents; // 가방이면 안의 아이템 (일반 아이템은 비어 있음)
 }
@@ -33,6 +35,8 @@ public struct FBoxItemSave
 {
     public string ID;        // 아이템 ID
     public int    Amount;    // 수량
+    public List<float> Freshness; // 개당 신선도 (음식이 아니면 비어 있음)
+    public List<float> Durability; // 개당 내구도 (나눠 먹는 음식이 아니면 비어 있음)
     public int    SlotX;     // 칸 위치 X
     public int    SlotY;     // 칸 위치 Y
     public bool   IsRotated; // 회전 여부
@@ -91,8 +95,30 @@ public struct FEquipSave
 [System.Serializable]
 public class FPlayerInventorySave
 {
-    public List<FBoxItemSave> Pocket = new List<FBoxItemSave>(); // 주머니 아이템 (가방 안 아이템까지)
     public List<FEquipSave>   Equips = new List<FEquipSave>();   // 장착 칸 (빈 칸은 저장 안 함)
+    public bool IsFieldQuit; // 필드에서 강제 종료됨 (다음 접속 때 메시지)
+}
+
+// 플레이어 스탯 — 저장용
+[System.Serializable]
+public class FPlayerStatSave
+{
+    public bool  IsFull; // 전부 최대로 시작 (사망 · 필드 강제 종료 후)
+    public float HP;     // 체력
+    public float Hunger; // 배고픔
+    public float Thirst; // 목마름
+}
+
+#endregion
+
+
+#region 저장용 구조 — 묶음 저장
+
+// 확정된 묶음 저장 기록 — 교체할 파일 목록 (세이브 폴더 기준 경로)
+[System.Serializable]
+public class FSaveSetRecord
+{
+    public List<string> Files = new List<string>();
 }
 
 #endregion
@@ -125,6 +151,8 @@ public class Mgr_Save : MonoBehaviour
     [Tooltip("현재 세이브 이름 — GameData/Save/{이름}/ 폴더에 저장")]
     [SerializeField] private string SaveName = "Save_01";
 
+    private List<string> SaveSetPaths; // 묶음 저장 중인 파일 (null = 바로 저장)
+
     public static Mgr_Save Inst { get; private set; }
 
     private void Awake()
@@ -149,6 +177,14 @@ public class Mgr_Save : MonoBehaviour
         if (!Directory.Exists(saveRoot))
         {
             yield return Mgr_Game.Inst.C_WaitAnyButton("세이브 준비 실패 — GameData/Save 폴더를 만들 수 없음 (아무 키나 눌러 종료)");
+            Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+            yield break;
+        }
+
+        // 지난번에 확정만 되고 교체가 끝나지 않은 묶음 저장 마무리 — 실패하면 알림 후 키 입력 시 게임 종료
+        if (!RecoverSaveSet(out string recoverError))
+        {
+            yield return Mgr_Game.Inst.C_WaitAnyButton($"세이브 복구 실패 — {recoverError} (아무 키나 눌러 종료)");
             Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
             yield break;
         }
@@ -191,12 +227,14 @@ public class Mgr_Save : MonoBehaviour
             if (dropItem == null || dropItem.ItemData == null) { skipped++; continue; } // 사라졌거나 데이터 없음
 
             List<FBoxItemSave> contents = new List<FBoxItemSave>(); // 가방이면 안의 아이템
-            if (dropItem.ItemData is Item_Container container) AddItemSaves(contents, container.ContainerInventory.Items, 0);
+            if (dropItem.ItemData.InnerInventory != null) AddItemSaves(contents, dropItem.ItemData.InnerInventory.Items, 0); // 주머니 있는 옷도
 
             data.Items.Add(new FDropItemSave
             {
                 ID       = dropItem.ItemData.ID,
                 Amount   = dropItem.ItemData.Amount,
+                Freshness = dropItem.ItemData is Item_Food food ? new List<float>(food.Freshness) : new List<float>(),
+                Durability = (dropItem.ItemData as Item_Food)?.GetSaveDurability() ?? new List<float>(),
                 Position = dropItem.transform.position,
                 Contents = contents,
             });
@@ -212,14 +250,14 @@ public class Mgr_Save : MonoBehaviour
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
-            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
         }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
 
 
         // 4. 검증 — 다시 읽어서 개수 · 내용 비교
         DropItemSaveList check;
-        try   { check = JsonUtility.FromJson<DropItemSaveList>(File.ReadAllText(path)); }
+        try   { check = JsonUtility.FromJson<DropItemSaveList>(ReadWrittenFile(path)); }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
 
         if (check == null || check.Items.Count != data.Items.Count)
@@ -273,14 +311,14 @@ public class Mgr_Save : MonoBehaviour
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
-            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
         }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 상자 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
 
 
         // 4. 검증 — 다시 읽어서 상자 · 아이템 비교
         BoxSaveList check;
-        try   { check = JsonUtility.FromJson<BoxSaveList>(File.ReadAllText(path)); }
+        try   { check = JsonUtility.FromJson<BoxSaveList>(ReadWrittenFile(path)); }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 상자 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
 
         if (check == null || check.Boxes.Count != data.Boxes.Count)
@@ -353,14 +391,14 @@ public class Mgr_Save : MonoBehaviour
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
-            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
         }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 은신처 상자 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
 
 
         // 4. 검증 — 다시 읽어서 상자 · 아이템 비교
         HideoutBoxSaveList check;
-        try   { check = JsonUtility.FromJson<HideoutBoxSaveList>(File.ReadAllText(path)); }
+        try   { check = JsonUtility.FromJson<HideoutBoxSaveList>(ReadWrittenFile(path)); }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 은신처 상자 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
 
         if (check == null || check.Boxes.Count != data.Boxes.Count)
@@ -399,14 +437,13 @@ public class Mgr_Save : MonoBehaviour
         return true;
     }
 
-    // 플레이어 인벤토리 저장 — 주머니 + 장착, 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
-    public bool SavePlayerInventory(InventoryComponent inventory, out string error)
+    // 플레이어 인벤토리 저장 — 장착 (옷 주머니 · 조끼 · 가방 안 아이템까지), 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SavePlayerInventory(InventoryComponent_Player inventory, out string error)
     {
         error = "";
 
         // 1. 인벤토리 → 저장용 데이터
         FPlayerInventorySave data = new FPlayerInventorySave();
-        AddItemSaves(data.Pocket, inventory.PocketData.Items, 0); // 주머니 (가방 안 아이템까지)
 
         foreach (EEquipSlotType slot in System.Enum.GetValues(typeof(EEquipSlotType)))
         {
@@ -414,11 +451,18 @@ public class Mgr_Save : MonoBehaviour
             if (item == null) continue; // 빈 칸
 
             List<FBoxItemSave> contents = new List<FBoxItemSave>(); // 조끼 · 가방이면 안의 아이템
-            if (item is Item_Container container) AddItemSaves(contents, container.ContainerInventory.Items, 0);
+            if (item.InnerInventory != null) AddItemSaves(contents, item.InnerInventory.Items, 0); // 주머니 있는 옷도
 
             data.Equips.Add(new FEquipSave { Slot = slot, ID = item.ID, Contents = contents });
         }
 
+        return SavePlayerInventory(data, out error);
+    }
+
+    // 플레이어 인벤토리 데이터를 파일에 저장 — 성공 여부 반환, 실패 이유는 error로
+    public bool SavePlayerInventory(FPlayerInventorySave data, out string error)
+    {
+        error = "";
 
         // 2. 저장 경로
         string path = GetPlayerInventoryPath();
@@ -428,20 +472,47 @@ public class Mgr_Save : MonoBehaviour
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
-            File.WriteAllText(path, JsonUtility.ToJson(data, true)); // 보기 좋게 줄바꿈
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
         }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
 
 
         // 4. 검증 — 다시 읽어서 개수 비교
         FPlayerInventorySave check;
-        try   { check = JsonUtility.FromJson<FPlayerInventorySave>(File.ReadAllText(path)); }
+        try   { check = JsonUtility.FromJson<FPlayerInventorySave>(ReadWrittenFile(path)); }
         catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
 
-        if (check == null || check.Pocket.Count != data.Pocket.Count || check.Equips.Count != data.Equips.Count)
+        if (check == null || check.Equips.Count != data.Equips.Count)
         {
             Debug.LogError($"[Mgr_Save] 플레이어 인벤토리 저장 검증 실패 — 개수 다름: {path}");
             error = $"저장 확인 실패 (개수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        return true;
+    }
+
+    // 플레이어 스탯 저장 — 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SavePlayerStats(FPlayerStatSave data, out string error)
+    {
+        error = "";
+        string path = GetPlayerStatsPath();
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 스탯 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+        FPlayerStatSave check;
+        try   { check = JsonUtility.FromJson<FPlayerStatSave>(ReadWrittenFile(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 플레이어 스탯 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.IsFull != data.IsFull || !Mathf.Approximately(check.HP, data.HP)
+            || !Mathf.Approximately(check.Hunger, data.Hunger) || !Mathf.Approximately(check.Thirst, data.Thirst))
+        {
+            Debug.LogError($"[Mgr_Save] 플레이어 스탯 저장 검증 실패 — 내용 다름: {path}");
+            error = $"저장 확인 실패 (내용 다름) — {Path.GetFileName(path)}";
             return false;
         }
         return true;
@@ -456,6 +527,8 @@ public class Mgr_Save : MonoBehaviour
             {
                 ID        = item.ID,
                 Amount    = item.Amount,
+                Freshness = item is Item_Food food ? new List<float>(food.Freshness) : new List<float>(),
+                Durability = (item as Item_Food)?.GetSaveDurability() ?? new List<float>(),
                 SlotX     = item.SlotX,
                 SlotY     = item.SlotY,
                 IsRotated = item.IsRotated,
@@ -463,8 +536,102 @@ public class Mgr_Save : MonoBehaviour
             });
 
             int number = list.Count; // 이 아이템 번호 (1부터)
-            if (item is Item_Container container) AddItemSaves(list, container.ContainerInventory.Items, number);
+            if (item.InnerInventory != null) AddItemSaves(list, item.InnerInventory.Items, number); // 가방 · 주머니 있는 옷
         }
+    }
+
+    // 안전 저장 — 임시 파일을 쓴 뒤 원본과 교체 (묶음 저장 중이면 교체는 확정 때)
+    private void WriteFileSafe(string path, string text)
+    {
+        WriteTempFile(path, text);
+
+        if (SaveSetPaths == null) { ApplyTempFile(path); return; }
+        if (!SaveSetPaths.Contains(path)) SaveSetPaths.Add(path);
+    }
+
+    // 임시 파일 쓰기 — 디스크까지 기록
+    private static void WriteTempFile(string path, string text)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+
+        using (FileStream stream = new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Flush(true); // 디스크까지 기록
+        }
+    }
+
+    // 임시 파일을 원본으로 교체
+    private static void ApplyTempFile(string path)
+    {
+        string tempPath = path + ".tmp";
+        if (File.Exists(path)) File.Replace(tempPath, path, null);
+        else                   File.Move(tempPath, path);
+    }
+
+    // 방금 쓴 내용 읽기 — 묶음 저장 중이면 임시 파일 (저장 검증용)
+    private string ReadWrittenFile(string path) => File.ReadAllText(SaveSetPaths != null ? path + ".tmp" : path);
+
+    #endregion
+
+
+    #region 묶음 저장
+
+    // 묶음 저장 시작 — 이후 저장은 확정 전까지 원본을 바꾸지 않음
+    public void BeginSaveSet() { SaveSetPaths = new List<string>(); }
+
+    // 묶음 저장 취소 — 원본은 그대로
+    public void CancelSaveSet() { SaveSetPaths = null; }
+
+    // 묶음 저장 확정 — 기록을 남긴 뒤 파일 교체 (도중에 꺼지면 다음 시작 때 이어서 교체)
+    public bool CommitSaveSet(out string error)
+    {
+        error = "";
+        if (SaveSetPaths == null || SaveSetPaths.Count == 0) { SaveSetPaths = null; return true; } // 확정할 파일 없음
+
+        FSaveSetRecord record = new FSaveSetRecord();
+        foreach (string path in SaveSetPaths) record.Files.Add(path.Substring(GetSaveDir().Length + 1));
+        SaveSetPaths = null;
+
+        string recordPath = GetSaveSetPath();
+        try
+        {
+            WriteTempFile(recordPath, JsonUtility.ToJson(record, true));
+            ApplyTempFile(recordPath); // 이 시점부터 묶음 확정
+            ApplySaveSet(record);
+            File.Delete(recordPath);
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 묶음 저장 확정 실패: {recordPath}\n{e.Message}"); error = "저장 확정 실패"; return false; }
+
+        return true;
+    }
+
+    // 기록된 파일 교체 — 이미 교체된 파일은 건너뜀
+    private void ApplySaveSet(FSaveSetRecord record)
+    {
+        foreach (string file in record.Files)
+        {
+            string path = Path.Combine(GetSaveDir(), file);
+            if (File.Exists(path + ".tmp")) ApplyTempFile(path);
+        }
+    }
+
+    // 끝나지 않은 묶음 저장 마무리 — 기록이 없으면 할 일 없음 (C_SaveMgrSetUp)
+    private bool RecoverSaveSet(out string error)
+    {
+        error = "";
+        string recordPath = GetSaveSetPath();
+        if (!File.Exists(recordPath)) return true;
+
+        try
+        {
+            ApplySaveSet(JsonUtility.FromJson<FSaveSetRecord>(File.ReadAllText(recordPath)));
+            File.Delete(recordPath);
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 묶음 저장 복구 실패: {recordPath}\n{e.Message}"); error = $"파일 교체 실패 — {Path.GetFileName(recordPath)}"; return false; }
+
+        Debug.LogWarning("[Mgr_Save] 끝나지 않은 저장을 마무리함");
+        return true;
     }
 
     #endregion
@@ -581,6 +748,21 @@ public class Mgr_Save : MonoBehaviour
         return data;
     }
 
+    // 플레이어 스탯 불러오기 — Player/Stats.json을 읽어 반환 (파일 없으면 전부 최대, 실패 null)
+    public FPlayerStatSave LoadPlayerStats(out string error)
+    {
+        error = "";
+        string path = GetPlayerStatsPath();
+        if (!File.Exists(path)) return new FPlayerStatSave { IsFull = true }; // 저장된 적 없음 (에러 아님)
+
+        FPlayerStatSave data;
+        try   { data = JsonUtility.FromJson<FPlayerStatSave>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 플레이어 스탯 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 플레이어 스탯 불러오기 실패 — 빈 파일: {path}"); return null; }
+
+        return data;
+    }
+
     // 플레이어 인벤토리 저장 파일이 있는지 (첫 실행 확인용)
     public bool HasPlayerInventory() => File.Exists(GetPlayerInventoryPath());
 
@@ -634,6 +816,12 @@ public class Mgr_Save : MonoBehaviour
 
     // 플레이어 인벤토리 파일 경로 — {세이브 폴더}/Player/Inventory.json
     private string GetPlayerInventoryPath() => Path.Combine(GetSaveDir(), "Player", "Inventory.json");
+
+    // 플레이어 스탯 파일 경로 — {세이브 폴더}/Player/Stats.json
+    private string GetPlayerStatsPath() => Path.Combine(GetSaveDir(), "Player", "Stats.json");
+
+    // 묶음 저장 기록 파일 경로 — {세이브 폴더}/SaveSet.json
+    private string GetSaveSetPath() => Path.Combine(GetSaveDir(), "SaveSet.json");
 
     #endregion
 }

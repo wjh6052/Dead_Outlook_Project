@@ -1,0 +1,30 @@
+{
+  "name": "com.autodesk.fbx",
+  "displayName": "Autodesk FBX SDK for Unity",
+  "version": "5.1.5",
+  "unity": "2020.3",
+  "description": "This package provides Unity C# bindings to the Autodesk® FBX® SDK.",
+  "keywords": [
+    "fbx",
+    "animation",
+    "modeling",
+    "maya",
+    "max"
+  ],
+  "author": {
+    "name": "Unity"
+  },
+  "_upm": {
+    "changelog": "* Update FBX SDK to 2020.3.11, which fixes the security vulnerabilities CVE-2026-10709 and CVE-2026-10710 (Autodesk advisory ADSK-SA-2026-0010).\n* Fix `char` return values being marshalled as 8-byte integers, which caused a MarshalDirectiveException in newer Unity versions.\n* Fix non-ASCII strings being corrupted on Windows in newer Unity versions, by marshalling all strings as UTF-8.\n* Correct the namespace, the Linux requirements and the supported platforms in the package documentation."
+  },
+  "upmCi": {
+    "footprint": "a11a70b303d99cdff370720d6ca19a8784d96b2b"
+  },
+  "documentationUrl": "https://docs.unity3d.com/Packages/com.autodesk.fbx@5.1/manual/index.html",
+  "repository": {
+    "url": "https://github.com/Unity-Technologies/com.autodesk.fbx.git",
+    "type": "git",
+    "revision": "7a8e7917d2a0acc2ab8f21058e3f557ff2152cc2"
+  },
+  "_fingerprint": "447543dd085fd302c1891661abc0cc28f2297968"
+}

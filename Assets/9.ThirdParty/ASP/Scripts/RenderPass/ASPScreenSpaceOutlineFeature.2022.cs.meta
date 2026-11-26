@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: d969afbcab91945049389195281b054b
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 281737
+  packageName: Anime Shading Plus
+  packageVersion: 1.7.0
+  assetPath: Assets/ASP/Scripts/RenderPass/ASPScreenSpaceOutlineFeature.2022.cs
+  uploadId: 1057948

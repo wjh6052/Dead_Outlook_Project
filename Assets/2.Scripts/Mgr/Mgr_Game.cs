@@ -24,6 +24,14 @@ public class Mgr_Game : MonoBehaviour
     [Header("사망")]
     [Tooltip("사망 후 은신처 귀환까지 대기 시간 (초)")]
     [SerializeField] private float DeathDelay = 5f; // 사망 후 귀환 대기 시간
+    [Tooltip("에디터에서 필드 플레이를 멈출 때도 사망 처리 (빌드는 항상 사망 처리)")]
+    [SerializeField] private bool DeathOnEditorStop = false;
+
+    private bool IsDeathSaved; // 필드 종료 사망 처리를 이미 했는지
+    private bool ShowFieldQuitMessage; // 이번 접속에 강제 종료 메시지를 띄울지
+
+    private const string FieldQuitMessage     = "갑자기 의식을 잃어 눈을 떴습니다"; // 강제 종료 후 접속 메시지
+    private const float  FieldQuitMessageTime = 5f;                                // 메시지 표시 시간 (초)
 
     [Header("로딩")]
     [Tooltip("로딩 단계별 대기 시간 (초)")]
@@ -42,6 +50,25 @@ public class Mgr_Game : MonoBehaviour
     private void Start()
     {
         StartCoroutine(C_GameStart());
+    }
+
+    // 게임 종료 — 플레이 중 필드에서 나가면 사망 처리, 은신처면 저장 (Alt+F4 · 창 닫기)
+    private void OnApplicationQuit()
+    {
+        if (GameState != EGameState.Play) return;
+
+        bool isDead      = Mgr_PlayerController.Inst.PlayState == EPlayState.Dead;
+        bool isDeathQuit = isDead || Mgr_Map.Inst.CurrentMap is MapController_Field;
+
+#if UNITY_EDITOR
+        if (!isDeathQuit || !DeathOnEditorStop) return; // 에디터 Stop은 체크했을 때만
+#endif
+
+        if (isDeathQuit)
+        {
+            if (!SaveAsDeath(!isDead, out string error)) Debug.LogError($"[Mgr_Game] 필드 종료 사망 처리 저장 실패 — {error}");
+        }
+        else if (CanSave && !SaveGame(out string saveError)) Debug.LogError($"[Mgr_Game] 은신처 종료 저장 실패 — {saveError}");
     }
 
 
@@ -191,7 +218,7 @@ public class Mgr_Game : MonoBehaviour
 
         #region 5. 시작 대기
 
-        yield return C_WaitAnyButton(); // 아무 키나 눌러 시작
+        // 아무 키나 눌러 시작 → 처음 시작은 키 입력 없이 바로 시작 (맵 이동 C_ChangeScene은 그대로 대기)
 
         #endregion
 
@@ -201,6 +228,7 @@ public class Mgr_Game : MonoBehaviour
         yield return C_SetLoadingScene(false); // 로딩창 씬 끄기 · 해제 대기
         Mgr_PlayerController.Inst.SetFreeze(false); // 플레이어 고정 해제
         SetGameState(EGameState.Play); // 조작 잠금 해제
+        NotifyFieldQuit();             // 강제 종료했으면 메시지 표시
 
         #endregion
 
@@ -263,6 +291,14 @@ public class Mgr_Game : MonoBehaviour
 
         #region 5. 로딩 끝
 
+        // 필드 진입 저장 — 실패하면 알림 후 키 입력 시 게임 종료 (로딩창이 켜져 있을 때)
+        if (!SaveFieldEntry(out string entryError))
+        {
+            yield return C_WaitAnyButton($"출격 저장 실패 — {entryError} (아무 키나 눌러 종료)");
+            QuitGame();                              // 키 입력 후 게임 종료
+            yield return new WaitUntil(() => false); // 진행 멈춤
+        }
+
         yield return C_SetLoadingScene(false);                   // 로딩창 끄기 · 해제 대기
         Mgr_PlayerController.Inst.SetFreeze(false);              // 플레이어 고정 해제
         SetGameState(EGameState.Play);                           // 조작 잠금 해제
@@ -277,11 +313,35 @@ public class Mgr_Game : MonoBehaviour
 
         yield return C_LoadingMessage("맵 정리 중");                                          // 로딩 글자
 
+        // 같은 맵으로 다시 가면 마지막 위치에서 시작 — 맵을 닫기 전에 위치 기억
+        bool       sameMap = Mgr_Map.Inst.CurrentMap != null && Mgr_Map.Inst.CurrentMap.Map == scene;
+        Transform  player  = Character_Player.Inst.Movement.transform;
+        Vector3    lastPos = player.position;
+        Quaternion lastRot = player.rotation;
+
         // 플레이어 인벤토리 저장 — 켜진 맵이 있을 때만 (게임 시작 첫 로드는 건너뜀, 실패는 Mgr_Save에서 기록)
         if (Mgr_Map.Inst.CurrentMap != null)
-            Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out _);
+        {
+            Mgr_Save.Inst.BeginSaveSet(); // 인벤토리 · 맵을 한 묶음으로 저장
+            if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out string saveError)
+                || !Mgr_Save.Inst.SavePlayerStats(Character_Player.Inst.GetStatSave(), out saveError)) // 스탯도 같은 묶음
+            {
+                Mgr_Save.Inst.CancelSaveSet();
+                yield return C_WaitAnyButton($"플레이어 저장 실패 — {saveError} (아무 키나 눌러 종료)");
+                QuitGame();                              // 키 입력 후 게임 종료
+                yield return new WaitUntil(() => false); // 진행 멈춤
+            }
+        }
 
         yield return StartCoroutine(Mgr_Map.Inst.C_UnloadMapScene(null)); // 저장 · 언로드 대기 (결과는 안 씀 — 실패는 MapController · Mgr_Map에서 기록)
+
+        // 인벤토리 · 맵 저장 확정
+        if (!Mgr_Save.Inst.CommitSaveSet(out string commitError))
+        {
+            yield return C_WaitAnyButton($"저장 실패 — {commitError} (아무 키나 눌러 종료)");
+            QuitGame();                              // 키 입력 후 게임 종료
+            yield return new WaitUntil(() => false); // 진행 멈춤
+        }
 
         #endregion
 
@@ -302,7 +362,8 @@ public class Mgr_Game : MonoBehaviour
 
         #region 3. 맵 진입
 
-        Mgr_Map.Inst.CurrentMap.OnMapStart();                              // 스폰
+        if (sameMap) Character_Player.Inst.Movement.Teleport(lastPos, lastRot); // 같은 맵 — 마지막 위치
+        else         Mgr_Map.Inst.CurrentMap.OnMapStart();                    // 스폰
 
         #endregion
     }
@@ -313,8 +374,21 @@ public class Mgr_Game : MonoBehaviour
 
     #region 저장 · 불러오기
 
-    // 지금 저장할 수 있는지 — 은신처에서만 (필드에서 끄면 사망 처리)
-    public bool CanSave => GameState == EGameState.Play && Mgr_Map.Inst.CurrentMap is MapController_Hideout;
+    // 지금 저장할 수 있는지 — 은신처에서만 (필드에서 끄면 사망 처리), 사망 중 제외
+    public bool CanSave => GameState == EGameState.Play && Mgr_PlayerController.Inst.PlayState != EPlayState.Dead && Mgr_Map.Inst.CurrentMap is MapController_Hideout;
+
+    // 종료 · 사망을 파일에 바로 반영할지 — 에디터는 체크했을 때만
+    private bool UseDeathSave
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return DeathOnEditorStop;
+#else
+            return true;
+#endif
+        }
+    }
 
     // 바로 저장 — 은신처 맵 데이터 + 플레이어 인벤토리, 실패하면 false + 이유 (SaveAndQuit)
     public bool SaveGame(out string error)
@@ -323,9 +397,18 @@ public class Mgr_Game : MonoBehaviour
         if (!CanSave) { error = "은신처에서만 저장할 수 있습니다"; return false; }
 
         MapController_Hideout hideout = (MapController_Hideout)Mgr_Map.Inst.CurrentMap;
-        if (!Mgr_Save.Inst.SaveMapData(hideout, out error))                                 return false; // 상자 · 바닥 아이템
-        if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out error)) return false; // 주머니 · 장착
-        return true;
+        Mgr_Save.Inst.BeginSaveSet(); // 맵 · 인벤토리를 한 묶음으로 저장
+        if (!Mgr_Save.Inst.SaveMapData(hideout, out error))                                 { Mgr_Save.Inst.CancelSaveSet(); return false; } // 상자 · 바닥 아이템
+        if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 주머니 · 장착
+        if (!Mgr_Save.Inst.SavePlayerStats(Character_Player.Inst.GetStatSave(), out error))     { Mgr_Save.Inst.CancelSaveSet(); return false; } // 체력 · 배고픔 · 목마름
+        return Mgr_Save.Inst.CommitSaveSet(out error);
+    }
+
+    // 자동 저장 — 은신처에서 변경이 확정될 때, 실패하면 시스템 메시지
+    public void AutoSave()
+    {
+        if (!CanSave) return;
+        if (!SaveGame(out string error)) Mgr_UI.Inst.ShowSystemMessage($"자동 저장 실패 — {error}");
     }
 
     // 저장 후 종료 — 은신처면 저장 후 종료, 필드면 사망 처리(아이템 손실) 후 저장 · 종료, 저장 실패면 종료 안 함 + 이유 (UI_Menu의 종료 탭)
@@ -333,22 +416,51 @@ public class Mgr_Game : MonoBehaviour
     {
         error = "";
         if (CanSave) { if (!SaveGame(out error))    return false; } // 은신처
-        else         { if (!SaveAsDeath(out error)) return false; } // 필드 — 외부 종료는 사망
+        else         { if (!SaveAsDeath(false, out error)) return false; } // 필드 — 외부 종료는 사망
 
         QuitGame();
         return true;
     }
 
-    // 필드에서 종료 — 사망처럼 인벤토리를 잃고 필드 · 인벤토리 저장, 다음 시작은 은신처 (SaveAndQuit)
-    private bool SaveAsDeath(out string error)
+    // 필드에서 종료 — 사망처럼 인벤토리를 잃고 필드 · 인벤토리 저장, 다음 시작은 은신처 (SaveAndQuit), isFieldQuit이면 다음 접속 때 메시지
+    private bool SaveAsDeath(bool isFieldQuit, out string error)
     {
         error = "";
-        Character_Player.Inst.InventoryComp.ClearInventory(); // 아이템 손실 (C_PlayerDeath와 같음)
+        if (IsDeathSaved) return true; // 종료 탭에서 이미 처리함
 
-        if (Mgr_Map.Inst.CurrentMap is MapController_Field field
-            && !Mgr_Save.Inst.SaveMapData(field, out error))                                    return false; // 주운 아이템은 필드에서 사라진 상태 (맵 나갈 때 저장과 같음)
-        if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out error)) return false; // 빈 인벤토리
+        if (!SaveDeathFiles(isFieldQuit, out error)) return false; // 맵 · 인벤토리 · 스탯 저장 확정
+
+        Character_Player.Inst.InventoryComp.ClearInventory(); // 아이템 손실 (C_PlayerDeath와 같음) — 저장 성공 후 비움
+        IsDeathSaved = true;
         return true;
+    }
+
+    // 사망 상태를 파일에 저장 — 현재 맵 · 빈 인벤토리 · 최대 스탯 (게임 안의 인벤토리는 그대로)
+    private bool SaveDeathFiles(bool isFieldQuit, out string error)
+    {
+        error = "";
+        Mgr_Save.Inst.BeginSaveSet(); // 맵 · 인벤토리를 한 묶음으로 저장
+        if (Mgr_Map.Inst.CurrentMap is MapController_Field field
+            && !Mgr_Save.Inst.SaveMapData(field, out error))                               { Mgr_Save.Inst.CancelSaveSet(); return false; } // 주운 아이템은 필드에서 사라진 상태 (맵 나갈 때 저장과 같음)
+        if (Mgr_Map.Inst.CurrentMap is MapController_Hideout hideout
+            && !Mgr_Save.Inst.SaveMapData(hideout, out error))                             { Mgr_Save.Inst.CancelSaveSet(); return false; } // 은신처에서 사망
+        if (!Mgr_Save.Inst.SavePlayerInventory(new FPlayerInventorySave { IsFieldQuit = isFieldQuit }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 빈 인벤토리
+        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 다음 시작은 최대 스탯
+        return Mgr_Save.Inst.CommitSaveSet(out error);
+    }
+
+    // 필드 진입 저장 — 파일의 인벤토리를 미리 비움 (탈출해야 다시 저장, 강제 종료 시 장비 손실)
+    private bool SaveFieldEntry(out string error)
+    {
+        error = "";
+        if (!(Mgr_Map.Inst.CurrentMap is MapController_Field)) return true; // 필드만
+
+        if (!UseDeathSave) return true; // 에디터는 체크했을 때만
+
+        Mgr_Save.Inst.BeginSaveSet(); // 인벤토리 · 스탯을 한 묶음으로 저장
+        if (!Mgr_Save.Inst.SavePlayerInventory(new FPlayerInventorySave { IsFieldQuit = true }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; }
+        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true }, out error))               { Mgr_Save.Inst.CancelSaveSet(); return false; } // 강제 종료는 사망과 같음
+        return Mgr_Save.Inst.CommitSaveSet(out error);
     }
 
     // 플레이어 데이터 불러오기 — 저장된 인벤토리로 채움 (파일 없으면 빈 인벤토리, 읽기 실패면 로딩창에 표시 후 멈춤) (C_GameStart)
@@ -363,6 +475,15 @@ public class Mgr_Game : MonoBehaviour
             yield return new WaitUntil(() => false);                                            // 진행 멈춤 (로딩창 유지)
         }
         Character_Player.Inst.InventoryComp.LoadInventory(inventorySave);
+        ShowFieldQuitMessage = inventorySave.IsFieldQuit; // 강제 종료 표시 기억
+
+        FPlayerStatSave statSave = Mgr_Save.Inst.LoadPlayerStats(out loadError);
+        if (statSave == null)
+        {
+            yield return C_LoadingMessage($"플레이어 데이터 불러오기 실패 — {loadError}", true); // 실패 표시
+            yield return new WaitUntil(() => false);                                            // 진행 멈춤 (로딩창 유지)
+        }
+        Character_Player.Inst.LoadStats(statSave); // 체력 · 배고픔 · 목마름
     }
 
     #endregion
@@ -375,6 +496,7 @@ public class Mgr_Game : MonoBehaviour
     public void PlayerDeath()
     {
         Mgr_PlayerController.Inst.SetPlayState(EPlayState.Dead); // 조작 잠금
+        if (UseDeathSave && !SaveDeathFiles(false, out string error)) Debug.LogError($"[Mgr_Game] 사망 저장 실패 — {error}"); // 귀환 전에 꺼져도 사망 유지
         StartCoroutine(C_PlayerDeath()); // 귀환 처리
     }
 
@@ -386,6 +508,16 @@ public class Mgr_Game : MonoBehaviour
         Character_Player.Inst.InventoryComp.ClearInventory(); // 아이템 손실
         ChangeScene(EScene.Hideout);                          // 은신처 귀환
         Character_Player.Inst.Revive();                       // 부활
+    }
+
+    // 강제 종료 안내 — 메시지 표시 후 파일의 표시를 지움 (한 번만, C_GameStart)
+    private void NotifyFieldQuit()
+    {
+        if (!ShowFieldQuitMessage) return;
+
+        ShowFieldQuitMessage = false;
+        Mgr_UI.Inst.ShowSystemMessage(FieldQuitMessage, FieldQuitMessageTime);
+        Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out _); // 실패는 Mgr_Save에서 기록
     }
 
     #endregion
@@ -422,6 +554,29 @@ public class Mgr_Game : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    #endregion
+
+
+
+    #region 히트 스톱
+
+    private Coroutine HitStopCoroutine; // 진행 중인 히트 스톱
+
+    // 히트 스톱 — 게임 시간을 duration초(실제 시간) 동안 멈춤 (Character_Player 암살 찌르는 순간 등)
+    public void HitStop(float duration)
+    {
+        if (HitStopCoroutine != null) StopCoroutine(HitStopCoroutine); // 겹치면 새로 시작
+        HitStopCoroutine = StartCoroutine(C_HitStop(duration));
+    }
+
+    private IEnumerator C_HitStop(float duration)
+    {
+        Time.timeScale = 0f;
+        yield return new WaitForSecondsRealtime(duration);
+        Time.timeScale   = 1f;
+        HitStopCoroutine = null;
     }
 
     #endregion

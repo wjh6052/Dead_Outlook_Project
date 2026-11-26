@@ -8,6 +8,7 @@ public enum EScene
 {
     Hideout, // 은신처
     Field,   // 필드
+    Test
 }
 
 // 맵 매니저 — 맵 씬 로드 · 언로드 기능 제공 (실행 시점은 Mgr_Game이 정함)
@@ -154,6 +155,14 @@ public class Mgr_Map : MonoBehaviour
     {
         return scene + "_Scene";
     }
+
+    // EScene → 화면에 보일 맵 이름 (지도 버튼 · 출격 확인 창)
+    public static string GetMapName(EScene scene) => scene switch
+    {
+        EScene.Hideout => "은신처",
+        EScene.Field   => "필드",
+        _              => scene.ToString(),
+    };
 
     // 씬이 켜져 있지 않을 때만 Additive 로드
     public static void LoadSceneIfNotLoaded(string sceneName)

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class UI_EquipSlot : UI_ItemGrid
 {
@@ -7,10 +8,14 @@ public class UI_EquipSlot : UI_ItemGrid
     public EEquipSlotType Type => SlotType; // 칸 종류
 
     public UI_ItemIcon  EquippedIcon { get; private set; } // 현재 장착 슬롯의 아이콘
+    public InventoryComponent Owner { get; private set; }   // 이 칸의 주인 인벤토리 (플레이어 · 좀비)
     private UI_ItemSlot         Slot;         // 고정 슬롯
 
-    public void Setup()
+    // 칸 준비 — owner는 이 칸의 주인 인벤토리 (장착 판단 · 요청을 보낼 곳)
+    public void Setup(InventoryComponent owner)
     {
+        Owner = owner;
+
         // 기존 아이콘 오브젝트 제거
         if (EquippedIcon != null)
         {
@@ -52,7 +57,7 @@ public class UI_EquipSlot : UI_ItemGrid
     // 드래그 중 슬롯 위에 올렸을 때 호출 — 장착 가능 여부에 따라 초록/빨강 하이라이트 (판단은 InventoryComponent/CanEquip)
     public override void HighlightSlots(int x, int y, Item item, bool rotated)
     {
-        bool canEquip = Character_Player.Inst.InventoryComp.CanEquip(SlotType, item);
+        bool canEquip = Owner.CanEquip(SlotType, item);
         ESlotHighlight highlight = canEquip ? ESlotHighlight.Valid : ESlotHighlight.Invalid;
         Slot.SetHighlight(highlight);
 
@@ -63,10 +68,10 @@ public class UI_EquipSlot : UI_ItemGrid
     // 드롭 시 호출 — 데이터 장착만 요청, 장착되면 끌던 아이콘 삭제 (칸은 OnEquipChanged로 다시 그림)
     public override bool TryDrop(Item item, int x, int y, bool rotated, UI_ItemGrid source, UI_ItemIcon sourceIcon) // 장착 칸은 방향 무관
     {
-        InventoryComponent inventory = Character_Player.Inst.InventoryComp;
+        InventoryComponent inventory = Owner;
 
         bool changed = source is UI_EquipSlot fromEquip
-            ? inventory.MoveEquip(fromEquip.Type, SlotType) // 장착 칸끼리 (무기 1 ↔ 2)
+            ? inventory.MoveEquip(fromEquip.Type, SlotType, fromEquip.Owner) // 장착 칸끼리 (왼쪽 ↔ 오른쪽 허리) · 좀비 ↔ 플레이어 장착 칸
             : inventory.Equip(SlotType, source.Data, item);
 
         if (changed) Destroy(sourceIcon.gameObject);

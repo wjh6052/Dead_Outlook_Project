@@ -7,6 +7,7 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
     [Tooltip("레시피 줄이 들어갈 부모 (Vertical Layout Group)")] [SerializeField] private Transform RecipeList;
     [Tooltip("공통 제작 버튼 (레시피를 골라야 켜짐)")]            [SerializeField] private Button    Craft_Button;
     [Tooltip("해체 모드 버튼")]                                   [SerializeField] private Button    Demolish_Button;
+    [Tooltip("이동 모드 버튼")]                                   [SerializeField] private Button    Move_Button;
 
     private UI_CraftRecipe RecipePrefab;   // 레시피 줄 프리팹
     private UI_CraftRecipe SelectedRecipe; // 지금 고른 줄 (없으면 null)
@@ -19,6 +20,7 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
 
         Craft_Button.onClick.AddListener(OnClickCraft);
         Demolish_Button.onClick.AddListener(OnClickDemolish);
+        Move_Button.onClick.AddListener(OnClickMove);
     }
 
     // 제작 탭 열 때 — 지난 줄 지우고 레시피 줄 다시 만들기
@@ -59,5 +61,11 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
     private void OnClickDemolish()
     {
         Mgr_PlayerController.Inst.StartDemolish();
+    }
+
+    // 이동 버튼 — 이동 시작 요청 (Mgr_PlayerController/StartMove)
+    private void OnClickMove()
+    {
+        Mgr_PlayerController.Inst.StartMove();
     }
 }
