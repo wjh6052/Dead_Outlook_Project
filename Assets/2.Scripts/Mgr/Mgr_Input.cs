@@ -44,6 +44,13 @@ public class Mgr_Input : MonoBehaviour
             yield break;
         }
 
+        // 시계 보기 · 둘러보기 외의 입력을 누르면 시계 끄기 — 다른 행동을 하면 그만 봄
+        foreach (InputAction action in Input.actions)
+        {
+            if (action.name == "Look" || action.name == "Watch") continue;
+            action.performed += _ => Mgr_PlayerController.Inst.StopWatch();
+        }
+
         onComplete?.Invoke(true);
     }
     #region InputSystem
@@ -68,6 +75,7 @@ public class Mgr_Input : MonoBehaviour
     void OnWeaponSlot4(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(4); }
 
     void OnAttack(InputValue value)      => Mgr_PlayerController.Inst.OnLeftClick();
+    void OnWatch(InputValue value)       { if (!IsTyping) Mgr_PlayerController.Inst.OnWatch(); }
     #endregion
 
     // 입력칸에 글자를 치는 중인지 — 이때는 키보드 단축키(Tab · F · R · 숫자 등) 무시 (마우스는 그대로)

@@ -15,7 +15,7 @@ EditorBuildSettings:
     path: Assets/0.Scene/Core/UI_Scene.unity
     guid: a433e06fe038b2a4ea99eb07ae462351
   - enabled: 1
-    path: Assets/0.Scene/Field/Hideout_Scene.unity
+    path: Assets/0.Scene/Hideout/Test_Hideout_Scene.unity
     guid: b7e5addad12a593498c3f4828b627c00
   - enabled: 1
     path: Assets/0.Scene/Field/Test_Scene/Test_Scene.unity
@@ -27,8 +27,17 @@ EditorBuildSettings:
     path: Assets/0.Scene/Core/Camera_Scene.unity
     guid: 77ecc74d4ced0184aba021eab4d978e3
   - enabled: 1
-    path: Assets/0.Scene/Field/Field_Scene.unity
-    guid: b09a023f27c2e734793f47515dc43956
+    path: Assets/0.Scene/Field/BusanStation_1F_Ceiling_Scene.unity
+    guid: f4bf6a27aa58eb54792f559e0feba0b9
+  - enabled: 1
+    path: Assets/0.Scene/Field/BusanStation_1F_Scene.unity
+    guid: befa380b75285a04792a66380fcd29cb
+  - enabled: 1
+    path: Assets/0.Scene/Field/BusanStation_1.5F_Scene.unity
+    guid: f28526906841bef478b43f4fb092382a
+  - enabled: 1
+    path: Assets/0.Scene/Hideout/Hideout_StationAttendant_Scene.unity
+    guid: a8fb93387a829b743a9f202770bdb22d
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: 01f5d7682e527bb488b281068e6ecd75, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

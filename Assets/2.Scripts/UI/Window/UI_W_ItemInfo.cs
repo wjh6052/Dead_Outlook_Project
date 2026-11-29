@@ -49,7 +49,8 @@ public class UI_W_ItemInfo : MonoBehaviour, IUI_WindowContent
         Description_TMP.text = "";
 
         // 공통 — 무게 (가방은 자체 / 안의 아이템 포함, 주머니 있는 옷도) · 최대 개수 · 크기
-        Description_TMP.text += item.InnerInventory != null
+        bool isPartialFood = item is Item_Food partialFood && partialFood.CanEatPartial; // 나눠 먹는 음식 — 남은 양만큼 무게
+        Description_TMP.text += item.InnerInventory != null || isPartialFood
             ? $"무게 : {item.Weight:0.0} kg / {item.GetTotalWeight():0.0} kg\n"
             : $"무게 : {item.Weight:0.0} kg\n";
         Description_TMP.text += $"최대 개수 : {item.MaxStack}\n";
@@ -67,6 +68,9 @@ public class UI_W_ItemInfo : MonoBehaviour, IUI_WindowContent
             case EItemType.WeaponRanged:
                 break;
             case EItemType.Armor:
+                Item_Armor armorItem = item as Item_Armor;
+                if (armorItem.MaxDurability > 0f) // 닳는 옷만 — 다 닳으면 망가짐 표시
+                    Description_TMP.text += $"내구도 : {armorItem.Durability:0} / {armorItem.MaxDurability:0}{(armorItem.IsBroken ? " (망가짐)" : "")}\n";
                 InventoryData pocket = item.InnerInventory; // 주머니 있는 옷만
                 if (pocket != null) Description_TMP.text += $"주머니 가로 : {pocket.GridWidth}    세로 : {pocket.GridHeight}    총칸 : {pocket.GridWidth * pocket.GridHeight}\n\n";
                 break;
@@ -98,11 +102,12 @@ public class UI_W_ItemInfo : MonoBehaviour, IUI_WindowContent
     // 신선도 줄 만들기 — 개당 한 줄 (부패한 것이 위), 사용하면 그 음식을 먹고 창 닫기
     private void CreateFreshnessRows(Item_Food food, InventoryData from)
     {
-        foreach (float freshness in food.Freshness)
+        for (int i = 0; i < food.Freshness.Count; i++)
         {
-            float value = freshness; // 버튼마다 자기 값
+            float value = food.Freshness[i]; // 버튼마다 자기 값
+            string remain = food.CanEatPartial && i < food.Durability.Count ? $"  남은 양 : {Mathf.CeilToInt(food.Durability[i])} / {food.MaxDurability:0}" : ""; // 나눠 먹는 음식만
             UI_FreshnessRow row = Instantiate(FreshnessRowPrefab, Freshness_Content);
-            row.Init($"신선도 : {Mathf.FloorToInt(value)}({GetFoodStateName(Item_Food.GetFoodState(value))})", () =>
+            row.Init($"신선도 : {Mathf.FloorToInt(value)}({GetFoodStateName(Item_Food.GetFoodState(value))}){remain}", () =>
             {
                 Mgr_PlayerController.Inst.UseItem(food, from, value);
                 Window.WindowClose(); // 먹으면 목록이 바뀌니 닫기

@@ -58,7 +58,13 @@ public class Mgr_UI : MonoBehaviour
     private UI_BuildGuide   BuildGuide;         // 지금 떠 있는 설치 모드 키 안내 (없으면 null)
     private UI_FocusTimer   FocusTimer;         // 지금 떠 있는 집중 타이머 (없으면 null)
     private UI_EscapeTimer  EscapeTimer;        // 지금 떠 있는 탈출 타이머 (없으면 null)
+    private UI_StruggleGauge StruggleGauge;     // 지금 떠 있는 힘겨루기 게이지 (없으면 null)
     private UI_WorldMap     WorldMap;           // 지금 떠 있는 출격 지도 (없으면 null)
+    private UI_Watch        Watch;              // 지금 떠 있는 손목시계 시간 (없으면 null)
+    private UI_SleepSelect  SleepSelect;        // 지금 떠 있는 잠잘 시간 고르기 창 (없으면 null)
+    private UI_Sleep        Sleep;              // 지금 떠 있는 자는 중 화면 (없으면 null)
+    private UI_CharacterSelect CharacterSelect; // 지금 떠 있는 캐릭터 고르기 창 (없으면 null)
+    private UI_DayFade      DayFade;            // 지금 떠 있는 일차 · 시각 연출 (없으면 null)
     private List<UI_Window> OpenWindows = new List<UI_Window>(); // 열려있는 창 목록
 
     #region UI 프리팹
@@ -69,7 +75,13 @@ public class Mgr_UI : MonoBehaviour
     private UI_BuildGuide    BuildGuidePrefab;                // 설치 모드 키 안내 프리팹
     private UI_FocusTimer    FocusTimerPrefab;                // 집중 타이머 프리팹
     private UI_EscapeTimer   EscapeTimerPrefab;               // 탈출 타이머 프리팹
+    private UI_StruggleGauge StruggleGaugePrefab;             // 힘겨루기 게이지 프리팹
     private UI_WorldMap      WorldMapPrefab;                  // 출격 지도 프리팹
+    private UI_Watch         WatchPrefab;                     // 손목시계 시간 프리팹
+    private UI_SleepSelect   SleepSelectPrefab;               // 잠잘 시간 고르기 창 프리팹
+    private UI_Sleep         SleepPrefab;                     // 자는 중 화면 프리팹
+    private UI_CharacterSelect CharacterSelectPrefab;         // 캐릭터 고르기 창 프리팹
+    private UI_DayFade       DayFadePrefab;                   // 일차 · 시각 연출 프리팹
     private UI_W_ItemInfo           ItemInfoPrefab;           // 아이템 정보 창 내용 프리팹
     private UI_W_ContainerInventory ContainerWindowPrefab;    // 가방 창 내용 프리팹
     private UI_W_ItemSplit          ItemSplitPrefab;          // 아이템 분할 창 내용 프리팹
@@ -98,7 +110,13 @@ public class Mgr_UI : MonoBehaviour
             BuildGuidePrefab    = Resources.Load<UI_BuildGuide>("Prefab/UI/PF_UI_BuildGuide");
             FocusTimerPrefab    = Resources.Load<UI_FocusTimer>("Prefab/UI/PF_UI_FocusTimer");
             EscapeTimerPrefab   = Resources.Load<UI_EscapeTimer>("Prefab/UI/PF_UI_EscapeTimer");
+            StruggleGaugePrefab = Resources.Load<UI_StruggleGauge>("Prefab/UI/PF_UI_StruggleGauge");
             WorldMapPrefab      = Resources.Load<UI_WorldMap>("Prefab/UI/PF_UI_WorldMap");
+            WatchPrefab         = Resources.Load<UI_Watch>("Prefab/UI/PF_UI_Watch");
+            SleepSelectPrefab   = Resources.Load<UI_SleepSelect>("Prefab/UI/PF_UI_SleepSelect");
+            SleepPrefab         = Resources.Load<UI_Sleep>("Prefab/UI/PF_UI_Sleep");
+            CharacterSelectPrefab = Resources.Load<UI_CharacterSelect>("Prefab/UI/PF_UI_CharacterSelect");
+            DayFadePrefab       = Resources.Load<UI_DayFade>("Prefab/UI/PF_UI_DayFade");
             ItemInfoPrefab        = Resources.Load<UI_W_ItemInfo>("Prefab/UI/Window/PF_UI_W_ItemInfo");
             ContainerWindowPrefab = Resources.Load<UI_W_ContainerInventory>("Prefab/UI/Window/PF_UI_W_ContainerInventory");
             ItemSplitPrefab       = Resources.Load<UI_W_ItemSplit>("Prefab/UI/Window/PF_UI_W_ItemSplit");
@@ -134,6 +152,10 @@ public class Mgr_UI : MonoBehaviour
         HideBuildGuide();
         HideFocusTimer();
         HideEscapeTimer();
+        HideStruggleGauge();
+        HideWatch();
+        HideSleepSelect();
+        HideSleep();
 
         // 남은 시스템 메시지 삭제
         if (SceneUI != null) ClearSystemMessages();
@@ -165,6 +187,7 @@ public class Mgr_UI : MonoBehaviour
         {
             UI_Menu.Close(); // 생성된 패널 삭제 후 메뉴 끔
             HideWorldMap();  // 출격 지도도 같이 닫기 (Tab · 닫기 버튼 · 씬 전환)
+            HideSleepSelect(); // 잠잘 시간 고르기 창도 같이 닫기
 
             foreach (UI_Window window in OpenWindows)
                 if (window != null) Destroy(window.gameObject);
@@ -226,13 +249,13 @@ public class Mgr_UI : MonoBehaviour
         SpawnWindow("아이템 분할", content);
     }
 
-    // 확인 창 열기 — 예를 누르면 onYes 실행, 아니오는 닫기만, 버튼 글자 바꿀 수 있음 (UI_Menu의 종료 탭)
-    public void ShowConfirmWindow(string title, string message, System.Action onYes, string yesText = "예", string noText = "아니오")
+    // 확인 창 열기 — 예를 누르면 onYes 실행, 아니오 · X로 닫히면 onCancel 실행, 버튼 글자 바꿀 수 있음 (UI_Menu의 종료 탭)
+    public void ShowConfirmWindow(string title, string message, System.Action onYes, string yesText = "예", string noText = "아니오", System.Action onCancel = null)
     {
         if (ConfirmPrefab == null) { Debug.LogWarning("[Mgr_UI] 확인 창 프리팹 없음 — Prefab/UI/Window/PF_UI_W_Confirm"); return; }
 
         UI_W_Confirm content = Instantiate(ConfirmPrefab);
-        content.Init(message, onYes, yesText, noText);
+        content.Init(message, onYes, yesText, noText, onCancel);
         SpawnWindow(title, content);
     }
 
@@ -302,6 +325,103 @@ public class Mgr_UI : MonoBehaviour
         if (EscapeTimer == null) return;
         Destroy(EscapeTimer.gameObject);
         EscapeTimer = null;
+    }
+
+    // 힘겨루기 게이지 표시 — 없으면 메인 캔버스 아래에 생성 (PlayerStruggle/Begin)
+    public UI_StruggleGauge ShowStruggleGauge()
+    {
+        if (StruggleGaugePrefab == null) { Debug.LogWarning("[Mgr_UI] 힘겨루기 게이지 프리팹 없음 — Prefab/UI/PF_UI_StruggleGauge"); return null; }
+
+        if (StruggleGauge == null) StruggleGauge = Instantiate(StruggleGaugePrefab, MainCanvas.transform);
+        return StruggleGauge;
+    }
+
+    // 힘겨루기 게이지 삭제
+    public void HideStruggleGauge()
+    {
+        if (StruggleGauge == null) return;
+        Destroy(StruggleGauge.gameObject);
+        StruggleGauge = null;
+    }
+
+    // 손목시계 시간 표시 — 없으면 메인 캔버스 아래에 생성, target(손목) 옆을 따라감 (Mgr_PlayerController/OnWatch)
+    public void ShowWatch(Transform target)
+    {
+        if (WatchPrefab == null) { Debug.LogWarning("[Mgr_UI] 손목시계 프리팹 없음 — Prefab/UI/PF_UI_Watch"); return; }
+        if (Watch == null) Watch = Instantiate(WatchPrefab, MainCanvas.transform);
+        Watch.Init(target);
+    }
+
+    // 손목시계 시간 삭제
+    public void HideWatch()
+    {
+        if (Watch == null) return;
+        Destroy(Watch.gameObject);
+        Watch = null;
+    }
+
+    // 잠잘 시간 고르기 창 표시 — 없으면 메인 캔버스 아래에 생성 (PlayerSleep/RequestSleep)
+    public void ShowSleepSelect(int maxHours, System.Action<int> onSleep, System.Action onCancel, System.Func<int, FSleepPreview> onPreview = null)
+    {
+        if (SleepSelectPrefab == null) { Debug.LogWarning("[Mgr_UI] 잠잘 시간 고르기 프리팹 없음 — Prefab/UI/PF_UI_SleepSelect"); onCancel?.Invoke(); return; }
+        if (SleepSelect == null) SleepSelect = Instantiate(SleepSelectPrefab, MainCanvas.transform);
+        SleepSelect.Init(maxHours, onSleep, onCancel, onPreview);
+    }
+
+    // 잠잘 시간 고르기 창 삭제
+    public void HideSleepSelect()
+    {
+        if (SleepSelect == null) return;
+        Destroy(SleepSelect.gameObject);
+        SleepSelect = null;
+    }
+
+    // 자는 중 화면 표시 — 없으면 메인 캔버스 아래에 생성, 갱신용으로 반환 (프리팹 없으면 null, PlayerSleep/C_Sleep)
+    public UI_Sleep ShowSleep()
+    {
+        if (SleepPrefab == null) { Debug.LogWarning("[Mgr_UI] 자는 중 화면 프리팹 없음 — Prefab/UI/PF_UI_Sleep"); return null; }
+        if (Sleep == null) Sleep = Instantiate(SleepPrefab, MainCanvas.transform);
+        return Sleep;
+    }
+
+    // 자는 중 화면 삭제
+    public void HideSleep()
+    {
+        if (Sleep == null) return;
+        Destroy(Sleep.gameObject);
+        Sleep = null;
+    }
+
+    // 캐릭터 고르기 창 표시 — 메인 캔버스 아래에 생성, 로딩창 위에 보임 (Mgr_Game/C_LoadPlayerData), 프리팹 없으면 마네킹으로 바로 진행
+    public void ShowCharacterSelect(FCharacterModel[] models, System.Action<ECharacterType> onSelect)
+    {
+        if (CharacterSelectPrefab == null) { Debug.LogWarning("[Mgr_UI] 캐릭터 고르기 창 프리팹 없음 — Prefab/UI/PF_UI_CharacterSelect"); onSelect?.Invoke(ECharacterType.Mannequin); return; }
+        if (CharacterSelect == null) CharacterSelect = Instantiate(CharacterSelectPrefab, MainCanvas.transform);
+        CharacterSelect.Init(models, onSelect);
+    }
+
+    // 캐릭터 고르기 창 삭제
+    public void HideCharacterSelect()
+    {
+        if (CharacterSelect == null) return;
+        Destroy(CharacterSelect.gameObject);
+        CharacterSelect = null;
+    }
+
+    // 일차 · 시각 연출 표시 — 없으면 메인 캔버스 아래에 생성, 로딩창 위에 보임 (Mgr_Game/C_GameStart · PlayerSleep/C_Sleep), 프리팹 없으면 null
+    public UI_DayFade ShowDayFade()
+    {
+        if (DayFadePrefab == null) { Debug.LogWarning("[Mgr_UI] 일차 연출 프리팹 없음 — Prefab/UI/PF_UI_DayFade"); return null; }
+        if (DayFade == null) DayFade = Instantiate(DayFadePrefab, MainCanvas.transform);
+        return DayFade;
+    }
+
+    // 일차 · 시각 연출 삭제
+    public void HideDayFade()
+    {
+        if (DayFade == null) return;
+        Destroy(DayFade.gameObject);
+        DayFade = null;
     }
 
     // 출격 지도 표시 — 없으면 메인 캔버스 아래에 생성 (Mgr_PlayerController/OpenDeployMap)

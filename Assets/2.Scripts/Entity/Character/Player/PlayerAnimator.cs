@@ -77,6 +77,7 @@ public class PlayerAnimator : MonoBehaviour
     private int HashWeaponType;
     private int HashWeaponMeleeType;
     private int  HashOnGrabbed;
+    private int  HashIsStruggling; // 힘겨루기 중 — 끄면 물림 반복 → 밀치기
     private int  HashOnDeath;
     private int  HashStateAssassinate;   // Full Body — 지금 재생하는 암살 상태 (Assassinate_{무기 종류}, 0 = 없음)
     private int  AssassinateFrame;       // 암살 재생을 요청한 프레임
@@ -88,6 +89,11 @@ public class PlayerAnimator : MonoBehaviour
     private int  HashStateDraw_R;        // Arm_R — 오른쪽 허리 무기 꺼내기
     private int  HashStateHolster_L;     // Arm_L — 왼쪽 허리 무기 넣기 (역재생)
     private int  HashStateHolster_R;     // Arm_R — 오른쪽 허리 무기 넣기 (역재생)
+    private int  HashStateWatchStart;    // Upper Body — 손목시계 올리기
+    private int  HashStateWatchLoop;     // Upper Body — 손목시계 보기 (반복)
+    private int  HashStateWatchEnd;      // Upper Body — 손목시계 내리기
+    private int  HashStateThrowAimLoop;  // Upper Body — 던지기 조준 유지 (Throw_Aim 다음)
+    private int  HashStateThrowRelease;  // Upper Body — 던지기
     private const float OneHandDrawFade = 0.15f; // 한손 무기 꺼내기 · 넣기 전환 시간
     private bool PrevIsFocusing; // 이전 집중 상태 — 집중 시작 · 종료 판정용
     private PlayerMovement Movement; // 시선 좌우 각도(머리 · 허리)를 가진 이동 컴포넌트
@@ -110,6 +116,7 @@ public class PlayerAnimator : MonoBehaviour
         HashWeaponType      = Animator.StringToHash("WeaponType");
         HashWeaponMeleeType = Animator.StringToHash("WeaponMeleeType");
         HashOnGrabbed       = Animator.StringToHash("OnGrabbed");
+        HashIsStruggling    = Animator.StringToHash("IsStruggling");
         HashOnDeath         = Animator.StringToHash("OnDeath");
 
         HashStateEmpty         = Animator.StringToHash("Empty");
@@ -119,6 +126,11 @@ public class PlayerAnimator : MonoBehaviour
         HashStateDraw_R        = Animator.StringToHash("Draw_OneHand_R");
         HashStateHolster_L     = Animator.StringToHash("Holster_OneHand_L");
         HashStateHolster_R     = Animator.StringToHash("Holster_OneHand_R");
+        HashStateWatchStart    = Animator.StringToHash("CheckWatch_Start");
+        HashStateWatchLoop     = Animator.StringToHash("CheckWatch_Loop");
+        HashStateWatchEnd      = Animator.StringToHash("CheckWatch_End");
+        HashStateThrowAimLoop  = Animator.StringToHash("Throw_AimLoop");
+        HashStateThrowRelease  = Animator.StringToHash("Throw_Release");
 
         LookBodyBones = GetBones(HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest);
         LookHeadBones = GetBones(HumanBodyBones.Neck, HumanBodyBones.Head);
@@ -137,6 +149,22 @@ public class PlayerAnimator : MonoBehaviour
     private void OnDisable()
     {
         UpperBodyBlend.Dispose();
+    }
+
+    // 모델이 바뀌면 새 Animator로 — 무기 값 옮기기 · 상체 보정 다시 연결 · 시선 뼈 다시 찾기 (PlayerModel/ChangeModel)
+    public void RebindModel(Animator newAnim)
+    {
+        float weaponType      = Anim.GetFloat(HashWeaponType);
+        float weaponMeleeType = Anim.GetFloat(HashWeaponMeleeType);
+
+        UpperBodyBlend.Dispose(); // 옛 Animator에 묶인 그래프 — 다음 Update에서 새 Animator로 다시 묶음
+        Anim = newAnim;
+        Anim.SetFloat(HashWeaponType,      weaponType);
+        Anim.SetFloat(HashWeaponMeleeType, weaponMeleeType);
+
+        LookBodyBones    = GetBones(HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest);
+        LookHeadBones    = GetBones(HumanBodyBones.Neck, HumanBodyBones.Head);
+        IsUpperPoseDirty = true; // 상체 대기 · 조준 상태 다시 적용
     }
 
     // PlayerMovement의 AfterCharacterUpdate에서 호출 — 애니메이터 파라미터 갱신
@@ -179,12 +207,13 @@ public class PlayerAnimator : MonoBehaviour
     }
 
 
-    public void SetWeaponType(int weaponType, int weaponMeleeType)
+    // upperName — 상체 상태 이름을 직접 정할 때 (던지는 아이템 "Throw"), 비우면 무기 종류로
+    public void SetWeaponType(int weaponType, int weaponMeleeType, string upperName = null)
     {
         Anim.SetFloat(HashWeaponType,      weaponType);
         Anim.SetFloat(HashWeaponMeleeType, weaponMeleeType);
 
-        UpperWeaponName  = weaponType <= 1 ? ((EWeaponMeleeType)weaponMeleeType).ToString() : "Ranged";
+        UpperWeaponName  = !string.IsNullOrEmpty(upperName) ? upperName : weaponType <= 1 ? ((EWeaponMeleeType)weaponMeleeType).ToString() : "Ranged";
         IsUpperPoseDirty = true;
     }
 
@@ -348,12 +377,69 @@ public class PlayerAnimator : MonoBehaviour
         Anim.CrossFade(stateHash, fade, GetArmLayer(isLeft), normalizedOffset);
     }
 
-    // 잡힘 → 물림 → 밀치기 재생 — 이후 단계는 애니메이터에서 Exit Time으로 연결
+    // 눕기 → 누워 있기 — Full Body의 Sleep_{자세}_Lie, 누워 있기는 Exit Time으로 연결 (PlayerSleep/C_Sleep)
+    public void PlaySleep(ESleepPose pose)
+    {
+        CancelArmsMotion();
+        Anim.CrossFadeInFixedTime($"Sleep_{pose}_Lie", 0.25f, (int)EAnimatorLayer.Full);
+    }
+
+    // 일어나기 — Sleep_{자세}_GetUp, 끝나면 Empty로
+    // normalizedOffset : 시작 지점 (0~1) — 눕다 취소하면 그 자세부터 거꾸로 이어서
+    public void PlayGetUp(ESleepPose pose, float normalizedOffset = 0f)
+    {
+        float duration = GetFullStateDuration(); // 전환 시간은 지금 동작 길이 기준 비율 — 0.2초로 맞춤
+        Anim.CrossFade($"Sleep_{pose}_GetUp", duration > 0f ? 0.2f / duration : 0f, (int)EAnimatorLayer.Full, normalizedOffset);
+    }
+
+    // Full Body 지금 동작 길이 (초) — 클립 길이 ÷ |속도| (전환 중이면 다음 상태 기준)
+    public float GetFullStateDuration()
+    {
+        int  layer        = (int)EAnimatorLayer.Full;
+        bool inTransition = Anim.IsInTransition(layer);
+        AnimatorClipInfo[] clips = inTransition ? Anim.GetNextAnimatorClipInfo(layer) : Anim.GetCurrentAnimatorClipInfo(layer);
+        AnimatorStateInfo  info  = inTransition ? Anim.GetNextAnimatorStateInfo(layer) : Anim.GetCurrentAnimatorStateInfo(layer);
+        float speed = Mathf.Abs(info.speed * info.speedMultiplier);
+        if (clips.Length == 0 || speed <= 0f) return 0f;
+        return clips[0].clip.length / speed;
+    }
+
+    // Full Body가 지금 그 상태인지 (전환 중이면 다음 상태 기준)
+    public bool IsFullState(string stateName)
+    {
+        int layer = (int)EAnimatorLayer.Full;
+        int state = Anim.IsInTransition(layer) ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        return state == Animator.StringToHash(stateName);
+    }
+
+    // 손목시계 올리기 → 보기 반복 — 보기는 애니메이터에서 Exit Time으로 연결
+    public void PlayWatch() => PlayUpper("CheckWatch_Start", UpperFocusFade);
+
+    // 던지기 — Throw_Release, 손에서 놓는 순간은 이벤트 OnThrowRelease (PlayerThrow/TryThrow)
+    public void PlayThrowRelease() => PlayUpper("Throw_Release", 0.1f);
+
+    // 팔을 다 올려 던질 준비가 됐는지 — Throw_AimLoop 재생 중
+    public bool IsThrowReady => !Anim.IsInTransition((int)EAnimatorLayer.Upper)
+                             && Anim.GetCurrentAnimatorStateInfo((int)EAnimatorLayer.Upper).shortNameHash == HashStateThrowAimLoop;
+
+    // 손목시계 내리기 — 끝나면 RefreshUpperPose가 무기 대기 자세로, 다른 동작(공격 등)이 이미 상체를 쓰면 건너뜀
+    public void PlayWatchEnd()
+    {
+        int layer = (int)EAnimatorLayer.Upper;
+        int state = Anim.IsInTransition(layer) ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        if (PendingUpperHash != 0) state = PendingUpperHash; // 이번 프레임에 요청한 동작이 우선
+        if (state != HashStateWatchStart && state != HashStateWatchLoop) return;
+
+        PlayUpper("CheckWatch_End", UpperFocusFade);
+    }
+
+    // 잡힘 → 물림 → 밀치기 재생 — 이후 단계는 애니메이터에서 Exit Time으로 연결 (물림은 IsStruggling이 꺼질 때까지 반복)
     public void PlayGrabbed()
     {
         CancelArmsMotion();
         Anim.SetTrigger(HashOnGrabbed);
     }
+    public void SetStruggling(bool isOn) => Anim.SetBool(HashIsStruggling, isOn);
 
     // 사망 애니메이션 재생 — Full Body 레이어의 Player_Death (Any State → OnDeath 트리거)
     public void PlayDeath()
@@ -399,6 +485,19 @@ public class PlayerAnimator : MonoBehaviour
         return false;
     }
 
+    // 암살 진행도 (0~1) — 카메라 궤적 보간용 (CameraEffect)
+    public float GetAssassinateNormalizedTime()
+    {
+        if (HashStateAssassinate == 0) return 1f;
+        if (Time.frameCount - AssassinateFrame <= 1) return 0f; // 전환 시작 전
+
+        int layer = (int)EAnimatorLayer.Full;
+        AnimatorStateInfo info = Anim.IsInTransition(layer) ? Anim.GetNextAnimatorStateInfo(layer) : Anim.GetCurrentAnimatorStateInfo(layer);
+        if (info.shortNameHash != HashStateAssassinate) return 1f;
+
+        return Mathf.Clamp01(info.normalizedTime);
+    }
+
     // 상체를 지금 무기 · 조준에 맞는 대기 자세로
     public void PlayUpperPose()
     {
@@ -425,9 +524,18 @@ public class PlayerAnimator : MonoBehaviour
         }
 
         if (inTransition || current == HashStateTakeWeapon || current == HashStateHolsterWeapon) return;
+        if (Mgr_PlayerController.Inst != null && Mgr_PlayerController.Inst.IsWatching) return; // 시계 보는 중
+        if (current == HashStateWatchEnd && Anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return; // 시계 내리는 중
 
         ResolveUpperPose();
+        if (current == HashStateThrowRelease) // 던지는 중 — 놓기 전엔 유지, 놓은 뒤엔 다시 조준할 때만 끊음
+        {
+            if (player.Throw.IsThrowing) return;
+            if (!IsAim && Anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return;
+        }
+
         int target = IsAim ? UpperAimHash : UpperIdleHash;
+        if (current == HashStateThrowAimLoop && target == UpperAimHash) return; // Throw_Aim 다음 조준 유지 — 조준 상태로 봄
         if (current != target) CrossFadeUpper(target, IsAim ? UpperAimFade : UpperReturnFade);
     }
 
@@ -537,7 +645,8 @@ public class PlayerAnimator : MonoBehaviour
 
         EPlayState state = Mgr_PlayerController.Inst.PlayState;
         if (state != EPlayState.Play && state != EPlayState.Build && state != EPlayState.UI) return false;
-        return !Character_Player.Inst.IsAttack && !IsAssassinatePlaying();
+        return !Character_Player.Inst.IsAttack && !IsAssassinatePlaying()
+            && !Mgr_PlayerController.Inst.IsWatching; // 시계 보는 중 — 고개는 클립대로
     }
 
     // 휴머노이드 뼈 목록 — 없는 뼈는 빼고

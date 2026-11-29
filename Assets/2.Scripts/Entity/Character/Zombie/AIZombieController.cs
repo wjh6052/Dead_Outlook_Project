@@ -17,7 +17,7 @@ public enum EZombieState
 
 // 좀비 AI 컨트롤러
 // - NavMeshAgent 기반 이동 · 상태 머신 · 시각/소음 감지 · 추격 · 공격
-public class AIZombieController : MonoBehaviour
+public class AIZombieController : MonoBehaviour, INoiseListener
 {
     [Header("상태")]
     [SerializeField] private EZombieState State = EZombieState.Idle;
@@ -28,9 +28,6 @@ public class AIZombieController : MonoBehaviour
     [SerializeField] private float  ContactAngle       = 120f; // 감지 각도
     [SerializeField] private FTimer Contact_Timer;             // 컨택 타이머 (Max = 컨택까지 필요한 시야 유지 시간)
     [SerializeField] private FTimer Forget_Timer;              // 망각 타이머 (Max = 시야를 잃었을 때 잊기까지 시간)
-
-    [Header("소음 감지")]
-    [SerializeField] private float NoiseResistance = 3f; // 이 값 미만의 소음 강도는 무시
 
     [Header("경계")]
     [SerializeField] private FTimer Alert_Timer; // 경계 타이머 (Max = 경계 상태 유지 시간)
@@ -180,7 +177,7 @@ public class AIZombieController : MonoBehaviour
         };
 
         // Idle이면 이동 중단 (꺼진 Agent는 경로 초기화 불가 — 더미 · 암살 후 사망)
-        if (speedType == ESpeedType.Idle && Agent.isActiveAndEnabled)
+        if (speedType == ESpeedType.Idle && Agent.isActiveAndEnabled && Agent.isOnNavMesh) // NavMesh가 없는 맵(은신처 시체 등) — 경로 초기화 생략
         {
             Agent.ResetPath();
             Agent.velocity = Vector3.zero;
@@ -265,17 +262,18 @@ public class AIZombieController : MonoBehaviour
 
 
     #region 소음 감지
-    // Mgr_Noise에서 호출
-    public void OnNoiseDetected(Vector3 position, float intensity)
+    // Mgr_Noise에서 호출 (INoiseListener — 거리는 쓰지 않음)
+    public void OnNoiseDetected(Vector3 position, float intensity, float distance)
     {
         // Idle / Alert 상태가 아니면 소음 무시
         if (State != EZombieState.Idle && State != EZombieState.Alert) return;
 
-        // 내성 미만의 소음은 무시
-        if (intensity < NoiseResistance) return;
+        // 듣는 기준 미만의 소음은 무시 (기준은 Mgr_Noise에서 모든 좀비 공통)
+        if (intensity < Mgr_Noise.Inst.HearThreshold) return;
 
         AlertPoint = position;
         Alert_Timer.Reset(); // 경계 타이머 시작
+        Zombie.Voice.Play(EZombieVoiceType.Alert); // 소리를 들었을 때만 목소리 (최소 간격은 ZombieVoice)
     }
     #endregion
 
@@ -359,7 +357,6 @@ public class AIZombieController : MonoBehaviour
                 Target.JoinGrab(Zombie);   // 플레이어가 밀칠 때 같이 밀려나도록 등록
             else
                 Target.OnGrabbed(Zombie);  // 플레이어에게 잡힘 신호 — 좀비와 같은 프레임에 애니메이션 시작
-
 
             Zombie.ZombieAnim.PlayAttack(); // 잡기 → 물기 → (밀침 신호 대기) → 밀려남 애니메이션 재생
 

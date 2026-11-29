@@ -37,6 +37,10 @@ public class InventoryComponent_Player : InventoryComponent
     private IInventory InventoryOwner; // 같은 오브젝트의 IInventory 구현체
     private Character_Player Owner;    // 인벤토리 소유 플레이어 — Character_Player.Awake에서 Init으로 전달
     private System.Collections.Generic.List<InventoryData> WeightWatched = new System.Collections.Generic.List<InventoryData>(); // 무게 갱신용으로 구독 중인 칸 (주머니 · 조끼 · 가방 · 그 안의 가방)
+    private const string PhoneID = "General_Phone"; // 시간을 볼 수 있는 휴대폰 아이템 ID
+    private const string ClothID     = "General_Cloth";     // 천 — 수리 재료 · 찢으면 나옴
+    private const string SewingKitID = "General_SewingKit"; // 바느질 도구 — 있어야 수리 가능 (닳지 않음)
+    private const string ScissorsID  = "General_Scissors";  // 가위 — 있으면 옷 찢기가 빨라짐
 
     #endregion
 
@@ -151,6 +155,7 @@ public class InventoryComponent_Player : InventoryComponent
         if (Top_Item    != null) weight += Top_Item.Weight;
         if (Bottom_Item != null) weight += Bottom_Item.GetTotalWeight(); // 주머니 안 아이템까지
         if (Shoes_Item  != null) weight += Shoes_Item.Weight;
+        if (Wrist_Item  != null) weight += Wrist_Item.Weight;
 
         Owner.CarryWeight = weight;
         //Debug.Log($"[InventoryComponent] 아이템 변경 — 소지 무게: {weight}kg");
@@ -204,6 +209,132 @@ public class InventoryComponent_Player : InventoryComponent
 
         OnItemChanged();
     }
+
+    // 시작 아이템 지급 — 시트의 시작 복장을 칸마다 장착 (빈칸 · 장착 불가는 건너뜀) 후 휴대폰 1개 (새 게임, Mgr_Game/C_LoadPlayerData)
+    public void GiveStartItems(ECharacterType type)
+    {
+        // 시작 복장 — 캐릭터 줄은 PlayerModel의 Sheet Name으로 찾음
+        FCharacterStartItem row = FindStartEquips(Owner.Model.GetSheetName(type));
+
+        if (row != null)
+        {
+            foreach (FStartEquip equip in row.Equips)
+            {
+                Item item = Mgr_Item.Inst.GetItem(equip.ID);
+                if (item == null)                  { Debug.LogWarning($"[InventoryComponent] 시작 복장 — 없는 아이템 ID: {equip.ID}"); continue; }
+                if (!CanEquip(equip.Slot, item))   { Debug.LogWarning($"[InventoryComponent] 시작 복장 — {equip.Slot} 칸에 장착 불가: {equip.ID}"); continue; }
+                SetEquip(equip.Slot, item);
+            }
+            OnItemChanged(); // 무게 · 주머니 구독 갱신
+        }
+
+        // 휴대폰 — 모든 캐릭터 1개 (주머니가 없으면 GiveItem이 앞에 스폰)
+        GiveItem(PhoneID, 1);
+    }
+
+    // 시작 복장 시트에서 그 캐릭터 줄 찾기 — 파일이 없거나 캐릭터가 없으면 경고 후 null (캐릭터 선택 미리보기도 사용)
+    public static FCharacterStartItem FindStartEquips(string sheetName)
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "GameData", "PlayerStatData", "PlayerStartItemData.json"); // {게임 폴더}/GameData/PlayerStatData/PlayerStartItemData.json
+        PlayerStartItemDataList data = null;
+        if (!System.IO.File.Exists(path)) Debug.LogWarning($"[InventoryComponent] PlayerStartItemData.json 없음 — Tools/Dead Outlook/데이터/구글시트 업데이트 실행 필요: {path}");
+        else
+        {
+            try   { data = JsonUtility.FromJson<PlayerStartItemDataList>(System.IO.File.ReadAllText(path)); }
+            catch (System.Exception e) { Debug.LogWarning($"[InventoryComponent] PlayerStartItemData.json 읽기 실패: {path}\n{e.Message}"); }
+        }
+
+        FCharacterStartItem row = data?.Characters.Find(character => character.Character == sheetName);
+        if (data != null && row == null) Debug.LogWarning($"[InventoryComponent] 시작 복장 시트에 캐릭터 없음 — {sheetName}");
+        return row;
+    }
+
+    // 휴대폰을 갖고 있는지 — 주머니 · 조끼 · 가방 (고장 난 휴대폰 제외)
+    public bool HasPhone()
+    {
+        foreach (InventoryData data in GetCarryInventories())
+            if (data.CountItem(PhoneID) > 0) return true;
+        return false;
+    }
+
+    // 입은 옷의 받는 데미지 감소 % 합 — 망가진 옷은 0 (Character_Player/TakeDamage에서 상한 적용)
+    public float GetArmorDefense()
+    {
+        float sum = 0f;
+        foreach (Item_Armor armor in GetWornArmors()) sum += armor.CurrentDefense;
+        return sum;
+    }
+
+    // 맞았을 때 입은 옷마다 내구도 감소 (Character_Player/TakeDamage)
+    public void WearArmors(float amount)
+    {
+        foreach (Item_Armor armor in GetWornArmors()) armor.Wear(amount);
+    }
+
+    // 수리할 수 있는지 — 천으로 고치는 옷 · 닳음 · 소지품에 바느질 도구와 천 (안 되면 이유)
+    public bool CanRepair(Item item, out string error)
+    {
+        error = "";
+        if (!(item is Item_Armor armor) || armor.MaxDurability <= 0f || armor.RepairAmount <= 0f) { error = "천으로 수리할 수 없는 옷입니다"; return false; }
+        if (armor.Durability >= armor.MaxDurability) { error = "닳지 않은 옷입니다"; return false; }
+        if (CountCarryItem(SewingKitID) <= 0)        { error = "바느질 도구가 없습니다"; return false; }
+        if (CountCarryItem(ClothID) <= 0)            { error = "천이 없습니다"; return false; }
+        return true;
+    }
+
+    // 수리 — 소지품의 천 1개를 쓰고 그 옷의 수리량만큼 회복 (안 되면 false와 이유)
+    public bool Repair(Item item, out string error)
+    {
+        if (!CanRepair(item, out error)) return false;
+
+        foreach (InventoryData data in GetCarryInventories())
+            if (data.RemoveItem(ClothID, 1) > 0) break;
+        ((Item_Armor)item).Repair(((Item_Armor)item).RepairAmount);
+        OnItemChanged(); // 무게 · 칸 다시 그리기
+        return true;
+    }
+
+    // 찢을 수 있는지 — 찢을 수 있는 옷 · 입지 않은 칸에 있음 · 주머니가 비어 있음 (안 되면 이유)
+    public bool CanTear(Item item, InventoryData from, out string error)
+    {
+        error = "";
+        if (!(item is Item_Armor armor) || armor.TearCloth <= 0) { error = "찢을 수 없는 옷입니다"; return false; }
+        if (from == null)                                       { error = "입고 있는 옷은 벗은 뒤에 찢을 수 있습니다"; return false; }
+        if (item.InnerInventory != null && item.InnerInventory.Items.Count > 0) { error = "주머니를 비운 뒤에 찢을 수 있습니다"; return false; }
+        return true;
+    }
+
+    // 가위를 갖고 있는지 — 옷 찢기 빠르게
+    public bool HasScissors() => CountCarryItem(ScissorsID) > 0;
+
+    // 찢기 완료 — 옷을 칸에서 빼고 천 지급 (칸이 없으면 앞에 스폰, Character_Player/C_Tear)
+    public void FinishTear(Item_Armor armor, InventoryData from)
+    {
+        int cloth = armor.GetTearClothCount();
+        if (!from.RemoveItem(armor)) return; // 그 사이 옮겨졌거나 사라짐 — 천 안 줌
+        OnItemChanged();
+        GiveItem(ClothID, cloth);
+    }
+
+    // 소지품(주머니 · 조끼 · 가방)의 그 아이템 개수
+    private int CountCarryItem(string id)
+    {
+        int count = 0;
+        foreach (InventoryData data in GetCarryInventories()) count += data.CountItem(id);
+        return count;
+    }
+
+    // 입은 옷 — 모자 · 겉옷 · 상의 · 하의 · 신발 · 손목 (빈 칸 제외)
+    private System.Collections.Generic.List<Item_Armor> GetWornArmors()
+    {
+        System.Collections.Generic.List<Item_Armor> list = new System.Collections.Generic.List<Item_Armor>();
+        foreach (Item_Armor armor in new[] { Hat_Item, Outer_Item, Top_Item, Bottom_Item, Shoes_Item, Wrist_Item })
+            if (armor != null) list.Add(armor);
+        return list;
+    }
+
+    // 시간을 볼 수 있는지 — 손목시계를 찼거나 휴대폰이 있음 (시계 보기 · 일차 연출)
+    public bool HasTimeDevice() => Wrist_Item != null || HasPhone();
 
     #endregion
 
@@ -263,7 +394,7 @@ public class InventoryComponent_Player : InventoryComponent
     }
 
     // 예전 세이브의 칸 보정 — 허리 칸에 저장된 양손 무기는 등으로
-    private EEquipSlotType GetLoadSlot(EEquipSlotType slot, Item item)
+    protected override EEquipSlotType GetLoadSlot(EEquipSlotType slot, Item item)
     {
         bool isHip = slot == EEquipSlotType.Hip_R || slot == EEquipSlotType.Hip_L;
         return isHip && IsTwoHand(item) ? EEquipSlotType.Back : slot;
@@ -277,8 +408,9 @@ public class InventoryComponent_Player : InventoryComponent
         bool isWeapon = item.ItemType == EItemType.WeaponMelee || item.ItemType == EItemType.WeaponRanged;
         switch (slot)
         {
-            case EEquipSlotType.Hip_R: // 허리 — 한손 무기만
-            case EEquipSlotType.Hip_L:
+            case EEquipSlotType.Hip_R: // 오른쪽 허리 — 한손 무기 · 던지는 아이템 (던지는 아이템은 오른손 전용)
+                return GetEquip(slot) == null && ((isWeapon && !IsTwoHand(item)) || item is Item_Throwable);
+            case EEquipSlotType.Hip_L: // 왼쪽 허리 — 한손 무기만
                 return GetEquip(slot) == null && isWeapon && !IsTwoHand(item);
             case EEquipSlotType.Back: // 등 — 양손 무기만
                 return GetEquip(slot) == null && isWeapon && IsTwoHand(item);
@@ -392,14 +524,7 @@ public class InventoryComponent_Player : InventoryComponent
         ClearInventory(); // 지금 들고 있는 것 비우기 — 장착 칸까지
 
         // 장착 — 조끼 · 가방 · 주머니 있는 옷이면 안의 아이템 채운 뒤 장착 (몸에 표시까지)
-        foreach (FEquipSave equip in save.Equips)
-        {
-            Item item = Mgr_Item.Inst.GetItem(equip.ID);
-            if (item == null) { Debug.LogWarning($"[InventoryComponent] 없는 아이템 ID: {equip.ID} ({equip.Slot})"); continue; }
-
-            if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, equip.Contents);
-            SetEquip(GetLoadSlot(equip.Slot, item), item);
-        }
+        LoadEquips(save.Equips);
     }
 
     // 모든 인벤토리 초기화 — 사망 시 아이템 손실 처리
@@ -432,6 +557,7 @@ public class InventoryComponent_Player : InventoryComponent
         SetArmor(EEquipSlotType.Top,    null);
         SetArmor(EEquipSlotType.Bottom, null);
         SetArmor(EEquipSlotType.Shoes,  null);
+        SetArmor(EEquipSlotType.Wrist,  null);
     }
 
     #endregion

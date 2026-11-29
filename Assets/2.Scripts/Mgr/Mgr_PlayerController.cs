@@ -9,7 +9,8 @@ public enum EPlayState
     Build,   // 설치 모드
     Grabbed, // 잡힘
     Assassinate, // 암살 중
-    Dead     // 사망
+    Dead,    // 사망
+    Sleep    // 잠자는 중 (PlayerSleep)
 }
 
 // 무기 종류별 암살 위치 — 페어 애니메이션 배치 기준
@@ -30,6 +31,13 @@ public class Mgr_PlayerController : MonoBehaviour
     [Tooltip("상호작용 최대 거리 (m) — Player/CameraTarget 기준, 화면 가운데 레이저에 맞은 지점까지")]
     [SerializeField] private float InteractRange = 5f; // 상호작용 최대 거리
     private Interactable FocusedInteractable;          // 현재 레이에 감지된 상호작용 오브젝트
+    public Interactable_EscapeZone CurrentEscapeZone { get; private set; } // 플레이어가 들어가 있는 탈출 구역 (없으면 null)
+    public void SetEscapeZone(Interactable_EscapeZone zone) => CurrentEscapeZone = zone;
+
+    public bool IsWatching { get; private set; } // 손목시계를 보는 중 — 다른 행동을 하면 꺼짐
+    [Tooltip("손목시계를 다 올리는 시간 (초) — 이 시간 뒤 시간 UI 표시 (CheckWatch_Start 길이)")]
+    [SerializeField] private float WatchRaiseTime = 1.5f;
+    private Coroutine ShowWatchRoutine; // 팔을 다 올린 뒤 시간 UI 띄우기 (기다리는 중이 아니면 null)
 
     public InventoryData OpenedBox { get; private set; } // 지금 열어 둔 상자 칸 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
     public InventoryComponent_Zombie OpenedZombie { get; private set; } // 지금 뒤지는 좀비 인벤토리 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
@@ -76,7 +84,7 @@ public class Mgr_PlayerController : MonoBehaviour
             if (PlayState == EPlayState.Play)       UpdateInteractables(); // 상호작용 감지는 Play에서만
             else if (PlayState == EPlayState.Build) UpdateBuildLookPoint(); // 설치 지점 감지는 Build에서만
         }
-        else
+        else if (!Character_Player.Inst.Sleep.IsWalking) // 잠자리로 걸어가는 중이면 PlayerSleep이 입력을 넣음
         {
             // Play가 아닐 때(UI·잡힘·사망·로딩) 마지막 입력이 남아 계속 움직이지 않도록 입력 없음으로 전달
             Character_Player.Inst.Movement.MoveInput = Vector2.zero;
@@ -105,6 +113,7 @@ public class Mgr_PlayerController : MonoBehaviour
         {
             case EPlayState.Play:  OnAttack();       break; // 공격
             case EPlayState.Build: OnConfirmBuild(); break; // 설치 모드 — 설치 확정
+            case EPlayState.Grabbed: OnStruggle();   break; // 잡힘 — 힘겨루기 연타
         }
     }
 
@@ -229,6 +238,22 @@ public class Mgr_PlayerController : MonoBehaviour
         SetPlayState(EPlayState.UI);
     }
 
+    // 지도 없이 바로 출격 확인 창 열기 — 어드민 꺼진 상태의 은신처 출격 문 (Interactable_Deploy/Interact에서 호출)
+    public void RequestDeployDirect(EScene scene)
+    {
+        if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return;
+
+        SetPlayState(EPlayState.UI);
+        Mgr_UI.Inst.ShowConfirmWindow(
+            "출격",
+            $"{Mgr_Map.GetMapName(scene)}(으)로 출격하시겠습니까?",
+            () => Mgr_Game.Inst.ChangeScene(scene),
+            "출격",
+            "취소",
+            () => { if (PlayState == EPlayState.UI) SetPlayState(EPlayState.Play); }
+        );
+    }
+
     // 출격 요청 — 확인 창 후 맵 전환, 지금 있는 맵이면 한 번 더 확인 (지도가 열린 UI 상태에서만, UI_WorldMapBtn에서 호출)
     public void RequestDeploy(EScene scene)
     {
@@ -248,6 +273,20 @@ public class Mgr_PlayerController : MonoBehaviour
     public void UseItem(Item item, InventoryData from, float? freshness = null)
     {
         if (Character_Player.Inst.UseItem(item, from, freshness)) OnInventory();
+    }
+
+    // 옷 수리 — 바로 회복 (메뉴 유지), 안 되면 이유 표시 (UI_ContextMenu 수리 버튼)
+    public void RepairItem(Item item)
+    {
+        if (!Character_Player.Inst.InventoryComp.Repair(item, out string error)) { Mgr_UI.Inst.ShowSystemMessage(error); return; }
+        Mgr_UI.Inst.ShowSystemMessage($"{item.Name} 수리 — 내구도 {((Item_Armor)item).Durability:0} / {((Item_Armor)item).MaxDurability:0}");
+        Mgr_Game.Inst.AutoSave(); // 은신처면 저장
+    }
+
+    // 옷 찢기 — 집중 동작이라 메뉴 닫기 (UI_ContextMenu 찢기 버튼)
+    public void TearItem(Item item, InventoryData from)
+    {
+        if (Character_Player.Inst.TearItem(item, from)) OnInventory();
     }
 
     // 제작 시작 — 재료 확인만 하고 메뉴 닫은 뒤 설치 모드 (재료는 설치 확정 때 소모, UI_Craft의 제작 버튼에서 호출)
@@ -314,7 +353,7 @@ public class Mgr_PlayerController : MonoBehaviour
     }
 
 
-    // 무기 꺼내기 · 넣기 (1번 왼손 · 2번 오른손 · 3번 모두 넣기) / Mgr_Input에서 1·2·3키를 눌렀을 경우 호출
+    // 무기 꺼내기 · 넣기 (1번 양손 · 2번 왼손 · 3번 오른손 · 4번 모두 넣기) / Mgr_Input에서 1·2·3·4키를 눌렀을 경우 호출
     public void OnWeaponSlot(int slot)
     {
         if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return;
@@ -326,6 +365,57 @@ public class Mgr_PlayerController : MonoBehaviour
     {
         if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return;
         Character_Player.Inst.Attack();
+    }
+
+    // 힘겨루기 연타 / OnLeftClick에서 Grabbed일 때 호출
+    private void OnStruggle()
+    {
+        if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Grabbed) return;
+        Character_Player.Inst.Struggle.AddPress();
+    }
+
+    // 시계 보기 / Mgr_Input에서 G를 눌렀을 경우 호출 — 보는 중이면 끄기, 손목시계가 없으면 메시지
+    public void OnWatch()
+    {
+        if (IsWatching) { StopWatch(); return; }
+        if (Mgr_Game.Inst.GameState != EGameState.Play || PlayState != EPlayState.Play) return;
+
+        if (!Character_Player.Inst.InventoryComp.HasTimeDevice()) // 손목시계 · 휴대폰 — 같은 동작 · UI
+        {
+            Mgr_UI.Inst.ShowSystemMessage("손목시계나 휴대폰이 없습니다");
+            return;
+        }
+
+        EquipItem_Weapon weapon = Character_Player.Inst.CurrentWeapon;
+        if (weapon != null && weapon.WeaponData is Item_Weapon data && data.HandType == EWeaponHandType.TwoHand)
+        {
+            Mgr_UI.Inst.ShowSystemMessage("양손 무기를 들고는 시계를 볼 수 없습니다");
+            return;
+        }
+
+        IsWatching = true;
+        Character_Player.Inst.Animator.PlayWatch();
+        ShowWatchRoutine = StartCoroutine(C_ShowWatch());
+    }
+
+    // 팔을 다 올린 뒤 카메라 줌 · 시간 UI 표시
+    private IEnumerator C_ShowWatch()
+    {
+        yield return new WaitForSeconds(WatchRaiseTime);
+        ShowWatchRoutine = null;
+        Mgr_Camera.Inst.Effect.PlayWatchCloseUp(Character_Player.Inst.Movement.transform); // 시계 쪽으로 카메라
+        Mgr_UI.Inst.ShowWatch(Character_Player.Inst.MeshComp.HandSocket_L); // 왼손 옆에 표시
+    }
+
+    // 시계 그만 보기 — 다른 입력 (Mgr_Input) · 조작 상태 변경 (SetPlayState)
+    public void StopWatch()
+    {
+        if (!IsWatching) return;
+        IsWatching = false;
+        if (ShowWatchRoutine != null) { StopCoroutine(ShowWatchRoutine); ShowWatchRoutine = null; } // 다 올리기 전이면 UI 안 띄움
+        Mgr_UI.Inst.HideWatch();
+        Character_Player.Inst.Animator.PlayWatchEnd();
+        Mgr_Camera.Inst.Effect.StopCloseUp(); // 카메라 원래 자리로
     }
 
     #endregion
@@ -345,6 +435,7 @@ public class Mgr_PlayerController : MonoBehaviour
     public void SetPlayState(EPlayState newPlayState)
     {
         PlayState = newPlayState;
+        if (PlayState != EPlayState.Play) StopWatch(); // 메뉴 · 잡힘 · 사망 등 — 시계 끄기
         Mgr_Camera.Inst.SetCursorLock(PlayState != EPlayState.UI);
         if (PlayState != EPlayState.UI) OpenedZombie = null; // 메뉴가 닫히면 뒤지던 좀비도 닫힘
         if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 닫히면 열린 상자도 닫힘    }
@@ -405,6 +496,9 @@ public class Mgr_PlayerController : MonoBehaviour
             minDist = hitInfo.distance;
             hit = interactable;
         }
+
+        // 레이에 맞은 게 없으면 들어가 있는 탈출 구역 — 구역 안에서는 레이가 구역을 못 맞힘
+        if (hit == null && CurrentEscapeZone != null && CurrentEscapeZone.CanInteract) hit = CurrentEscapeZone;
 
         if (hit != FocusedInteractable)
         {

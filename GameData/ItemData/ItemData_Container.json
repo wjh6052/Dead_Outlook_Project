@@ -13,7 +13,7 @@
             "IconKey": "Prefab/Item/Container/PF_Vest_VestWork/Icon_Vest_VestWork",
             "PrefabKey": "Prefab/Item/Container/PF_Vest_VestWork/PF_Vest_VestWork",
             "ContainerType": "Vest",
-            "GridWidth": 4,
+            "GridWidth": 3,
             "GridHeight": 2
         },
         {
@@ -29,8 +29,8 @@
             "IconKey": "Prefab/Item/Container/PF_Bag_Laptop/Icon_Bag_Laptop",
             "PrefabKey": "Prefab/Item/Container/PF_Bag_Laptop/PF_Bag_Laptop",
             "ContainerType": "Bag",
-            "GridWidth": 5,
-            "GridHeight": 5
+            "GridWidth": 4,
+            "GridHeight": 4
         },
         {
             "ItemType": "Container",
@@ -45,8 +45,40 @@
             "IconKey": "Prefab/Item/Container/PF_Bag_Hiking/Icon_Bag_Hiking",
             "PrefabKey": "Prefab/Item/Container/PF_Bag_Hiking/PF_Bag_Hiking",
             "ContainerType": "Bag",
-            "GridWidth": 8,
+            "GridWidth": 6,
             "GridHeight": 6
+        },
+        {
+            "ItemType": "Container",
+            "Rarity": "Epic",
+            "ID": "Container_Bag_MilitaryRucksack",
+            "Name": "군용 배낭",
+            "Description": "군에서 보급하는 튼튼한 전술 배낭. 내구성이 좋고 수납공간이 넉넉하다.",
+            "Weight": 2.0,
+            "MaxStack": 1,
+            "TileSizeX": 3,
+            "TileSizeY": 4,
+            "IconKey": "Prefab/Item/Container/PF_Bag_MilitaryRucksack/Icon_Bag_MilitaryRucksack",
+            "PrefabKey": "Prefab/Item/Container/PF_Bag_MilitaryRucksack/PF_Bag_MilitaryRucksack",
+            "ContainerType": "Bag",
+            "GridWidth": 5,
+            "GridHeight": 6
+        },
+        {
+            "ItemType": "Container",
+            "Rarity": "Epic",
+            "ID": "Container_Vest_RailwayPoliceVest",
+            "Name": "철도경찰조끼",
+            "Description": "철도경찰이 근무 때 입는 형광 조끼. 앞면 주머니에 무전기와 작은 장비를 넣을 수 있다.",
+            "Weight": 0.30000001192092898,
+            "MaxStack": 1,
+            "TileSizeX": 2,
+            "TileSizeY": 2,
+            "IconKey": "Prefab/Item/Container/PF_Vest_RailwayPoliceVest/Icon_Vest_RailwayPoliceVest",
+            "PrefabKey": "Prefab/Item/Container/PF_Vest_RailwayPoliceVest/PF_Vest_RailwayPoliceVest",
+            "ContainerType": "Vest",
+            "GridWidth": 4,
+            "GridHeight": 2
         }
     ]
 }

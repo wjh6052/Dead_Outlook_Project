@@ -1249,7 +1249,7 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: 0.0001007691, y: 0.03246392, z: 0.018219307}
+    m_Center: {x: 0.00010077283, y: 0.032463923, z: 0.018219307}
     m_Extent: {x: 0.094102025, y: 0.038472734, z: 0.11137812}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30

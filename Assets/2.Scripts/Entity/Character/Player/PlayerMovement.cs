@@ -37,11 +37,16 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     [field: SerializeField] public ESpeedType  SpeedType    { get; private set; } // 이동 속도 상태 (Idle / Walk / Run)
     [field: Tooltip("지면 접촉 여부")]
     [field: SerializeField] public bool        bIsGrounded  { get; private set; } // 지면 접촉 여부
+    public Collider GroundCollider => KCC.GroundingStatus.GroundCollider; // 밟고 있는 충돌체 (공중이면 null)
     [field: Tooltip("좀비에게 잡혀 있는지 여부")]
     [field: SerializeField] public bool        IsGrabbed    { get; private set; } // 좀비에게 잡혀 있는지 여부
     [field: Tooltip("고정 여부 — 로딩 중 이동 · 중력 정지")]
     [field: SerializeField] public bool        IsFrozen     { get; private set; }
     public void SetFreeze(bool isFrozen) { IsFrozen = isFrozen; }
+    public Transform IgnoreCollisionRoot { get; private set; } // 이 오브젝트 아래 충돌체와는 안 부딪힘 (자는 동안 잠자리, 없으면 null)
+    public Vector3? AutoMoveDirection { get; private set; } // 코드가 대신 걷는 월드 방향 — 있으면 카메라 대신 이 방향 (잠자리로 걸어가기, 없으면 null)
+    public void SetAutoMove(Vector3? direction) { AutoMoveDirection = direction; }
+    public void SetIgnoreCollision(Transform root) { IgnoreCollisionRoot = root; }
 
     #endregion
 
@@ -77,6 +82,8 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     public float GetLookMaxBodyYaw() => LookMaxBodyYaw;
     [Tooltip("서서 몸을 돌리는 속도 — 높을수록 빨리 돎")]
     [SerializeField] private float IdleTurnSpeed = 6f;
+    [Tooltip("서서 몸 돌리기를 시작하는 최대 각도 (도) — 카메라와 이보다 많이 벌어지면 돌리지 않음 (뒤로 걸어온 뒤 그대로 서 있기)")]
+    [SerializeField] private float IdleTurnMaxAngle = 120f;
     private bool IsIdleTurning; // 서서 카메라 방향으로 몸을 돌리는 중 (거의 맞을 때까지)
 
     private bool bPrevCrouch;    // 이전 프레임 웅크리기 버튼 상태 — 상승 엣지 감지용
@@ -107,6 +114,9 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         Anim     = GetComponentInChildren<Animator>(); // Animator는 자식 모델에 있음
         KCC.CharacterController = this; // KCC가 이 스크립트를 컨트롤러로 사용하도록 등록
     }
+
+    // 모델이 바뀌면 새 Animator로 (PlayerModel/ChangeModel)
+    public void RebindModel(Animator newAnim) => Anim = newAnim;
 
     // Apply Root Motion 대신 Unity가 호출 — 루트 모션 델타를 KCC 속도로 변환해 캐싱
     // 모델의 PlayerAnimationEvents.OnAnimatorMove에서 호출
@@ -155,6 +165,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     public Vector3 GetDesiredMoveDirection()
     {
         if (MoveInput.sqrMagnitude < 0.01f) return Vector3.zero; // 입력 없으면 zero 반환
+        if (AutoMoveDirection.HasValue) return AutoMoveDirection.Value; // 코드가 대신 걷는 중
 
         // 카메라의 forward/right를 수평면에 투영해 Y축 회전만 반영
         Transform cam     = Camera.main.transform;
@@ -177,6 +188,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     public void Teleport(Vector3 position, Quaternion rotation)
     {
         KCC.SetPositionAndRotation(position, rotation);
+        KCC.BaseVelocity = Vector3.zero; // 로딩 중 떨어지던 속도 초기화 — 스폰 자리에서 새로 시작
     }
 
     // 위치 맞춤 시작 — duration초 동안 목표 위치 · 방향으로 미끄러지듯 이동 (Character_Player.Assassinate에서 호출)
@@ -252,7 +264,13 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     // 캐릭터 속도 결정 — 이동·점프·중력 등 currentVelocity 값을 직접 설정
     public void UpdateVelocity(ref Vector3 currentVelocity, float deltaTime)
     {
-        if (IsFrozen) { currentVelocity = Vector3.zero; GetAlignVelocity(deltaTime); return; } // 고정 중 — 이동 · 중력 정지 (위치 맞춤은 시간만 진행)
+        if (IsFrozen) // 고정 중 — 이동 · 중력 정지 (위치 맞춤은 시간만 진행)
+        {
+            // 땅에 안 닿았으면 아래로만 중력 — 스폰 직후 바닥에 붙어 낙하 자세로 보이지 않게
+            currentVelocity = KCC.GroundingStatus.IsStableOnGround ? Vector3.zero : Vector3.up * (currentVelocity.y + Physics.gravity.y * deltaTime);
+            GetAlignVelocity(deltaTime);
+            return;
+        }
 
         if (KCC.GroundingStatus.IsStableOnGround)
         {
@@ -329,7 +347,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
 
         Vector3 cameraForward = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up);
         float   angle         = Vector3.Angle(currentRotation * Vector3.forward, cameraForward);
-        if (angle > LookMaxHeadYaw + LookMaxBodyYaw) IsIdleTurning = true;
+        if (angle > LookMaxHeadYaw + LookMaxBodyYaw && angle <= IdleTurnMaxAngle) IsIdleTurning = true; // 너무 벌어짐 — 카메라를 마주 보는 중이면 시작 안 함
         else if (angle < 5f)       IsIdleTurning = false; // 거의 맞음 — 멈춤
         return IsIdleTurning ? cameraForward : Vector3.zero;
     }
@@ -356,7 +374,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
 
     #region KCC — 충돌 콜백
     // 특정 콜라이더와 충돌할지 여부 — false 반환 시 통과 (예: 아군 관통)
-    public bool IsColliderValidForCollisions(Collider coll) { return true; }
+    public bool IsColliderValidForCollisions(Collider coll) { return (IgnoreCollisionRoot == null || !coll.transform.IsChildOf(IgnoreCollisionRoot)) && !Player.IsGrabPassCollider(coll); } // 무시할 오브젝트 아래 충돌체 · 잡고 있는 좀비는 통과
 
     // 바닥 착지 시 호출 — 착지 사운드, 이펙트 등
     public void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }

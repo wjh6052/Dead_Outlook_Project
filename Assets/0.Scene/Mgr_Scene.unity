@@ -119,6 +119,208 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &85905331
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 85905333}
+  - component: {fileID: 85905332}
+  m_Layer: 0
+  m_Name: Mgr_Sound
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &85905332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85905331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c0e15bf71225024a97e773bf2fa1c32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mgr_Sound
+  Mixer: {fileID: 24100000, guid: 62e796c58532fd24cbedd7de51d6238f, type: 2}
+  SFXGroup: {fileID: 6772504419049714512, guid: 62e796c58532fd24cbedd7de51d6238f, type: 2}
+  ThrowSound:
+    Clips: []
+    Volume: 0.6
+    MaxDistance: 10
+  GlassBreakSound:
+    Clips: []
+    Volume: 1
+    MaxDistance: 30
+  PlayerHurtSound:
+    Clips: []
+    Volume: 0.8
+    MaxDistance: 15
+  KnifeStabSound:
+    Clips:
+    - {fileID: 8300000, guid: 1be3a83b6274c7a498754cb57d98bec1, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  KnifePullSound:
+    Clips:
+    - {fileID: 8300000, guid: 5c7b250a9863c78408c53e6089341781, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  FootstepVolume: 0.221
+  WalkVolume: 0.6
+  RunVolume: 0.8
+  CrouchWalkVolume: 0.25
+  CrouchRunVolume: 0.4
+  WalkDistance: 15
+  RunDistance: 20
+  CrouchWalkDistance: 5
+  CrouchRunDistance: 8
+  FootstepPitchRange: 0.05
+  Footsteps:
+  - Footwear: 0
+    Walk:
+    - {fileID: 8300000, guid: ebec93a1baf4b6e44b757b9ff45b6d12, type: 3}
+    - {fileID: 8300000, guid: ab924197392a2c146bda92cde8c08e8d, type: 3}
+    - {fileID: 8300000, guid: 70dacb417bcda3243937f59fad8fe992, type: 3}
+    WalkVolume: 1
+    Run:
+    - {fileID: 8300000, guid: 5860bdf19734d824c951ec572e55cc00, type: 3}
+    - {fileID: 8300000, guid: c9f43d88984e3ed458085bc8983e208b, type: 3}
+    - {fileID: 8300000, guid: 8eb0a0c130255464b9b0342a598bad07, type: 3}
+    RunVolume: 1
+    CrouchWalk:
+    - {fileID: 8300000, guid: 94e10bb7f81c58349a3f3bb270eae38b, type: 3}
+    - {fileID: 8300000, guid: 5f0645fce19a4d941b64d28e2c34525f, type: 3}
+    - {fileID: 8300000, guid: cd1670c0926ea4a4cb447354a9dcb7d8, type: 3}
+    CrouchWalkVolume: 1
+    CrouchRun:
+    - {fileID: 8300000, guid: 94e10bb7f81c58349a3f3bb270eae38b, type: 3}
+    - {fileID: 8300000, guid: 5f0645fce19a4d941b64d28e2c34525f, type: 3}
+    - {fileID: 8300000, guid: cd1670c0926ea4a4cb447354a9dcb7d8, type: 3}
+    CrouchRunVolume: 1
+  - Footwear: 1
+    Walk:
+    - {fileID: 8300000, guid: 6ac891deaca74c44d8baeb3138eb56a0, type: 3}
+    - {fileID: 8300000, guid: 5928bbb23f7b4244da9db2200365c864, type: 3}
+    - {fileID: 8300000, guid: fc76a92fbf2688044bde887dd6acf618, type: 3}
+    WalkVolume: 1
+    Run:
+    - {fileID: 8300000, guid: a346b20513910a147830d11aa9734e67, type: 3}
+    - {fileID: 8300000, guid: 6bcf9a20374b46947b211964fe65df63, type: 3}
+    - {fileID: 8300000, guid: 45b4d94862b482440a5380b4c85bc25e, type: 3}
+    RunVolume: 1
+    CrouchWalk:
+    - {fileID: 8300000, guid: 5ad6b668bb0c4704abf0239324d37117, type: 3}
+    - {fileID: 8300000, guid: 5bbcf5d867dd5ff4394813445c0d265f, type: 3}
+    - {fileID: 8300000, guid: 3c045e95bb8923b48bf358b0f554dc19, type: 3}
+    CrouchWalkVolume: 1
+    CrouchRun:
+    - {fileID: 8300000, guid: 5ad6b668bb0c4704abf0239324d37117, type: 3}
+    - {fileID: 8300000, guid: 5bbcf5d867dd5ff4394813445c0d265f, type: 3}
+    - {fileID: 8300000, guid: 3c045e95bb8923b48bf358b0f554dc19, type: 3}
+    CrouchRunVolume: 1
+  - Footwear: 2
+    Walk:
+    - {fileID: 8300000, guid: 9fca872887b690544962f0a6213b81e1, type: 3}
+    - {fileID: 8300000, guid: aedf15307a986ca40b45cb2e97f5cdd9, type: 3}
+    - {fileID: 8300000, guid: be06981713f5fc8488b925e3777e3538, type: 3}
+    WalkVolume: 1
+    Run:
+    - {fileID: 8300000, guid: e35dfd6db6381bd4498d8d865fc2b809, type: 3}
+    - {fileID: 8300000, guid: f9d3adbae4a85864a98121a5edb8e374, type: 3}
+    - {fileID: 8300000, guid: 9615b5fed13dc8547b74b583b8264f3f, type: 3}
+    RunVolume: 1
+    CrouchWalk:
+    - {fileID: 8300000, guid: d98b5c378e5c748478d9029527f73362, type: 3}
+    - {fileID: 8300000, guid: 99d30a468ff209542b9b67e09cf3fa93, type: 3}
+    - {fileID: 8300000, guid: 688c86e5ce0d3d34fa578350874277ce, type: 3}
+    CrouchWalkVolume: 1
+    CrouchRun:
+    - {fileID: 8300000, guid: d98b5c378e5c748478d9029527f73362, type: 3}
+    - {fileID: 8300000, guid: 99d30a468ff209542b9b67e09cf3fa93, type: 3}
+    - {fileID: 8300000, guid: 688c86e5ce0d3d34fa578350874277ce, type: 3}
+    CrouchRunVolume: 1
+  - Footwear: 3
+    Walk:
+    - {fileID: 8300000, guid: 51e295d2723ce2944b8a6cfb42e8896c, type: 3}
+    - {fileID: 8300000, guid: 21b30958d09619b4c8d452dcd5d935e9, type: 3}
+    - {fileID: 8300000, guid: c2b86f423286d3742931912579277cc3, type: 3}
+    WalkVolume: 1
+    Run:
+    - {fileID: 8300000, guid: ca2bce6e4ea9a5a4fbcd76e92594e95b, type: 3}
+    - {fileID: 8300000, guid: 2c0cbb56809e0a547ab4bdcb96d7ac4d, type: 3}
+    - {fileID: 8300000, guid: a07f7c217e13bce46bd6f2b155358087, type: 3}
+    RunVolume: 1
+    CrouchWalk:
+    - {fileID: 8300000, guid: 9031786e9f820254792030467372db46, type: 3}
+    - {fileID: 8300000, guid: eba7acd88a441bf42a3993649ddd25b5, type: 3}
+    - {fileID: 8300000, guid: 4a25b46b4334a7b4d94f9a4fcf17f0fc, type: 3}
+    CrouchWalkVolume: 1
+    CrouchRun:
+    - {fileID: 8300000, guid: 9031786e9f820254792030467372db46, type: 3}
+    - {fileID: 8300000, guid: eba7acd88a441bf42a3993649ddd25b5, type: 3}
+    - {fileID: 8300000, guid: 4a25b46b4334a7b4d94f9a4fcf17f0fc, type: 3}
+    CrouchRunVolume: 1
+  - Footwear: 4
+    Walk:
+    - {fileID: 8300000, guid: c45a7497125a4b34289ab3f4e04fd45f, type: 3}
+    - {fileID: 8300000, guid: bec075fab27b8b643b156596c7c13a3a, type: 3}
+    - {fileID: 8300000, guid: f4acd163e8ce4e94bb29b0716dfd5c4f, type: 3}
+    WalkVolume: 1
+    Run:
+    - {fileID: 8300000, guid: 3a5baab01c0f26e4da8eb150d9d08431, type: 3}
+    - {fileID: 8300000, guid: c2293d583523b224980c61e3da903e17, type: 3}
+    - {fileID: 8300000, guid: 6809c4d61e28f1642801223b6072801a, type: 3}
+    RunVolume: 1
+    CrouchWalk:
+    - {fileID: 8300000, guid: 9fc859fd8dc09c148b31b055a730f462, type: 3}
+    - {fileID: 8300000, guid: 2fdd6c6656dcb4d40899b28dd00b6f38, type: 3}
+    - {fileID: 8300000, guid: 3f07418ce72ba2648b8f6299dd2b576d, type: 3}
+    CrouchWalkVolume: 1
+    CrouchRun:
+    - {fileID: 8300000, guid: 9fc859fd8dc09c148b31b055a730f462, type: 3}
+    - {fileID: 8300000, guid: 2fdd6c6656dcb4d40899b28dd00b6f38, type: 3}
+    - {fileID: 8300000, guid: 3f07418ce72ba2648b8f6299dd2b576d, type: 3}
+    CrouchRunVolume: 1
+  SurfaceMaterials:
+  - Surface: 0
+    Materials:
+    - {fileID: 2100000, guid: 4ac3478690868fe43a6b2ff64ce3e90c, type: 2}
+    - {fileID: 2100000, guid: c9c5264100726924fb6f58174136115b, type: 2}
+    - {fileID: 2100000, guid: 350d003b070078d408428422815566b3, type: 2}
+    - {fileID: 2100000, guid: 7d086eaf00afe964c9abe8506cfe9b4f, type: 2}
+    - {fileID: 2100000, guid: 53e81f4bffb5c7a49804fda1249a3f8d, type: 2}
+    - {fileID: 2100000, guid: d49279f99a4656e419eb1e1b46c85998, type: 2}
+  - Surface: 1
+    Materials:
+    - {fileID: 2100000, guid: 0d22b00dcf07e164494acad7afd67fb4, type: 2}
+    - {fileID: 2100000, guid: ad98f4d04606dc840ad5e2ee49ad16f8, type: 2}
+  - Surface: 2
+    Materials: []
+  - Surface: 3
+    Materials: []
+  DefaultSurface: 0
+--- !u!4 &85905333
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85905331}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &264533642
 GameObject:
   m_ObjectHideFlags: 0
@@ -430,6 +632,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53f7327d1d90efb47bbe8b66c8ea41d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Noise
+  <HearThreshold>k__BackingField: 3
+  WalkNoise:
+    Stride: 2.7
+    Intensity: 6
+    Radius: 8
+  RunNoise:
+    Stride: 3.3
+    Intensity: 12
+    Radius: 20
+  CrouchRunNoise:
+    Stride: 2.7
+    Intensity: 5
+    Radius: 6
+  GlassBreakNoise:
+    Stride: 0
+    Intensity: 12
+    Radius: 20
 --- !u!4 &968192633
 Transform:
   m_ObjectHideFlags: 0
@@ -437,6 +656,56 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 968192631}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1139525058
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1139525060}
+  - component: {fileID: 1139525059}
+  m_Layer: 0
+  m_Name: Mgr_Time
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1139525059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1139525058}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28db70daa17d7ca4dad283b4c6a8a1ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mgr_Time
+  RealMinutesPerDay: 60
+  StartHour: 8
+  ForceRunSpeed: 1
+  StartYear: 2026
+  StartMonth: 5
+  StartDay: 10
+--- !u!4 &1139525060
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1139525058}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -474,6 +743,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82bc4364dfcc7964a8e2bfdd6c741e87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Map
+  <CorpseKeepHours>k__BackingField: 72
+  DropRemoveChances:
+  - Rarity: 0
+    Chance: 0.05
+  - Rarity: 1
+    Chance: 0.1
+  - Rarity: 2
+    Chance: 0.2
+  - Rarity: 3
+    Chance: 0.35
+  - Rarity: 4
+    Chance: 0.5
 --- !u!4 &1385585637
 Transform:
   m_ObjectHideFlags: 0
@@ -520,6 +801,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_PlayerController
   <PlayState>k__BackingField: 0
   InteractRange: 2
+  WatchRaiseTime: 1.5
   BuildRange: 8
   AssassinateDistances:
   - WeaponType: 1
@@ -724,7 +1006,9 @@ SceneRoots:
   - {fileID: 1388210467}
   - {fileID: 357426250}
   - {fileID: 968192633}
+  - {fileID: 85905333}
   - {fileID: 1385585637}
   - {fileID: 2101100715}
+  - {fileID: 1139525060}
   - {fileID: 1439022709}
   - {fileID: 352234523}

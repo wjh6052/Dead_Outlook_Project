@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // 씬 파일 이름 = 열거형 이름 + "_Scene" (예: Hideout → Hideout_Scene)
+// 예외: Field → BusanStation_1F_Scene (+ 함께 띄울 씬은 GetSubSceneNames)
 public enum EScene
 {
     Hideout, // 은신처
@@ -11,10 +12,35 @@ public enum EScene
     Test
 }
 
+// 희귀도별 확률 — 필드 버린 아이템이 하루마다 사라질 확률
+[Serializable]
+public struct FRarityChance
+{
+    [Tooltip("희귀도")]
+    public ERarity Rarity; // 희귀도
+    [Tooltip("하루마다 사라질 확률 (0~1)")]
+    [Range(0f, 1f)] public float Chance; // 하루 확률
+}
+
 // 맵 매니저 — 맵 씬 로드 · 언로드 기능 제공 (실행 시점은 Mgr_Game이 정함)
 public class Mgr_Map : MonoBehaviour
 {
     public MapController CurrentMap { get; private set; } // 들어가 있는 맵 (null = 없음)
+
+    [field: Header("시체 제거 (필드)")]
+    [field: Tooltip("죽은 뒤 시체가 남는 게임 시간 (시) — 지나면 시체와 안의 아이템을 함께 지움 (맵에 들어올 때 · 있는 동안)")]
+    [field: SerializeField, Min(1f)] public float CorpseKeepHours { get; private set; } = 72f;
+
+    [Header("버린 아이템 제거 (필드)")]
+    [Tooltip("희귀도별 하루마다 사라질 확률 — 맵을 불러올 때 지난 일수만큼 굴림, 목록에 없는 희귀도는 안 사라짐")]
+    [SerializeField] private System.Collections.Generic.List<FRarityChance> DropRemoveChances = new System.Collections.Generic.List<FRarityChance>
+    {
+        new FRarityChance { Rarity = ERarity.Normal,    Chance = 0.05f },
+        new FRarityChance { Rarity = ERarity.Rare,      Chance = 0.10f },
+        new FRarityChance { Rarity = ERarity.Epic,      Chance = 0.20f },
+        new FRarityChance { Rarity = ERarity.Unique,    Chance = 0.35f },
+        new FRarityChance { Rarity = ERarity.Legendary, Chance = 0.50f },
+    };
 
     // (추가 예정) 은신처별 데이터 저장
 
@@ -32,14 +58,18 @@ public class Mgr_Map : MonoBehaviour
     {
         foreach (EScene scene in Enum.GetValues(typeof(EScene)))
         {
-            string sceneName = GetSceneName(scene);
+            System.Collections.Generic.List<string> sceneNames = new System.Collections.Generic.List<string> { GetSceneName(scene) }; // 메인 + 함께 띄울 씬
+            sceneNames.AddRange(GetSubSceneNames(scene));
 
-            // 씬 확인 — 없으면 알림 후 키 입력 시 게임 종료
-            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            foreach (string sceneName in sceneNames)
             {
-                yield return Mgr_Game.Inst.C_WaitAnyButton($"맵 준비 실패 — {sceneName} 없음 (빌드 목록 확인, 아무 키나 눌러 종료)");
-                Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
-                yield break;
+                // 씬 확인 — 없으면 알림 후 키 입력 시 게임 종료
+                if (!Application.CanStreamedLevelBeLoaded(sceneName))
+                {
+                    yield return Mgr_Game.Inst.C_WaitAnyButton($"맵 준비 실패 — {sceneName} 없음 (빌드 목록 확인, 아무 키나 눌러 종료)");
+                    Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
+                    yield break;
+                }
             }
         }
 
@@ -68,6 +98,14 @@ public class Mgr_Map : MonoBehaviour
         if (op == null) { Debug.LogError($"[Mgr_Map] 씬 로드 실패 — 빌드 목록 확인: {sceneName}"); onComplete?.Invoke(false); yield break; }
         yield return op;
         Scene loadedScene = SceneManager.GetSceneByName(sceneName); // 방금 연 씬
+
+        // 함께 띄울 씬 로드 (예: 필드 1.5층 · 천장)
+        foreach (string subName in GetSubSceneNames(scene))
+        {
+            AsyncOperation subOp = SceneManager.LoadSceneAsync(subName, LoadSceneMode.Additive);
+            if (subOp == null) { Debug.LogError($"[Mgr_Map] 씬 로드 실패 — 빌드 목록 확인: {subName}"); onComplete?.Invoke(false); yield break; }
+            yield return subOp;
+        }
 
 
         // 2. 씬에 켜진 MapController가 있는지 확인 — 없으면 등록될 일이 없어 바로 실패
@@ -122,6 +160,17 @@ public class Mgr_Map : MonoBehaviour
         #region 2. 씬 언로드
 
         Scene mapScene = CurrentMap.gameObject.scene; // 닫을 맵 씬
+
+        // 함께 띄운 씬 먼저 언로드
+        foreach (string subName in GetSubSceneNames(CurrentMap.Map))
+        {
+            Scene subScene = SceneManager.GetSceneByName(subName);
+            if (!subScene.isLoaded) continue;
+            AsyncOperation subOp = SceneManager.UnloadSceneAsync(subScene);
+            if (subOp == null) { Debug.LogError($"[Mgr_Map] 씬 언로드 실패: {subName}"); onComplete?.Invoke(false); yield break; }
+            yield return subOp;
+        }
+
         AsyncOperation op = SceneManager.UnloadSceneAsync(mapScene);
         if (op == null) { Debug.LogError($"[Mgr_Map] 씬 언로드 실패: {mapScene.name}"); onComplete?.Invoke(false); yield break; }
         yield return op;
@@ -148,13 +197,63 @@ public class Mgr_Map : MonoBehaviour
 
 
 
+    #region 버린 아이템 제거
+
+    // 버린 아이템 사라짐 굴리기 — 지난 일수만큼 희귀도 확률로 굴려 사라진 것은 목록에서 빼고, 남은 것은 굴린 시각을 옮김, 사라진 개수 반환 (MapController_Field)
+    public int RollDropRemove(System.Collections.Generic.List<FDropItemSave> saves)
+    {
+        double now     = Mgr_Time.Inst.TotalMinutes;
+        int    removed = 0;
+        for (int i = saves.Count - 1; i >= 0; i--)
+        {
+            FDropItemSave save = saves[i];
+            if (save.DropTime <= 0.0) continue; // 예전 세이브 — 지금 버린 것으로 (FillDropItems)
+
+            int days = (int)((now - save.DropTime) / 1440.0); // 지난 날 수 (24시간 단위)
+            if (days <= 0) continue;
+
+            Item data = Mgr_Item.Inst.GetItemData(save.ID);
+            float chance = data != null ? GetDropRemoveChance(data.Rarity) : 0f;
+
+            bool isRemoved = false;
+            for (int d = 0; d < days && !isRemoved; d++) isRemoved = UnityEngine.Random.value < chance;
+            if (isRemoved) { saves.RemoveAt(i); removed++; continue; }
+
+            save.DropTime += days * 1440.0; // 굴린 만큼 옮김 — 다시 불러와도 두 번 굴리지 않음
+            saves[i] = save;
+        }
+        return removed;
+    }
+
+    // 희귀도의 하루 사라질 확률 — 목록에 없으면 0
+    private float GetDropRemoveChance(ERarity rarity)
+    {
+        foreach (FRarityChance entry in DropRemoveChances)
+            if (entry.Rarity == rarity) return entry.Chance;
+        return 0f;
+    }
+
+    #endregion
+
+
+
+
     #region 유틸
 
     // EScene → 씬 이름
-    public static string GetSceneName(EScene scene)
+    public static string GetSceneName(EScene scene) => scene switch
     {
-        return scene + "_Scene";
-    }
+        EScene.Field   => "BusanStation_1F_Scene",
+        EScene.Hideout => "Hideout_StationAttendant_Scene", // 기본 은신처 — 역무원
+        _              => scene + "_Scene",
+    };
+
+    // EScene → 메인 씬과 함께 띄울 씬 목록
+    public static string[] GetSubSceneNames(EScene scene) => scene switch
+    {
+        EScene.Field => new[] { "BusanStation_1.5F_Scene", "BusanStation_1F_Ceiling_Scene" },
+        _            => Array.Empty<string>(),
+    };
 
     // EScene → 화면에 보일 맵 이름 (지도 버튼 · 출격 확인 창)
     public static string GetMapName(EScene scene) => scene switch

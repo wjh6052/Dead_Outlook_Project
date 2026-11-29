@@ -173,7 +173,17 @@ public class Mgr_Game : MonoBehaviour
             if (!noiseReady) yield break; // 실패 — 알림 · 종료는 Mgr_Noise에서
         }
 
-        // 3-7. 맵
+        // 3-7. 사운드
+        {
+            yield return C_LoadingMessage("사운드 준비 중");
+            yield return new WaitUntil(() => Mgr_Sound.Inst != null);
+
+            bool soundReady = false;
+            yield return StartCoroutine(Mgr_Sound.Inst.C_SoundMgrSetUp(result => soundReady = result)); // 사운드 준비 실행 · 대기
+            if (!soundReady) yield break; // 실패 — 알림 · 종료는 Mgr_Sound에서
+        }
+
+        // 3-8. 맵
         {
             yield return C_LoadingMessage("맵 준비 중");
             yield return new WaitUntil(() => Mgr_Map.Inst != null);
@@ -183,7 +193,7 @@ public class Mgr_Game : MonoBehaviour
             if (!mapReady) yield break; // 실패 — 알림 · 종료는 Mgr_Map에서
         }
 
-        // 3-8. 은신처
+        // 3-9. 은신처
         {
             yield return C_LoadingMessage("은신처 준비 중");
             yield return new WaitUntil(() => Mgr_Hideout.Inst != null);
@@ -193,7 +203,7 @@ public class Mgr_Game : MonoBehaviour
             if (!hideoutReady) yield break; // 실패 — 알림 · 종료는 Mgr_Hideout에서
         }
 
-        // 3-9. 세이브
+        // 3-10. 세이브
         {
             yield return C_LoadingMessage("세이브 준비 중");
             yield return new WaitUntil(() => Mgr_Save.Inst != null);
@@ -203,8 +213,18 @@ public class Mgr_Game : MonoBehaviour
             if (!saveReady) yield break; // 실패 — 알림 · 종료는 Mgr_Save에서
         }
 
-        // 3-10. 플레이어 데이터 — 저장된 인벤토리 불러오기 (파일 없으면 빈 인벤토리)
+        // 3-11. 플레이어 데이터 — 저장된 인벤토리 불러오기 (파일 없으면 빈 인벤토리)
         yield return StartCoroutine(C_LoadPlayerData());
+
+        // 3-12. 시간 — 저장된 게임 시간 불러오기 (파일 없으면 시작 시각)
+        {
+            yield return C_LoadingMessage("시간 준비 중");
+            yield return new WaitUntil(() => Mgr_Time.Inst != null);
+
+            bool timeReady = false;
+            yield return StartCoroutine(Mgr_Time.Inst.C_TimeMgrSetUp(result => timeReady = result)); // 시간 준비 실행 · 대기
+            if (!timeReady) yield break; // 실패 — 알림 · 종료는 Mgr_Time에서
+        }
 
         #endregion
 
@@ -225,7 +245,12 @@ public class Mgr_Game : MonoBehaviour
 
         #region 6. 로딩창 끄기
 
+        UI_DayFade dayFade = Mgr_UI.Inst.ShowDayFade(); // 일차 · 시각 연출 — 로딩창보다 먼저 띄워 맵이 비치지 않게
         yield return C_SetLoadingScene(false); // 로딩창 씬 끄기 · 해제 대기
+        Mgr_Time.Inst.SetForceRun(true); // 연출 동안 시간 흐름 (로딩 중이어도)
+        if (dayFade != null) yield return StartCoroutine(dayFade.C_Play(Character_Player.Inst.InventoryComp.HasTimeDevice())); // 검은 화면이 서서히 풀림 (시계 · 휴대폰 없으면 글자 없음)
+        Mgr_Time.Inst.SetForceRun(false);
+        Mgr_UI.Inst.HideDayFade();
         Mgr_PlayerController.Inst.SetFreeze(false); // 플레이어 고정 해제
         SetGameState(EGameState.Play); // 조작 잠금 해제
         NotifyFieldQuit();             // 강제 종료했으면 메시지 표시
@@ -324,7 +349,8 @@ public class Mgr_Game : MonoBehaviour
         {
             Mgr_Save.Inst.BeginSaveSet(); // 인벤토리 · 맵을 한 묶음으로 저장
             if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out string saveError)
-                || !Mgr_Save.Inst.SavePlayerStats(Character_Player.Inst.GetStatSave(), out saveError)) // 스탯도 같은 묶음
+                || !Mgr_Save.Inst.SavePlayerStats(Character_Player.Inst.GetStatSave(), out saveError) // 스탯도 같은 묶음
+                || !Mgr_Save.Inst.SaveTime(Mgr_Time.Inst.GetTimeSave(), out saveError))              // 시간도 같은 묶음
             {
                 Mgr_Save.Inst.CancelSaveSet();
                 yield return C_WaitAnyButton($"플레이어 저장 실패 — {saveError} (아무 키나 눌러 종료)");
@@ -401,6 +427,7 @@ public class Mgr_Game : MonoBehaviour
         if (!Mgr_Save.Inst.SaveMapData(hideout, out error))                                 { Mgr_Save.Inst.CancelSaveSet(); return false; } // 상자 · 바닥 아이템
         if (!Mgr_Save.Inst.SavePlayerInventory(Character_Player.Inst.InventoryComp, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 주머니 · 장착
         if (!Mgr_Save.Inst.SavePlayerStats(Character_Player.Inst.GetStatSave(), out error))     { Mgr_Save.Inst.CancelSaveSet(); return false; } // 체력 · 배고픔 · 목마름
+        if (!Mgr_Save.Inst.SaveTime(Mgr_Time.Inst.GetTimeSave(), out error))                    { Mgr_Save.Inst.CancelSaveSet(); return false; } // 게임 시간
         return Mgr_Save.Inst.CommitSaveSet(out error);
     }
 
@@ -445,7 +472,8 @@ public class Mgr_Game : MonoBehaviour
         if (Mgr_Map.Inst.CurrentMap is MapController_Hideout hideout
             && !Mgr_Save.Inst.SaveMapData(hideout, out error))                             { Mgr_Save.Inst.CancelSaveSet(); return false; } // 은신처에서 사망
         if (!Mgr_Save.Inst.SavePlayerInventory(new FPlayerInventorySave { IsFieldQuit = isFieldQuit }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 빈 인벤토리
-        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 다음 시작은 최대 스탯
+        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true, Character = Character_Player.Inst.Model.CurrentType }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 다음 시작은 최대 스탯 (캐릭터는 유지)
+        if (!Mgr_Save.Inst.SaveTime(Mgr_Time.Inst.GetTimeSave(), out error))                  { Mgr_Save.Inst.CancelSaveSet(); return false; } // 흐른 시간은 유지
         return Mgr_Save.Inst.CommitSaveSet(out error);
     }
 
@@ -459,8 +487,19 @@ public class Mgr_Game : MonoBehaviour
 
         Mgr_Save.Inst.BeginSaveSet(); // 인벤토리 · 스탯을 한 묶음으로 저장
         if (!Mgr_Save.Inst.SavePlayerInventory(new FPlayerInventorySave { IsFieldQuit = true }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; }
-        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true }, out error))               { Mgr_Save.Inst.CancelSaveSet(); return false; } // 강제 종료는 사망과 같음
+        if (!Mgr_Save.Inst.SavePlayerStats(new FPlayerStatSave { IsFull = true, Character = Character_Player.Inst.Model.CurrentType }, out error)) { Mgr_Save.Inst.CancelSaveSet(); return false; } // 강제 종료는 사망과 같음 (캐릭터는 유지)
+        if (!Mgr_Save.Inst.SaveTime(Mgr_Time.Inst.GetTimeSave(), out error))                                { Mgr_Save.Inst.CancelSaveSet(); return false; } // 들어간 시각
         return Mgr_Save.Inst.CommitSaveSet(out error);
+    }
+
+    // 초기화 — 저장 데이터를 모두 지우고 Mgr_Scene부터 다시 시작 (실패면 false와 이유, UI_Settings)
+    public bool ResetGame(out string error)
+    {
+        if (!Mgr_Save.Inst.DeleteAllSave(out error)) return false;
+
+        Time.timeScale = 1f;                                       // 히트 스톱 중이었어도 정상 속도로
+        SceneManager.LoadScene(gameObject.scene.name, LoadSceneMode.Single); // 모든 씬 · 매니저를 처음 상태로
+        return true;
     }
 
     // 플레이어 데이터 불러오기 — 저장된 인벤토리로 채움 (파일 없으면 빈 인벤토리, 읽기 실패면 로딩창에 표시 후 멈춤) (C_GameStart)
@@ -483,7 +522,22 @@ public class Mgr_Game : MonoBehaviour
             yield return C_LoadingMessage($"플레이어 데이터 불러오기 실패 — {loadError}", true); // 실패 표시
             yield return new WaitUntil(() => false);                                            // 진행 멈춤 (로딩창 유지)
         }
+
+        // 처음 시작 (스탯 저장 없음) — 캐릭터 고르기 창, 고를 때까지 대기
+        bool isNewGame = !Mgr_Save.Inst.HasPlayerStats();
+        if (isNewGame)
+        {
+            yield return C_LoadingMessage("캐릭터 선택");
+            bool isSelected = false;
+            Mgr_UI.Inst.ShowCharacterSelect(Character_Player.Inst.Model.AllModels, type => { statSave.Character = type; isSelected = true; });
+            yield return new WaitUntil(() => isSelected);
+            Mgr_UI.Inst.HideCharacterSelect();
+        }
+
+        if (!Character_Player.Inst.Model.ChangeModel(statSave.Character, out string modelError)) Debug.LogWarning($"[Mgr_Game] 저장된 캐릭터 적용 실패 — {modelError}"); // 저장된 캐릭터 모델
+        Character_Player.Inst.ApplyCharacterStat(Character_Player.Inst.Model.CurrentType); // 캐릭터 스탯 배율 — 최대값이 바뀐 뒤 불러와야 안 잘림
         Character_Player.Inst.LoadStats(statSave); // 체력 · 배고픔 · 목마름
+        if (isNewGame) Character_Player.Inst.InventoryComp.GiveStartItems(Character_Player.Inst.Model.CurrentType); // 시작 복장 · 휴대폰 (모델을 바꾼 뒤라 새 몸에 입혀짐)
     }
 
     #endregion

@@ -1,8 +1,10 @@
 {
     "Recipes": [
         {
-            "Result": "Box_Storage",
+            "Result": "Shelf",
             "Name": "선반",
+            "CanCraft": true,
+            "CanDemolish": true,
             "Materials": [
                 {
                     "ID": "General_DuctTape",
@@ -12,11 +14,14 @@
                     "ID": "General_SuperGlue",
                     "Count": 1
                 }
-            ]
+            ],
+            "DemolishItems": []
         },
         {
-            "Result": "Box_Fridge",
+            "Result": "Fridge",
             "Name": "냉장고",
+            "CanCraft": true,
+            "CanDemolish": true,
             "Materials": [
                 {
                     "ID": "General_DuctTape",
@@ -25,6 +30,296 @@
                 {
                     "ID": "General_BrokenPhone",
                     "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_BrokenPhone",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Bed",
+            "Name": "접이식 침대",
+            "CanCraft": true,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Count": 3
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 4
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ]
+        },
+        {
+            "Result": "SleepingBag",
+            "Name": "침낭",
+            "CanCraft": true,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_Cloth",
+                    "Count": 4
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Count": 1
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_Cloth",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "OfficeDesk",
+            "Name": "사무실 책상",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 2
+                },
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 4
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ]
+        },
+        {
+            "Result": "OfficeChair",
+            "Name": "사무실 의자",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_Cloth",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Printer",
+            "Name": "프린터기",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_LedBulb",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Bookshelf",
+            "Name": "문 달린 책장",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 3
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 2
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "OfficeCabinet",
+            "Name": "사무실 보조장",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 2
+                },
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Count": 1
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_WoodPlank",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Locker",
+            "Name": "개인 수납함",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 2
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Partition",
+            "Name": "사무실 파티션",
+            "CanCraft": true,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_Cloth",
+                    "Count": 1
+                }
+            ]
+        },
+        {
+            "Result": "Whiteboard",
+            "Name": "이동식 화이트보드",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_SteelFrame",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 1
                 }
             ]
         }

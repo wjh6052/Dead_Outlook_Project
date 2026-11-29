@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// 상자 공통 부모 — 상자 ID · 내용, 열기, 저장된 내용 불러오기
-public abstract class Interactable_Box : Interactable
+// 상자 공통 부모 — 상자 ID · 내용, 열기, 저장된 내용 불러오기, 처음 아이템 채우기 (필드 상자, 칸 처리는 BoxStorage)
+public abstract class Interactable_Box : Interactable, IBoxStorage
 {
     [field: Header("상자")]
     [field: Tooltip("상자 저장용 ID — 같은 맵 안에서 겹치면 안 됨 (예: Pharmacy_Shelf_01)")]
@@ -9,6 +10,11 @@ public abstract class Interactable_Box : Interactable
 
     [field: Tooltip("상자 인벤토리 데이터 (칸 크기 · 아이템)")]
     [field: SerializeField] public InventoryData BoxInventory { get; private set; } // 상자 인벤토리 데이터
+
+    [Tooltip("처음 생성할 아이템 목록 (ID · 개수)")]
+    [SerializeField] private List<FItemEntry> SpawnItems;
+
+    protected virtual bool CanExpandGrid => false; // 칸이 모자라면 늘릴 수 있는지 (필드 상자만 — 은신처 상자는 단계 표 칸 수)
 
 
 
@@ -23,14 +29,17 @@ public abstract class Interactable_Box : Interactable
     #region 로드
 
     // 저장된 내용으로 상자 채우기 — 칸 크기 설정 후 아이템을 저장된 위치에 배치
-    public void LoadBoxItems(FBoxSave save)
-    {
-        BoxInventory.Items.Clear();
-        BoxInventory.GridWidth  = save.GridWidth;
-        BoxInventory.GridHeight = save.GridHeight;
+    public void LoadBoxItems(FBoxSave save) => BoxStorage.Load(BoxInventory, save);
 
-        Mgr_Item.Inst.LoadItems(BoxInventory, save.Items); // 저장된 위치 그대로 (자동 배치 X) · 가방 안 아이템까지
-    }
+    #endregion
+
+
+
+
+    #region 첫 스폰
+
+    // SpawnItems로 아이템 생성 — MaxStack 초과 시 여러 칸으로 나눠 넣음, 칸이 모자라면 늘리거나(필드) 경고 후 중단
+    public void SpawnBoxItems() => BoxStorage.Spawn(BoxInventory, SpawnItems, CanExpandGrid, this);
 
     #endregion
 

@@ -9,6 +9,7 @@ public class ZombieAnimator : MonoBehaviour
     [Tooltip("Speed 파라미터 보간 시간 (초) — 값이 클수록 이동↔대기 전환이 부드러워짐")]
     [SerializeField] private float MoveDampTime = 0.15f;
     private const float AssassinateFade = 0.25f; // 암살당하는 동작으로 바뀌는 시간 — 플레이어와 같은 값 (PlayerAnimator)
+    public const string DeathStateName = "ZombieFemale_Death01"; // 일반 사망 상태 이름 (Death 트리거로 가는 상태)
     #endregion
 
     #region 내부 상태
@@ -61,7 +62,20 @@ public class ZombieAnimator : MonoBehaviour
     public void PlayPushed() => Anim.SetTrigger(HashPushed);
 
     // 암살당하는 동작 — Assassinated_{무기 종류}, 끝나면 누운 채 유지 (Character_Zombie.OnAssassinated에서 호출)
-    public void PlayAssassinated(EWeaponMeleeType weaponType) => Anim.CrossFadeInFixedTime($"Assassinated_{weaponType}", AssassinateFade);
+    public void PlayAssassinated(EWeaponMeleeType weaponType) => Anim.CrossFadeInFixedTime(GetAssassinatedStateName(weaponType), AssassinateFade);
+
+    // 암살당하는 상태 이름 — Assassinated_{무기 종류}
+    public static string GetAssassinatedStateName(EWeaponMeleeType weaponType) => $"Assassinated_{weaponType}";
+
+    // 쓰러진 자세 바로 적용 — 그 동작의 마지막 프레임 (Character_Zombie.LoadCorpse에서 호출), 상태가 없으면 일반 사망
+    public void PlayDeadPose(string stateName)
+    {
+        int hash = Animator.StringToHash(string.IsNullOrEmpty(stateName) ? DeathStateName : stateName);
+        if (!Anim.HasState(0, hash)) hash = Animator.StringToHash(DeathStateName);
+
+        Anim.Play(hash, 0, 1f);
+        Anim.Update(0f); // 누운 자세 즉시 반영
+    }
 
     // 애니메이터 처음 상태로 — 모든 상태 · 파라미터 초기화 (Character_Zombie.Revive에서 호출)
     public void ResetPose()

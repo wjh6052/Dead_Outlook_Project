@@ -26,5 +26,7 @@ public class PlayerAnimationEvents : MonoBehaviour
     public void OnGrabEnd()               => Player.OnGrabEnd();
     public void OnPush()                  => Player.OnPush();
     public void OnAssassinateHit(string value) => Player.OnAssassinateHit(value);
+    public void OnAssassinateSound(string sound) => Player.OnAssassinateSound(sound);
+    public void OnThrowRelease()          => Player.Throw.Release();
     #endregion
 }

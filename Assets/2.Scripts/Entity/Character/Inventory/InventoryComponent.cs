@@ -12,7 +12,8 @@ public enum EEquipSlotType
     Outer,  // 겉옷
     Top,    // 상의
     Bottom, // 하의
-    Shoes   // 신발
+    Shoes,  // 신발
+    Wrist   // 손목 (시계)
 }
 
 // 인벤토리 공통 부모 — 가방 · 옷 칸, 장착 판단 · 이동, 몸에 옷 · 가방 표시 (플레이어 InventoryComponent_Player · 좀비 InventoryComponent_Zombie, 주머니는 입은 옷에서)
@@ -34,6 +35,8 @@ public abstract class InventoryComponent : MonoBehaviour
     [SerializeReference] public Item_Armor     Bottom_Item; // 현재 하의
     [Tooltip("현재 신은 신발")]
     [SerializeReference] public Item_Armor     Shoes_Item;  // 현재 신발
+    [Tooltip("현재 찬 손목 아이템 (시계)")]
+    [SerializeReference] public Item_Armor     Wrist_Item;  // 현재 손목
 
     #endregion
 
@@ -106,6 +109,29 @@ public abstract class InventoryComponent : MonoBehaviour
 
 
 
+    #region 장착 — 불러오기
+
+    // 저장된 장착 칸 채우기 — 조끼 · 가방 · 주머니 있는 옷이면 안의 아이템 채운 뒤 장착 (몸에 표시까지, 비우기는 부르는 쪽에서)
+    public void LoadEquips(System.Collections.Generic.List<FEquipSave> equips)
+    {
+        foreach (FEquipSave equip in equips)
+        {
+            Item item = Mgr_Item.Inst.GetItem(equip.ID);
+            if (item == null) { Debug.LogWarning($"[InventoryComponent] 없는 아이템 ID: {equip.ID} ({equip.Slot})"); continue; }
+
+            if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, equip.Contents);
+            if (item is Item_Armor armor) armor.LoadDurability(equip.Durability); // 옷이면 내구도
+            SetEquip(GetLoadSlot(equip.Slot, item), item);
+        }
+    }
+
+    // 불러올 칸 — 기본은 저장된 칸 그대로 (플레이어는 양손 무기를 등으로)
+    protected virtual EEquipSlotType GetLoadSlot(EEquipSlotType slot, Item item) => slot;
+
+    #endregion
+
+
+
     #region 아이템 — 버리기
 
     // 아이템 버리기 — from에서 빼고 발밑에 생성 (from이 null이면 장착 중인 아이템 → 해제)
@@ -152,6 +178,7 @@ public abstract class InventoryComponent : MonoBehaviour
             case EEquipSlotType.Top:     return Top_Item;
             case EEquipSlotType.Bottom:  return Bottom_Item;
             case EEquipSlotType.Shoes:   return Shoes_Item;
+            case EEquipSlotType.Wrist:   return Wrist_Item;
             default:                     return null;
         }
     }
@@ -175,6 +202,7 @@ public abstract class InventoryComponent : MonoBehaviour
             case EEquipSlotType.Top:    return IsArmorType(item, EArmorType.Top);
             case EEquipSlotType.Bottom: return IsArmorType(item, EArmorType.Bottom);
             case EEquipSlotType.Shoes:  return IsArmorType(item, EArmorType.Shoes);
+            case EEquipSlotType.Wrist:  return IsArmorType(item, EArmorType.Wrist);
             default:
                 return false;
         }
@@ -228,7 +256,8 @@ public abstract class InventoryComponent : MonoBehaviour
             case EEquipSlotType.Outer:
             case EEquipSlotType.Top:
             case EEquipSlotType.Bottom:
-            case EEquipSlotType.Shoes:   SetArmor(slot, item as Item_Armor); break;
+            case EEquipSlotType.Shoes:
+            case EEquipSlotType.Wrist:   SetArmor(slot, item as Item_Armor); break;
         }
     }
 
@@ -242,6 +271,7 @@ public abstract class InventoryComponent : MonoBehaviour
             case EEquipSlotType.Top:    Top_Item    = item; break;
             case EEquipSlotType.Bottom: Bottom_Item = item; break;
             case EEquipSlotType.Shoes:  Shoes_Item  = item; break;
+            case EEquipSlotType.Wrist:  Wrist_Item  = item; break;
             default: return; // 옷 칸이 아님
         }
 
@@ -264,27 +294,46 @@ public abstract class InventoryComponent : MonoBehaviour
     {
         if (MeshComp == null || MeshComp.BodyMesh == null) return; // 몸 메쉬 없음 — 데이터 장착만
 
+        EquipItem_Armor armor = SpawnArmorOnBody(item, MeshComp.BodyMesh, OriginalBodyMesh, gameObject);
+        if (armor != null) ArmorObjects[slot] = armor;
+    }
+
+    // 착용용 프리팹(_Worn)을 몸 뼈에 연결해 생성 — 입는 메쉬가 없거나 뼈가 안 맞으면 null (캐릭터 선택 미리보기도 사용)
+    public static EquipItem_Armor SpawnArmorOnBody(Item_Armor item, SkinnedMeshRenderer body, Mesh originalBody, GameObject owner)
+    {
         // 입는 메쉬가 없는 옷 — 데이터 장착은 유지하고 몸에 보이는 오브젝트만 생략
         GameObject      wornPrefab  = item is Item_Armor armorItem ? armorItem.WornPrefab : null; // 착용용 프리팹 (_Worn)
         EquipItem_Armor armorPrefab = wornPrefab != null ? wornPrefab.GetComponent<EquipItem_Armor>() : null;
         if (armorPrefab == null || armorPrefab.WornMesh == null)
         {
             Debug.LogWarning($"[InventoryComponent] 입는 메쉬가 없어 몸에 표시하지 않음 — {item.ID}");
-            return;
+            return null;
         }
 
         // 몸과 같은 모델 아래에 생성 후 플레이어 뼈에 연결
-        SkinnedMeshRenderer body = MeshComp.BodyMesh;
         EquipItem_Armor armor = Instantiate(armorPrefab, body.transform.parent);
 
-        armor.InitEquip(item, gameObject); // 줍기 · 물리 · 충돌 비활성화
+        armor.InitEquip(item, owner); // 줍기 · 물리 · 충돌 비활성화
         armor.AttachToSocket(body.transform.parent);
-        if (!armor.BindToBody(body))
+        if (!armor.BindToBody(body, originalBody))
         {
             Destroy(armor.gameObject); // 뼈가 맞지 않음 — 데이터 장착은 유지
-            return;
+            return null;
         }
-        ArmorObjects[slot] = armor;
+        return armor;
+    }
+
+    // 모델이 바뀌면 옷을 새 몸에 다시 표시 — 옛 옷 오브젝트 삭제 후 입은 옷마다 다시 생성 (PlayerModel/ChangeModel)
+    public void RebuildArmorObjects()
+    {
+        foreach (EquipItem_Armor armor in ArmorObjects.Values)
+            if (armor != null) Destroy(armor.gameObject);
+        ArmorObjects.Clear();
+        OriginalBodyMesh = null; // 새 몸의 원래 메쉬로 다시 기록
+
+        foreach (EEquipSlotType slot in new[] { EEquipSlotType.Hat, EEquipSlotType.Outer, EEquipSlotType.Top, EEquipSlotType.Bottom, EEquipSlotType.Shoes, EEquipSlotType.Wrist })
+            if (GetEquip(slot) is Item_Armor item) SpawnArmorObject(slot, item);
+        RefreshBodyHide();
     }
 
     // 옷 밑의 몸 숨기기 — 몸에 표시된 옷들이 덮는 삼각형을 뺀 몸 메쉬로 교체 (BodyHide)
@@ -293,7 +342,7 @@ public abstract class InventoryComponent : MonoBehaviour
         if (MeshComp == null || MeshComp.BodyMesh == null) return;
 
         if (OriginalBodyMesh == null) OriginalBodyMesh = MeshComp.BodyMesh.sharedMesh;
-        MeshComp.BodyMesh.sharedMesh = BodyHide.GetMesh(OriginalBodyMesh, ArmorObjects.Values);
+        MeshComp.BodyMesh.sharedMesh = MeshComp.CanHideBody ? BodyHide.GetMesh(OriginalBodyMesh, ArmorObjects.Values) : OriginalBodyMesh; // 숨기기 데이터가 이 몸 기준이 아니면 원래 몸
 
         // 겉옷이 덮는 곳의 상의 숨기기 — 겉옷이 없으면 원래 상의
         if (ArmorObjects.TryGetValue(EEquipSlotType.Top, out EquipItem_Armor top) && top != null)

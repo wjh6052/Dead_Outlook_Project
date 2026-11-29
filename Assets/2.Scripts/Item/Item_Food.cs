@@ -106,6 +106,17 @@ public class Item_Food : Item
         food.AddFreshnessUnits(moving, movingDurability);
     }
 
+    // 총 무게 — 나눠 먹는 음식은 개마다 남은 양 비율만큼
+    public override float GetTotalWeight()
+    {
+        if (!CanEatPartial || MaxDurability <= 0f) return base.GetTotalWeight();
+
+        SyncFreshness();
+        float total = 0f;
+        foreach (float durability in Durability) total += Weight * durability / MaxDurability;
+        return total;
+    }
+
     // 신선도 값들을 개수만큼 추가 — 정렬 위치에 넣음
     private void AddFreshnessUnits(List<float> values, List<float> durabilities)
     {
@@ -153,6 +164,22 @@ public class Item_Food : Item
         Freshness.Insert(0, value);
         Durability.Insert(0, durability);
         return true;
+    }
+
+    // 다음에 먹을 개(맨 앞)의 남은 내구도
+    public float GetFrontDurability()
+    {
+        SyncFreshness();
+        return Durability.Count > 0 ? Durability[0] : 0f;
+    }
+
+    // 맨 앞 개의 내구도 줄이기 — 다 비었으면 true
+    public bool UseFrontDurability(float amount)
+    {
+        SyncFreshness();
+        if (Durability.Count == 0) return false;
+        Durability[0] = Mathf.Max(0f, Durability[0] - amount);
+        return Durability[0] <= 0.01f;
     }
 
     // 신선도 → 상태

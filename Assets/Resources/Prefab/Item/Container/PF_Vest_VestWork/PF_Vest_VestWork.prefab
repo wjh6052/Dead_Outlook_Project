@@ -66,6 +66,7 @@ MonoBehaviour:
     <IsRotated>k__BackingField: 0
     <Icon>k__BackingField: {fileID: 0}
     <Prefab>k__BackingField: {fileID: 0}
+  DropTime: 0
 --- !u!54 &5084641687514943958
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -225,7 +226,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 1
   m_CookingOptions: 30
-  m_Mesh: {fileID: 6102412049201850584, guid: f279cc3c772a4024abdf5f2d0d83e35b, type: 3}
+  m_Mesh: {fileID: -5638408778426656404, guid: 88ce607f8d8146f438009552b9ad880c, type: 3}
 --- !u!4 &7243705666700685925 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3770523930465802994, guid: 10b1633dd1717694d9c3342526dd8fac, type: 3}

@@ -119,6 +119,26 @@
             "ExpireHours": 300.0,
             "MaxDurability": 100.0,
             "CanEatPartial": false
+        },
+        {
+            "ItemType": "Food",
+            "Rarity": "Normal",
+            "ID": "Food_EggHamSandwich",
+            "Name": "에그햄 샌드위치",
+            "Description": "계란 샐러드와 햄이 들어간 편의점 샌드위치. 금방 상하므로 빨리 먹어야 한다.",
+            "Weight": 0.15000000596046449,
+            "MaxStack": 2,
+            "TileSizeX": 1,
+            "TileSizeY": 2,
+            "IconKey": "Prefab/Item/Food/PF_EggHamSandwich/Icon_EggHamSandwich",
+            "PrefabKey": "Prefab/Item/Food/PF_EggHamSandwich/PF_EggHamSandwich",
+            "HungerAmount": 45.0,
+            "ThirstAmount": -5.0,
+            "UseTime": 5.0,
+            "EatType": "Eat",
+            "ExpireHours": 18.0,
+            "MaxDurability": 100.0,
+            "CanEatPartial": false
         }
     ]
 }

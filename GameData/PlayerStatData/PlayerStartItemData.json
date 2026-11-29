@@ -1,0 +1,63 @@
+{
+    "Characters": [
+        {
+            "Character": "대학생",
+            "Equips": [
+                {
+                    "Slot": 7,
+                    "ID": "Armor_White_T-shirt"
+                },
+                {
+                    "Slot": 8,
+                    "ID": "Armor_Blue_Jeans"
+                },
+                {
+                    "Slot": 9,
+                    "ID": "Armor_Canvas_Sneakers"
+                }
+            ]
+        },
+        {
+            "Character": "역무원",
+            "Equips": [
+                {
+                    "Slot": 7,
+                    "ID": "Armor_Station_Uniform_Shirt"
+                },
+                {
+                    "Slot": 8,
+                    "ID": "Armor_Station_Slacks"
+                },
+                {
+                    "Slot": 9,
+                    "ID": "Armor_Pumps"
+                }
+            ]
+        },
+        {
+            "Character": "철도경찰",
+            "Equips": [
+                {
+                    "Slot": 5,
+                    "ID": "Armor_Railway_Police_Cap"
+                },
+                {
+                    "Slot": 7,
+                    "ID": "Armor_Police_Uniform_Shirt"
+                },
+                {
+                    "Slot": 8,
+                    "ID": "Armor_Police_Uniform_Trousers"
+                },
+                {
+                    "Slot": 9,
+                    "ID": "Armor_Tactical_Boots"
+                },
+                {
+                    "Slot": 0,
+                    "ID": "Container_Vest_RailwayPoliceVest"
+                }
+            ]
+        }
+    ]
+}

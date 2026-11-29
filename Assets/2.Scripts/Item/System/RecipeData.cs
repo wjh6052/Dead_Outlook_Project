@@ -13,9 +13,12 @@ public class FRecipeMaterial
 [Serializable]
 public class FRecipe
 {
-    public string                Result;                                         // 제작할 물건 (예: Box_Fridge — PF_H_ 뒤 이름)
+    public string                Result;                                         // 제작할 물건 (예: Fridge — EHideoutBoxType 이름, 프리팹 PF_H_{종류}_{이름})
     public string                Name;                                           // 화면에 보일 이름 (예: 냉장고)
+    public bool                  CanCraft;                                       // 제작 가능 — 제작 탭에 표시 (C열)
+    public bool                  CanDemolish;                                    // 해체 가능 (D열)
     public List<FRecipeMaterial> Materials = new List<FRecipeMaterial>(); // 재료 목록
+    public List<FRecipeMaterial> DemolishItems = new List<FRecipeMaterial>(); // 해체하면 나오는 아이템 · 개수
 
     [NonSerialized] public EHideoutBoxType BoxType; // 제작할 상자 종류 (불러올 때 Result에서 변환)
 }

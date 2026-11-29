@@ -16,7 +16,8 @@ public enum EItemType // 아이템 타입 열거형
     Tool,         // 도구
     Food,         // 음식
     Medical,      // 의료
-    Container     // 컨테이너 (가방, 벨트, 상자 등)
+    Container,    // 컨테이너 (가방, 벨트, 상자 등)
+    Throwable     // 던지는 아이템 (유리병 등, 오른쪽 허리 칸)
 }
 
 public enum ERarity // 희귀도 열거형
@@ -137,7 +138,7 @@ public class Item
     }
 
     // 가방 자체 무게 + 내부 아이템 총 무게 반환 (안쪽 칸이 없으면 무게 × 수량)
-    public float GetTotalWeight()
+    public virtual float GetTotalWeight()
     {
         if (InnerInventory == null) return Weight * Amount;
 

@@ -1,0 +1,34 @@
+{
+    "Items": [
+        {
+            "ItemType": "Throwable",
+            "Rarity": "Normal",
+            "ID": "Throwable_Glass_Bottle",
+            "Name": "유리병",
+            "Description": "빈 유리병. 던지면 깨지는 소리로 좀비를 유인할 수 있다.",
+            "Weight": 0.30000001192092898,
+            "MaxStack": 3,
+            "TileSizeX": 1,
+            "TileSizeY": 2,
+            "IconKey": "Prefab/Item/Throwable/PF_Glass_Bottle/Icon_Glass_Bottle",
+            "PrefabKey": "Prefab/Item/Throwable/PF_Glass_Bottle/PF_Glass_Bottle",
+            "ThrowForce": 10.0,
+            "NoiseType": "GlassBreak"
+        },
+        {
+            "ItemType": "Throwable",
+            "Rarity": "Normal",
+            "ID": "Throwable_Aluminum_Can",
+            "Name": "알루미늄 캔",
+            "Description": "빈 알루미늄 캔. 던지면 구르는 소리로 좀비를 유인한다.",
+            "Weight": 0.05000000074505806,
+            "MaxStack": 5,
+            "TileSizeX": 1,
+            "TileSizeY": 1,
+            "IconKey": "Prefab/Item/Throwable/PF_Aluminum_Can/Icon_Aluminum_Can",
+            "PrefabKey": "Prefab/Item/Throwable/PF_Aluminum_Can/PF_Aluminum_Can",
+            "ThrowForce": 12.0,
+            "NoiseType": "GlassBreak"
+        }
+    ]
+}

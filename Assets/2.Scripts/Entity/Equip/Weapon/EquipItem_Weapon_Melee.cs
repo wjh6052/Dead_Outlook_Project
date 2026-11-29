@@ -18,6 +18,8 @@ public class EquipItem_Weapon_Melee : EquipItem_Weapon
     {
         IsHitBoxOn = isOn;
         if (isOn) HitTargets.Clear();
+        // 지금 안 씀 — 무기 소리 넣을 때 되살림
+        // if (isOn && WeaponData is Item_Weapon_Melee melee) Mgr_Sound.Inst.PlayWeapon(EWeaponSoundType.Swing, melee.WeaponMeleeType, transform.position); // 휘두르기 소리
     }
 
     private void OnTriggerEnter(Collider other)
@@ -30,6 +32,10 @@ public class EquipItem_Weapon_Melee : EquipItem_Weapon
         if (damageable == null) return;
 
         HitTargets.Add(other);
-        damageable.TakeDamage(WeaponData.Damage, gameObject, Owner);
+        Character_Player player = Owner.GetComponent<Character_Player>();
+        float power = player != null ? player.AttackPower : 1f; // 플레이어 공격력 배율 (플레이어가 아니면 1)
+        damageable.TakeDamage(WeaponData.Damage * power, gameObject, Owner);
+        // 지금 안 씀 — 무기 소리 넣을 때 되살림
+        // if (WeaponData is Item_Weapon_Melee melee) Mgr_Sound.Inst.PlayWeapon(EWeaponSoundType.Hit, melee.WeaponMeleeType, transform.position); // 살 타격 소리
     }
 }

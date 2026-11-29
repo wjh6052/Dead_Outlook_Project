@@ -19,12 +19,16 @@ public class Mgr_Hideout : MonoBehaviour
     public bool CanBuildHere => Mgr_Map.Inst.CurrentMap is MapController_Hideout; // 제작 · 설치 가능한 곳인지 (은신처에서만)
 
     public EBuildType               BuildType   { get; private set; } // 지금 설치 모드 종류
-    public Interactable_Box_Hideout BuildPrefab { get; private set; } // 설치할 상자 프리팹 (해체면 null)
+    public Interactable_Hideout BuildPrefab { get; private set; } // 설치할 상자 프리팹 (해체면 null)
     public MapController_Hideout    BuildMap    { get; private set; } // 설치 중인 은신처 맵 (설치 모드 아니면 null)
-    public Interactable_Box_Hideout MoveBox     { get; private set; } // 이동 모드에서 고른 상자 (고르기 전이면 null)
+    public Interactable_Hideout MoveBox     { get; private set; } // 이동 모드에서 고른 상자 (고르기 전이면 null)
 
     public int BuildRotation { get; private set; } // 설치물 회전 단계 (0~3, 1단계 = 90도)
     public void RotateBuild() { BuildRotation = (BuildRotation + 1) % 4; }
+
+    public bool IsFreeCraft { get; private set; } // 재료 사용 안 함 — 어드민 테스트용 (저장 안 함, 해체해도 재료 안 돌려줌)
+    public void SetFreeCraft(bool isOn) { IsFreeCraft = isOn; }
+    private bool UseFreeCraft => IsFreeCraft && Mgr_Game.Inst.IsAdmin; // 어드민일 때만 적용
 
     private void Awake()
     {
@@ -38,18 +42,31 @@ public class Mgr_Hideout : MonoBehaviour
         yield break;
     }
 
-    // 종류로 상자 프리팹 찾기 — Prefab/Hideout/Box/PF_H_Box_{종류}, 실패하면 null + 이유
-    public Interactable_Box_Hideout GetBoxPrefab(EHideoutBoxType type, out string error)
+    private const string PrefabRoot = "Prefab/Hideout"; // 가구 프리팹 폴더 (Resources 기준, 종류별 하위 폴더 Box · Fridge · Furniture · Bedding)
+    private Dictionary<EHideoutBoxType, Interactable_Hideout> BoxPrefabs; // 제작할 물건별 프리팹 — 처음 찾을 때 PrefabRoot 아래 전부 읽음
+
+    // 종류로 상자 프리팹 찾기 — Prefab/Hideout 아래 어느 폴더든 BoxType으로, 실패하면 null + 이유
+    public Interactable_Hideout GetBoxPrefab(EHideoutBoxType type, out string error)
     {
         error = "";
+        if (BoxPrefabs == null) LoadBoxPrefabs();
 
-        GameObject go = Resources.Load<GameObject>($"Prefab/Hideout/Box/PF_H_Box_{type}");
-        if (go == null) { error = $"프리팹 없음 — PF_H_Box_{type}"; return null; }
-
-        Interactable_Box_Hideout prefab = go.GetComponent<Interactable_Box_Hideout>();
-        if (prefab == null) { error = $"Interactable_Box_Hideout 없음 — PF_H_Box_{type}"; return null; }
-
+        if (!BoxPrefabs.TryGetValue(type, out Interactable_Hideout prefab)) { error = $"프리팹 없음 — PF_H_{{종류}}_{type} ({PrefabRoot} 아래)"; return null; }
         return prefab;
+    }
+
+    // Prefab/Hideout 아래 가구 프리팹을 종류별로 기억 — 같은 종류가 둘이면 경고 후 먼저 찾은 것
+    private void LoadBoxPrefabs()
+    {
+        BoxPrefabs = new Dictionary<EHideoutBoxType, Interactable_Hideout>();
+        foreach (GameObject go in Resources.LoadAll<GameObject>(PrefabRoot))
+        {
+            Interactable_Hideout prefab = go.GetComponent<Interactable_Hideout>();
+            if (prefab == null) continue; // 가구가 아닌 프리팹
+
+            if (BoxPrefabs.ContainsKey(prefab.BoxType)) { Debug.LogWarning($"[Mgr_Hideout] 같은 종류 프리팹이 둘 — {prefab.BoxType}: {BoxPrefabs[prefab.BoxType].name} · {go.name}"); continue; }
+            BoxPrefabs[prefab.BoxType] = prefab;
+        }
     }
 
 
@@ -80,15 +97,15 @@ public class Mgr_Hideout : MonoBehaviour
     {
         error = "";
         if (BuildMap == null) return false;                                        // 설치 모드 아님
-        if (BuildType == EBuildType.Demolish) // 해체 — 빈 상자만, 성공하면 상자 자리에 재료 떨구기
+        if (BuildType == EBuildType.Demolish) // 해체 — 해체 가능한 빈 상자만, 성공하면 해체 결과를 소지품에
         {
-            Interactable_Box_Hideout target = BuildMap.DemolishTarget;
+            Interactable_Hideout target = BuildMap.DemolishTarget;
             if (target == null) return false; // 바라보는 상자 없음
 
-            EHideoutBoxType boxType = target.BoxType;            // 삭제 전에 종류 · 위치 저장
-            Vector3         center  = target.transform.position;
+            FRecipe recipe = Mgr_Item.Inst.GetRecipe(target.BoxType.ToString()); // 삭제 전에 종류로 레시피 찾기
+            if (recipe != null && !recipe.CanDemolish) { error = "해체할 수 없는 가구입니다"; return false; } // 시트 D열
             if (!BuildMap.RemoveBox(out error)) return false;
-            DropMaterials($"Box_{boxType}", center);
+            if (!UseFreeCraft) GiveDemolishItems(recipe); // 무료 제작 중엔 안 줌 (공짜 재료 방지)
             return true;
         }
 
@@ -96,10 +113,10 @@ public class Mgr_Hideout : MonoBehaviour
         {
             if (MoveBox == null)
             {
-                Interactable_Box_Hideout target = BuildMap.DemolishTarget;
+                Interactable_Hideout target = BuildMap.DemolishTarget;
                 if (target == null) return false; // 바라보는 상자 없음
 
-                Interactable_Box_Hideout prefab = GetBoxPrefab(target.BoxType, out error); // 미리보기용
+                Interactable_Hideout prefab = GetBoxPrefab(target.BoxType, out error); // 미리보기용
                 if (prefab == null) return false;
 
                 MoveBox       = target;
@@ -112,10 +129,10 @@ public class Mgr_Hideout : MonoBehaviour
         }
 
         // 설치 — 재료 확인 → 설치 → 재료 빼기 (설치 실패면 재료 그대로)
-        string furnitureId = $"Box_{BuildPrefab.BoxType}";
+        string furnitureId = BuildPrefab.BoxType.ToString(); // 레시피 시트 A열 이름
         if (!CanCraft(furnitureId, out error)) return false;
         if (!BuildMap.PlaceBox(BuildPrefab, BuildRotation, out error)) return false;
-        ConsumeMaterials(furnitureId);
+        if (!UseFreeCraft) ConsumeMaterials(furnitureId); // 무료 제작 — 재료 그대로
         return true;
     }
 
@@ -138,6 +155,7 @@ public class Mgr_Hideout : MonoBehaviour
         error = "";
         FRecipe recipe = Mgr_Item.Inst.GetRecipe(furnitureId);
         if (recipe == null) { error = $"레시피 없음 — {furnitureId}"; return false; }
+        if (UseFreeCraft) return true; // 무료 제작 — 재료 검사 안 함
 
         List<InventoryData> sources = GetMaterialSources();
         foreach (FRecipeMaterial material in recipe.Materials)
@@ -181,31 +199,13 @@ public class Mgr_Hideout : MonoBehaviour
         }
     }
 
-    private const float DropHeight = 0.5f; // 해체 재료 생성 높이 (상자 바닥 기준, m)
-    private const float DropSpread = 0.3f; // 해체 재료 흩어짐 범위 (±, m)
-
-    // 재료 떨구기 — 레시피 재료 전부를 center 주변 바닥에 생성 (MaxStack 넘으면 여러 묶음, 해체 성공 후 호출)
-    private void DropMaterials(string furnitureId, Vector3 center)
+    // 해체 결과 지급 — 레시피의 해체 아이템(시트 O~X열)을 소지품에, 자리가 없으면 플레이어 앞에 (해체 성공 후 호출)
+    private void GiveDemolishItems(FRecipe recipe)
     {
-        FRecipe recipe = Mgr_Item.Inst.GetRecipe(furnitureId);
-        if (recipe == null) { Debug.LogWarning($"[Mgr_Hideout] 해체 재료 없음 — 레시피 없음 {furnitureId}"); return; }
+        if (recipe == null) return; // 레시피 없는 가구 — 나오는 것 없음
 
-        foreach (FRecipeMaterial material in recipe.Materials)
-        {
-            int left = material.Count;
-            while (left > 0)
-            {
-                Item item = Mgr_Item.Inst.GetItem(material.ID);
-                if (item == null) { Debug.LogWarning($"[Mgr_Hideout] 없는 재료 ID: {material.ID}"); break; }
-
-                int amount = item.HasAmount ? Mathf.Min(left, Mathf.Max(1, item.MaxStack)) : 1; // 한 묶음 수량
-                if (item.HasAmount) item.SetAmount(amount);
-
-                Vector3 offset = new Vector3(Random.Range(-DropSpread, DropSpread), DropHeight, Random.Range(-DropSpread, DropSpread));
-                Mgr_Item.Inst.SpawnItem(item, center + offset); // 현재 맵(은신처)에 생성 · 등록
-                left -= amount;
-            }
-        }
+        foreach (FRecipeMaterial demolishItem in recipe.DemolishItems)
+            Character_Player.Inst.InventoryComp.GiveItem(demolishItem.ID, demolishItem.Count); // 최대 스택씩 나눠 넣음 · 남으면 앞에 생성
     }
 
     // 재료를 찾을 곳 — 플레이어 주머니 · 조끼 · 가방, 은신처면 상자들 (빼는 순서와 같음)
@@ -217,8 +217,8 @@ public class Mgr_Hideout : MonoBehaviour
         if (inventory != null) sources.AddRange(inventory.GetCarryInventories()); // 옷 주머니 · 조끼 · 가방
 
         if (Mgr_Map.Inst.CurrentMap is MapController_Hideout hideout)
-            foreach (Interactable_Box_Hideout box in hideout.Boxes)
-                if (box != null && box.BoxInventory != null) sources.Add(box.BoxInventory);
+            foreach (Interactable_Hideout box in hideout.Boxes)
+                if (box != null && box is IBoxStorage storage && storage.BoxInventory != null) sources.Add(storage.BoxInventory); // 보관 칸 있는 가구만
 
         return sources;
     }

@@ -11,7 +11,7 @@ public class Mgr_Item : MonoBehaviour
     [SerializeField] private List<Item>     DebugItems     = new List<Item>();     // 디버그용 인스펙터 확인
     [SerializeField] private List<Item_Container> DebugBagItems  = new List<Item_Container>(); // 가방 아이템 디버그용
 
-    private Dictionary<string, FRecipe>          Recipes      = new Dictionary<string, FRecipe>();          // 제작할 물건별 레시피 (예: Box_Fridge)
+    private Dictionary<string, FRecipe>          Recipes      = new Dictionary<string, FRecipe>();          // 제작할 물건별 레시피 (예: Fridge)
     [SerializeField] private List<FRecipe>       DebugRecipes = new List<FRecipe>();                       // 디버그용 인스펙터 확인
 
 
@@ -44,13 +44,13 @@ public class Mgr_Item : MonoBehaviour
     }
 
 
-    // 월드에 아이템 스폰 — map을 넘기면 그 맵에, 없으면 현재 맵에 등록
-    public void SpawnItem(Item item, Vector3 pos)
+    // 월드에 아이템 스폰 — map을 넘기면 그 맵에, 없으면 현재 맵에 등록, 만든 아이템 반환 (실패 null)
+    public Interactable_Item SpawnItem(Item item, Vector3 pos)
     {
         if (item?.Prefab == null)
         {
             Debug.LogWarning($"[Mgr_Item] SpawnItem 실패 — {item?.Name} 프리팹 없음");
-            return;
+            return null;
         }
 
         GameObject go = Instantiate(item.Prefab, pos, Quaternion.identity);
@@ -64,6 +64,7 @@ public class Mgr_Item : MonoBehaviour
             SceneManager.MoveGameObjectToScene(go, map.gameObject.scene); // 현재 맵 씬으로 이동
             map.AddDropItem(worldItem);
         }
+        return worldItem;
     }
 
 
@@ -96,6 +97,7 @@ public class Mgr_Item : MonoBehaviour
 
             item.SetAmount(save.Amount);
             if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
+            if (item is Item_Armor armor) armor.LoadDurability(save.Durability);           // 옷이면 내구도
             item.SetSlot(save.SlotX, save.SlotY);
             if (save.IsRotated) item.ToggleRotation();
 
@@ -131,7 +133,9 @@ public class Mgr_Item : MonoBehaviour
             LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
             Item_Armor armor = new Item_Armor(rarity, dto.ID, dto.Name, dto.Description,
                                               dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab,
-                                              Enum.Parse<EArmorType>(dto.ArmorType), dto.GridWidth, dto.GridHeight);
+                                              Enum.Parse<EArmorType>(dto.ArmorType),
+                                              Enum.TryParse(dto.FootwearType, out EFootwearType footwear) ? footwear : EFootwearType.Barefoot, // 빈 값은 맨발
+                                              dto.Defense, dto.MaxDurability, dto.RepairAmount, dto.TearCloth, dto.GridWidth, dto.GridHeight);
             armor.SetWornPrefab(LoadWornPrefab(dto, prefab));
             Add(armor);
         }
@@ -175,6 +179,15 @@ public class Mgr_Item : MonoBehaviour
                               dto.MaxDurability, dto.CanEatPartial));
         }
 
+        // 던지는 아이템
+        foreach (ItemDataDTO_Throwable dto in LoadList<ItemDataDTO_Throwable>(EItemType.Throwable))
+        {
+            LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
+            Add(new Item_Throwable(rarity, dto.ID, dto.Name, dto.Description,
+                                   dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab,
+                                   dto.ThrowForce, Enum.Parse<ENoiseType>(dto.NoiseType)));
+        }
+
         // 컨테이너
         foreach (ItemDataDTO_Container dto in LoadList<ItemDataDTO_Container>(EItemType.Container))
         {
@@ -194,7 +207,7 @@ public class Mgr_Item : MonoBehaviour
         string path = GetItemDataPath(itemType);
         if (!File.Exists(path))
         {
-            Debug.LogWarning($"[Mgr_Item] ItemData_{itemType}.json 없음 — Tools/Dead Outlook/구글시트 업데이트 실행 필요: {path}");
+            Debug.LogWarning($"[Mgr_Item] ItemData_{itemType}.json 없음 — Tools/Dead Outlook/데이터/구글시트 업데이트 실행 필요: {path}");
             return new List<T>();
         }
 
@@ -272,7 +285,7 @@ public class Mgr_Item : MonoBehaviour
 
     #region 레시피
 
-    // 제작할 물건의 레시피 (예: Box_Fridge) — 없으면 null
+    // 제작할 물건의 레시피 (예: Fridge) — 없으면 null
     public FRecipe GetRecipe(string furnitureId)
     {
         Recipes.TryGetValue(furnitureId, out FRecipe recipe);
@@ -285,6 +298,13 @@ public class Mgr_Item : MonoBehaviour
         return Recipes.Values;
     }
 
+    // 제작 가능한 레시피만 (시트 C열) — 제작 탭 목록용
+    public IEnumerable<FRecipe> GetCraftRecipes()
+    {
+        foreach (FRecipe recipe in Recipes.Values)
+            if (recipe.CanCraft) yield return recipe;
+    }
+
     // HideoutFurniture_RecipeData.json 불러오기 — 제작할 물건 · 재료 ID 확인 (틀리면 경고)
     private void LoadRecipes()
     {
@@ -294,7 +314,7 @@ public class Mgr_Item : MonoBehaviour
         string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "GameData", "RecipeData", "HideoutFurniture_RecipeData.json"); // {게임 폴더}/GameData/RecipeData/HideoutFurniture_RecipeData.json
         if (!File.Exists(path))
         {
-            Debug.LogWarning($"[Mgr_Item] HideoutFurniture_RecipeData.json 없음 — Tools/Dead Outlook/구글시트 업데이트 실행 필요: {path}");
+            Debug.LogWarning($"[Mgr_Item] HideoutFurniture_RecipeData.json 없음 — Tools/Dead Outlook/데이터/구글시트 업데이트 실행 필요: {path}");
             return;
         }
 
@@ -304,13 +324,8 @@ public class Mgr_Item : MonoBehaviour
 
         foreach (FRecipe recipe in data.Recipes)
         {
-            // 제작할 물건 — 지금은 상자(Box_{EHideoutBoxType})만, 아니면 건너뜀
-            if (!recipe.Result.StartsWith("Box_"))
-            {
-                Debug.LogWarning($"[Mgr_Item] 레시피 제작할 물건 — 상자(Box_)만 가능: {recipe.Result}");
-                continue;
-            }
-            if (!Enum.TryParse(recipe.Result.Substring("Box_".Length), out EHideoutBoxType boxType))
+            // 제작할 물건 — 은신처 가구 이름(EHideoutBoxType)만, 아니면 건너뜀
+            if (!Enum.TryParse(recipe.Result, out EHideoutBoxType boxType))
             {
                 Debug.LogWarning($"[Mgr_Item] 레시피 제작할 물건 없음 — {recipe.Result}");
                 continue;

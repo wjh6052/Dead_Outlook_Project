@@ -30,6 +30,8 @@ public struct FArmorFitBox
     public Quaternion Rotation; // 회전
     [Tooltip("가로 · 높이 · 깊이 (m)")]
     public Vector3 Size; // 크기
+    [Tooltip("동그란 범위 — 크기 X가 지름")]
+    public bool IsSphere; // 구
 }
 
 // 옷에 맞춘 본 하나 — 옷 메쉬 기준
@@ -44,6 +46,8 @@ public struct FArmorFitBone
     public Quaternion Rotation; // 회전
     [Tooltip("이 본이 메쉬를 당기는 캡슐 반지름 (m)")]
     public float Radius; // 당기는 범위
+    [Tooltip("팔 · 다리 길이의 1/6, 1/2, 5/6 지점 반지름 배율. 모두 0이면 단일 반지름")]
+    public Vector3 RadiusProfile; // 시작 · 중간 · 끝 구간 반지름 배율
     [Tooltip("캡슐을 본 시작 쪽으로 늘린 길이 (m), 음수면 줄임")]
     public float StartExtend; // 본 시작 쪽 길이
     [Tooltip("캡슐을 본 끝 쪽으로 늘린 길이 (m), 음수면 줄임")]
@@ -54,6 +58,8 @@ public struct FArmorFitBone
     public float Width; // 박스 가로
     [Tooltip("박스 깊이 (m)")]
     public float Depth; // 박스 깊이
+    [Tooltip("몸통 박스 중심이 본 축에서 오른쪽 · 앞쪽으로 이동한 거리 (m)")]
+    public Vector2 BoxCenterOffset; // 본 기준 박스 중심
     [Tooltip("이 본에 더 붙인 박스")]
     public List<FArmorFitBox> Boxes; // 추가 박스
     [Tooltip("이 본을 따르는 옷을 본에서 밀어낼 거리 (m), 음수면 당김")]
@@ -66,6 +72,9 @@ public class EquipItem_Armor : EquipItem
     [Header("입는 메쉬")]
     [Tooltip("입었을 때 쓰는 메쉬 — Equip Item Setting에서 저장하면 생성")]
     public Mesh WornMesh; // 입는 메쉬
+    [HideInInspector] public Mesh ColliderFitBody; // 콜라이더로 이미 맞춘 기준 몸
+    [HideInInspector] public Material[] ColliderFitMaterials; // 착용 원본의 서브메시별 재질
+    [HideInInspector] public Vector3 ColliderFitScale = Vector3.one; // 배치 화면의 옷 크기
     [Tooltip("입는 메쉬의 뼈 이름 (순서 = 메쉬의 뼈 번호)")]
     public string[] WornBoneNames; // 뼈 이름
     [Tooltip("마네킹에 맞춘 메쉬 위치")]
@@ -97,6 +106,8 @@ public class EquipItem_Armor : EquipItem
     public void SetLayerData(int[] vertexBodyTriangles, int[] coverBodyTriangles) { VertexBodyTriangles = vertexBodyTriangles; CoverBodyTriangles = coverBodyTriangles; }
 
     private SkinnedMeshRenderer WornSkin; // 몸에 연결된 입는 메쉬 (BindToBody에서 생성)
+    private Mesh FittedMesh; // 겉옷을 벗었을 때 복원할 체형별 메쉬
+    private ArmorClothCollision ClothCollision; // 착용한 옷의 자세별 몸 충돌
 
 
     // 맞춘 결과 저장 — Equip Item Setting에서 호출
@@ -111,7 +122,7 @@ public class EquipItem_Armor : EquipItem
     }
 
     // 몸의 뼈에 연결 — 바닥용 메쉬를 끄고 입는 메쉬 표시, 없는 뼈가 있으면 연결하지 않고 false
-    public bool BindToBody(SkinnedMeshRenderer body)
+    public bool BindToBody(SkinnedMeshRenderer body, Mesh originalBody = null)
     {
         if (WornMesh == null || WornBoneNames == null) return false;
 
@@ -129,7 +140,7 @@ public class EquipItem_Armor : EquipItem
         }
 
         // 바닥용 메쉬 끄기
-        Material[] materials = null;
+        Material[] materials = ColliderFitBody != null && ColliderFitMaterials != null && ColliderFitMaterials.Length > 0 ? ColliderFitMaterials : null;
         foreach (MeshRenderer floorRenderer in GetComponentsInChildren<MeshRenderer>(true))
         {
             if (materials == null) materials = floorRenderer.sharedMaterials;
@@ -141,14 +152,27 @@ public class EquipItem_Armor : EquipItem
         wornObject.layer = gameObject.layer;
 
         SkinnedMeshRenderer skin = wornObject.AddComponent<SkinnedMeshRenderer>();
-        skin.sharedMesh        = WornMesh;
+        Mesh targetBody = originalBody != null ? originalBody : body.sharedMesh;
+        EArmorType armorType = ItemData is Item_Armor armor ? armor.ArmorType : EArmorType.Top;
+        FittedMesh = ArmorBodyFit.Fit(WornMesh, bones, body, targetBody, armorType, true, ColliderFitBody); // 기준 몸(마네킹)도 다른 몸과 같은 맞춤을 거침
+        skin.sharedMesh        = FittedMesh;
         skin.bones             = bones;
         skin.rootBone          = body.rootBone;
         skin.localBounds       = body.localBounds; // 화면 밖 판정을 몸과 같게
         skin.shadowCastingMode = body.shadowCastingMode;
         if (materials != null) skin.sharedMaterials = materials;
         WornSkin = skin;
+        ClothCollision = AddClothCollision(armorType, skin, body, targetBody);
         return true;
+    }
+
+    // 게임과 맞춤 화면 모두 같은 종류의 옷에 몸 충돌을 적용
+    public static ArmorClothCollision AddClothCollision(EArmorType type, SkinnedMeshRenderer garment, SkinnedMeshRenderer body, Mesh originalBody)
+    {
+        if (type != EArmorType.Top && type != EArmorType.Outer && type != EArmorType.Bottom) return null;
+        ArmorClothCollision collision = garment.gameObject.AddComponent<ArmorClothCollision>();
+        collision.Initialize(garment, body, originalBody);
+        return collision;
     }
 
     // 바깥 옷이 덮는 곳의 이 옷 숨기기 — cover가 null이면 원래 입는 메쉬 (InventoryComponent/RefreshBodyHide에서 호출)
@@ -156,6 +180,8 @@ public class EquipItem_Armor : EquipItem
     {
         if (WornSkin == null) return; // 몸에 연결 안 됨
 
-        WornSkin.sharedMesh = cover == null ? WornMesh : BodyHide.GetCoveredMesh(WornMesh, VertexBodyTriangles, cover);
+        Mesh source = cover == null ? FittedMesh : BodyHide.GetCoveredMesh(FittedMesh, VertexBodyTriangles, cover);
+        if (ClothCollision != null) ClothCollision.SetSourceMesh(source);
+        else WornSkin.sharedMesh = source;
     }
 }

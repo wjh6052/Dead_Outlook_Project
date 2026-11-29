@@ -6,10 +6,10 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
-// 필드 NavMesh 굽기 — 맵 씬의 렌더 메쉬로 로딩 중 생성 · 나갈 때 삭제 (설정값은 Test_Scene의 Nav와 동일)
+// 필드 NavMesh 굽기 — 맵 씬의 콜라이더로 로딩 중 생성 · 나갈 때 삭제 (설정값은 Test_Scene의 Nav와 동일)
 public class FieldNavMeshBaker
 {
-    private const NavMeshCollectGeometry BakeGeometry = NavMeshCollectGeometry.RenderMeshes; // 렌더 메쉬 기준
+    private const NavMeshCollectGeometry BakeGeometry = NavMeshCollectGeometry.PhysicsColliders; // 콜라이더 기준 (Read/Write 불필요)
 
     private const int   AgentTypeId   = 0;  // Humanoid
     private const int   BakeLayerMask = 1;  // Default 레이어만
@@ -73,7 +73,7 @@ public class FieldNavMeshBaker
                 surface.enabled = false;
     }
 
-    // 이 씬의 렌더 메쉬 모으기
+    // 이 씬의 콜라이더 모으기
     private List<NavMeshBuildSource> CollectSources(Scene scene)
     {
         List<NavMeshBuildSource> result  = new List<NavMeshBuildSource>();
@@ -88,7 +88,7 @@ public class FieldNavMeshBaker
         return result;
     }
 
-    // 굽는 범위 — 켜진 렌더 메쉬 전체 + 여유
+    // 굽는 범위 — 켜진 콜라이더 전체 + 여유 (트리거 제외)
     private bool TryGetBounds(Scene scene, out Bounds bounds)
     {
         bool hasBounds = false;
@@ -96,12 +96,12 @@ public class FieldNavMeshBaker
 
         foreach (GameObject root in scene.GetRootGameObjects())
         {
-            foreach (MeshRenderer meshRenderer in root.GetComponentsInChildren<MeshRenderer>())
+            foreach (Collider col in root.GetComponentsInChildren<Collider>())
             {
-                if (!meshRenderer.enabled || (BakeLayerMask & (1 << meshRenderer.gameObject.layer)) == 0) continue;
+                if (!col.enabled || col.isTrigger || (BakeLayerMask & (1 << col.gameObject.layer)) == 0) continue;
 
-                if (!hasBounds) { bounds = meshRenderer.bounds; hasBounds = true; }
-                else            bounds.Encapsulate(meshRenderer.bounds);
+                if (!hasBounds) { bounds = col.bounds; hasBounds = true; }
+                else            bounds.Encapsulate(col.bounds);
             }
         }
 

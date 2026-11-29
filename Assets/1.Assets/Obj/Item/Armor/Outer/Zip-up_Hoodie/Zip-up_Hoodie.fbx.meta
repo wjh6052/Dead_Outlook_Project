@@ -3,7 +3,12 @@ guid: 5b7c5da42b221584c929f0cbc5b3b826
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Zip-up_Hoodie_Material
+    second: {fileID: 2100000, guid: 391e8cba8af3599ca97c8be4ca163018, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

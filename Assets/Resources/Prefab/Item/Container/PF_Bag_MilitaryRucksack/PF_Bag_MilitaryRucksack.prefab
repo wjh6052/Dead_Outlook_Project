@@ -1,0 +1,222 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &426349096951338981
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 646594506447575075}
+  - component: {fileID: 5633407816385539152}
+  - component: {fileID: 1980192230988880603}
+  - component: {fileID: 1336495606363386497}
+  m_Layer: 7
+  m_Name: PF_Bag_MilitaryRucksack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &646594506447575075
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426349096951338981}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7828867477914175622}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5633407816385539152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426349096951338981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94be69b56e71f154db911fe2ffda4027, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable_Item
+  InteractUIOffset: {x: 0, y: 0, z: 0}
+  InteractText: 
+  ShowInteractUIOffsetGizmo: 0
+  ItemData:
+    <ItemType>k__BackingField: 0
+    <Rarity>k__BackingField: 0
+    <ID>k__BackingField: 
+    <Name>k__BackingField: 
+    <Description>k__BackingField: 
+    <Weight>k__BackingField: 0
+    <MaxStack>k__BackingField: 0
+    <TileSizeX>k__BackingField: 0
+    <TileSizeY>k__BackingField: 0
+    <Amount>k__BackingField: 0
+    <SlotX>k__BackingField: 0
+    <SlotY>k__BackingField: 0
+    <IsRotated>k__BackingField: 0
+    <Icon>k__BackingField: {fileID: 0}
+    <Prefab>k__BackingField: {fileID: 0}
+  DropTime: 0
+--- !u!54 &1980192230988880603
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426349096951338981}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &1336495606363386497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426349096951338981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29e2ead810634aa40a02ef8c28f434e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EquipItem_Container_Bag
+  ItemData:
+    <ItemType>k__BackingField: 0
+    <Rarity>k__BackingField: 0
+    <ID>k__BackingField: 
+    <Name>k__BackingField: 
+    <Description>k__BackingField: 
+    <Weight>k__BackingField: 0
+    <MaxStack>k__BackingField: 0
+    <TileSizeX>k__BackingField: 0
+    <TileSizeY>k__BackingField: 0
+    <Amount>k__BackingField: 0
+    <SlotX>k__BackingField: 0
+    <SlotY>k__BackingField: 0
+    <IsRotated>k__BackingField: 0
+    <Icon>k__BackingField: {fileID: 0}
+    <Prefab>k__BackingField: {fileID: 0}
+  Owner: {fileID: 0}
+  HolsterPoint: {fileID: 0}
+--- !u!1001 &4310183078050317507
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 646594506447575075}
+    m_Modifications:
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.292
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.013
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.5031072
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.48555064
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4746175
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.5346606
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646945251414529791, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_Name
+      value: MilitaryRucksack
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646945251414529791, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6646945251414529791, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5130071250026600777}
+  m_SourcePrefab: {fileID: 100100000, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+--- !u!1 &7489039578546737724 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6646945251414529791, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+  m_PrefabInstance: {fileID: 4310183078050317507}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &5130071250026600777
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7489039578546737724}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -3026072763994649332, guid: 377943246a9985449ae7dfca9fdd9e4a, type: 3}
+--- !u!4 &7828867477914175622 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6302050806580907077, guid: a5a1bbd94cd4b1547b43bb66bb196ec5, type: 3}
+  m_PrefabInstance: {fileID: 4310183078050317507}
+  m_PrefabAsset: {fileID: 0}

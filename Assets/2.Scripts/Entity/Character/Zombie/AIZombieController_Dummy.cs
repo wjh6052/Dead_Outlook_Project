@@ -6,10 +6,10 @@ using UnityEngine;
 public class AIZombieController_Dummy : AIZombieController
 {
     [Header("테스트")]
-    [Tooltip("켜면 시작하자마자 쓰러진 시체 (뒤지기 시험용)")]
-    [SerializeField] private bool StartDead = false;
     [Tooltip("죽고 나서 부활까지 시간 (초) — 0이면 부활 안 함, 처음 놓인 위치 · 방향으로 돌아감")]
     [SerializeField] private float ReviveDelay = 0f;
+
+    public bool CanRevive => ReviveDelay > 0f; // 부활하는 시험 좀비 — 시체 저장 제외
 
     private Vector3    SpawnPosition; // 처음 놓인 위치 — 부활 위치
     private Quaternion SpawnRotation; // 처음 놓인 방향
@@ -19,9 +19,6 @@ public class AIZombieController_Dummy : AIZombieController
     {
         SpawnPosition = transform.position;
         SpawnRotation = transform.rotation;
-
-        Character_Zombie zombie = GetComponent<Character_Zombie>();
-        if (StartDead) zombie.TakeDamage(zombie.HP.Current, gameObject, gameObject); // 기존 사망 흐름으로 쓰러짐
     }
 
     // 상태 갱신 없이 놓인 방향 그대로 서 있음

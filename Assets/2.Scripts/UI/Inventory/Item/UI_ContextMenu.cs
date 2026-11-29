@@ -10,6 +10,8 @@ public class UI_ContextMenu : MonoBehaviour
     private Button Btn_Use;   // 사용
     private Button Btn_Split; // 분할
     private Button Btn_Drop;  // 버리기
+    private Button Btn_Repair; // 수리 (옷)
+    private Button Btn_Tear;   // 찢기 (옷)
 
     private UI_ItemIcon TargetItemIcon; // 우클릭된 아이콘
 
@@ -20,12 +22,16 @@ public class UI_ContextMenu : MonoBehaviour
         Btn_Use     = gameObject.transform.Find("Btn_Use").GetComponent<Button>();
         Btn_Split   = gameObject.transform.Find("Btn_Split").GetComponent<Button>();
         Btn_Drop    = gameObject.transform.Find("Btn_Drop").GetComponent<Button>();
+        Btn_Repair  = gameObject.transform.Find("Btn_Repair").GetComponent<Button>();
+        Btn_Tear    = gameObject.transform.Find("Btn_Tear").GetComponent<Button>();
 
         Btn_Info.onClick.AddListener(OnInfo);
         Btn_Opne.onClick.AddListener(OnOpne);
         Btn_Use.onClick.AddListener(OnUse);
         Btn_Split.onClick.AddListener(OnSplit);
         Btn_Drop.onClick.AddListener(OnDrop);
+        Btn_Repair.onClick.AddListener(OnRepair);
+        Btn_Tear.onClick.AddListener(OnTear);
     }
 
     public void Init(UI_ItemIcon itemIcon, Vector2 position)
@@ -42,6 +48,9 @@ public class UI_ContextMenu : MonoBehaviour
         Btn_Split.gameObject.SetActive(item.HasAmount);
         // 수량이 1 이하면 분할 버튼 비활성화
         Btn_Split.interactable = item.CanSplit;
+        // 옷 — 천으로 고치는 옷만 수리, 찢을 수 있는 옷만 찢기 (못 하는 이유는 눌렀을 때 메시지)
+        Btn_Repair.gameObject.SetActive(item is Item_Armor repairArmor && repairArmor.MaxDurability > 0f && repairArmor.RepairAmount > 0f);
+        Btn_Tear.gameObject.SetActive(item is Item_Armor tearArmor && tearArmor.TearCloth > 0);
     }
 
     private void Update()
@@ -75,6 +84,20 @@ public class UI_ContextMenu : MonoBehaviour
     {
         Mgr_PlayerController.Inst.UseItem(TargetItemIcon.ItemData, TargetItemIcon.Inventory.Data); // 사용 · 메뉴 닫기는 Mgr_PlayerController에서 (아이템이 있는 칸도 전달)
 
+        Destroy(gameObject);
+    }
+
+    // 수리 버튼 — 판단 · 실행은 Mgr_PlayerController (메뉴는 닫음)
+    private void OnRepair()
+    {
+        Mgr_PlayerController.Inst.RepairItem(TargetItemIcon.ItemData);
+        Destroy(gameObject);
+    }
+
+    // 찢기 버튼 — 판단 · 실행은 Mgr_PlayerController (아이템이 있는 칸도 전달, 장착 칸은 null)
+    private void OnTear()
+    {
+        Mgr_PlayerController.Inst.TearItem(TargetItemIcon.ItemData, TargetItemIcon.Inventory.Data);
         Destroy(gameObject);
     }
 

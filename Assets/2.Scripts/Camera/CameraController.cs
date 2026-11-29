@@ -6,6 +6,7 @@ public class CameraController : MonoBehaviour
     [Header("카메라 위치")]
     [Tooltip("카메라 위치 — 중심점(CameraTarget) 기준, 화면 방향 오프셋 (X 오른쪽 · Y 위 · Z 뒤는 -)")]
     [SerializeField] private Vector3 CameraOffset = new Vector3(0.5f, 0.2f, -2f);
+    public Vector3 BaseOffset => CameraOffset; // 원래 카메라 위치 (벽에 줄어들기 전) — CameraCollision이 사용
 
     [Header("수직 각도 제한")]
     public float MinPitch = -30f;

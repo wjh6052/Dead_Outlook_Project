@@ -25,6 +25,11 @@ public class UI_Test : MonoBehaviour, IUI_MenuPanel
     [Tooltip("스태미나 무한 켜기 · 끄기 버튼")] [SerializeField] private Button   InfiniteStamina_Button;
     [Tooltip("스태미나 무한 버튼 글자")]    [SerializeField] private TMP_Text InfiniteStamina_Text;
 
+    [Header("캐릭터 모델")]
+    [Tooltip("마네킹으로 바꾸기 버튼")]     [SerializeField] private Button   Mannequin_Button;
+    [Tooltip("역무원으로 바꾸기 버튼")]     [SerializeField] private Button   StationAttendant_Button;
+    [Tooltip("철도경찰로 바꾸기 버튼")]     [SerializeField] private Button   RailwayPolice_Button;
+
     private const int   MaxCount = 99;  // 한 번에 지급할 수 있는 최대 개수
     private const float StatStep = 10f; // 버튼 한 번에 바뀌는 스탯 값
 
@@ -55,6 +60,10 @@ public class UI_Test : MonoBehaviour, IUI_MenuPanel
         BindStatButton(Thirst_Down_Button, EPlayerStatType.Thirst, -StatStep);
         BindStatButton(Thirst_Up_Button,   EPlayerStatType.Thirst,  StatStep);
         InfiniteStamina_Button.onClick.AddListener(OnClickInfiniteStamina);
+
+        Mannequin_Button.onClick.AddListener(() => OnClickCharacter(ECharacterType.Mannequin));
+        StationAttendant_Button.onClick.AddListener(() => OnClickCharacter(ECharacterType.StationAttendant));
+        RailwayPolice_Button.onClick.AddListener(() => OnClickCharacter(ECharacterType.RailwayPolice));
     }
 
     private void Update()
@@ -177,6 +186,13 @@ public class UI_Test : MonoBehaviour, IUI_MenuPanel
     {
         Character_Player player = Character_Player.Inst;
         player.SetInfiniteStamina(!player.IsInfiniteStamina);
+    }
+
+    // 캐릭터 모델 버튼 — 바꾸기는 PlayerModel/ChangeModel, 못 바꾸면 이유 표시
+    private void OnClickCharacter(ECharacterType type)
+    {
+        if (!Character_Player.Inst.GetComponent<PlayerModel>().ChangeModel(type, out string error)) Mgr_UI.Inst.ShowSystemMessage(error);
+        else Character_Player.Inst.ApplyCharacterStat(type); // 캐릭터 스탯 배율
     }
 
     // 스탯 수치 · 스태미나 무한 상태 표시

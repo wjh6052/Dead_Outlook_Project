@@ -1,0 +1,40 @@
+{
+    "Characters": [
+        {
+            "Character": "대학생",
+            "MaxHP": 100.0,
+            "MeleeAttack": 1.0,
+            "MaxStamina": 100.0,
+            "StaminaRunCost": 15.0,
+            "OverweightLimit": 20.0,
+            "HungerDecay": 2.0999999046325685,
+            "ThirstDecay": 4.199999809265137,
+            "DamageTaken": 1.0,
+            "GrabStrength": 1.0
+        },
+        {
+            "Character": "역무원",
+            "MaxHP": 85.0,
+            "MeleeAttack": 0.800000011920929,
+            "MaxStamina": 95.0,
+            "StaminaRunCost": 16.0,
+            "OverweightLimit": 15.0,
+            "HungerDecay": 1.899999976158142,
+            "ThirstDecay": 4.0,
+            "DamageTaken": 1.100000023841858,
+            "GrabStrength": 1.0
+        },
+        {
+            "Character": "철도경찰",
+            "MaxHP": 115.0,
+            "MeleeAttack": 1.2000000476837159,
+            "MaxStamina": 115.0,
+            "StaminaRunCost": 13.0,
+            "OverweightLimit": 25.0,
+            "HungerDecay": 2.299999952316284,
+            "ThirstDecay": 4.599999904632568,
+            "DamageTaken": 0.8500000238418579,
+            "GrabStrength": 1.0
+        }
+    ]
+}

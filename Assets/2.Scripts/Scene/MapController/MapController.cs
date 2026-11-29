@@ -13,6 +13,7 @@ public abstract class MapController : SceneController
     #region 스폰 위치
     [Header("스폰 위치")]
     [Tooltip("플레이어 스폰 위치 (월드 좌표)")]
+    [SceneCameraButton(nameof(SpawnRotation))] // 위에 "지금 씬 카메라 위치로" 버튼
     public Vector3 SpawnPosition; // 스폰 위치
     [Tooltip("스폰 방향 (오일러 각도)")]
     public Vector3 SpawnRotation; // 스폰 방향
@@ -38,8 +39,10 @@ public abstract class MapController : SceneController
 
             item.SetAmount(save.Amount);
             if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
+            if (item is Item_Armor armor) armor.LoadDurability(save.Durability);           // 옷이면 내구도
             if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, save.Contents); // 가방이면 안의 아이템 (주머니 있는 옷도)
-            Mgr_Item.Inst.SpawnItem(item, save.Position); // 이 맵에 생성 · 등록
+            Interactable_Item spawned = Mgr_Item.Inst.SpawnItem(item, save.Position); // 이 맵에 생성 · 등록
+            if (spawned != null && save.DropTime > 0.0) spawned.DropTime = save.DropTime; // 저장된 시각 (0 = 예전 세이브 → 지금 버린 것으로)
         }
 
         if (DropItems.Count != saves.Count)

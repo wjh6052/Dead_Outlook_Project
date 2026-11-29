@@ -1,5 +1,20 @@
 using UnityEngine;
 
+// 좀비 성별 — 목소리가 달라짐
+public enum EZombieGender
+{
+    Male,   // 남성
+    Female, // 여성
+}
+
+// 좀비 나이대
+public enum EZombieAge
+{
+    Young,  // 청년
+    Middle, // 중년
+    Old,    // 노년
+}
+
 // 좀비 캐릭터 베이스 클래스
 // - IDamageable 구현 · HP/공격력 스텟 · 사망 처리
 public class Character_Zombie : MonoBehaviour, IDamageable
@@ -9,9 +24,21 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     [Tooltip("체력 (Max = 최대 체력, Current = 현재 체력)")]
     public FStat HP = new FStat { Max = 100f };
     [field: SerializeField] public float AttackDamage { get; private set; } = 10f;
+    [field: Tooltip("힘겨루기 힘 — 초당 게이지를 밀어내는 양에 곱함 (PlayerStruggle)")]
+    [field: SerializeField] public float Strength { get; private set; } = 1f;
 
     [Header("이동")]
     [field: SerializeField] public float WalkSpeed { get; private set; } = 1f; // 걷기 속도 (Alert · Chase)
+
+    [field: Header("종류")]
+    [field: Tooltip("성별 — 목소리가 달라짐")]
+    [field: SerializeField] public EZombieGender Gender { get; private set; } = EZombieGender.Male;
+    [field: Tooltip("나이대 (나이대별 소리 파일이 생기면 목소리에 씀)")]
+    [field: SerializeField] public EZombieAge    Age    { get; private set; } = EZombieAge.Young;
+
+    [field: Header("시작")]
+    [field: Tooltip("시작부터 시체 — 쓰러지는 동작 · 소리 없이 쓰러진 자세로 바로 눕힘 (맵에 미리 놓는 시체)")]
+    [field: SerializeField] public bool StartDead { get; private set; }
     #endregion
 
 
@@ -20,11 +47,19 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     public ZombieAnimator      ZombieAnim { get; private set; }
     public AIZombieController  AICtrl     { get; private set; }
     public InventoryComponent_Zombie InventoryComp { get; private set; } // 좀비 인벤토리 (옷 · 가방 · 주머니)
-    private Collider           Col;        // 몸 콜라이더 — 사망 시 비활성화 → 트리거로 → 끄고 시체 콜라이더로
+    public ZombieVoice         Voice      { get; private set; } // 목소리
+    private Collider          Col;        // 몸 콜라이더 — 사망 시 비활성화 → 트리거로 → 끄고 시체 콜라이더로
     private ZombieCorpseCollider CorpseCol; // 시체 콜라이더 — 죽으면 누운 몸을 따라감 (뒤지기 레이저용)
     #endregion
 
     public bool IsAssassinated { get; private set; } // 암살당하는 중 · 암살로 죽음 — 일반 사망 동작 대신 암살 동작 유지
+
+    [field: Header("저장")]
+    [field: Tooltip("시체 저장용 ID — 씬에 놓으면 자동 발급")]
+    [field: SerializeField] public string ZombieId { get; private set; } // 좀비 ID
+    public void SetSpawnId(string id) { ZombieId = id; }
+    public string DeathPose { get; private set; } // 쓰러진 동작 상태 이름 — 다시 불러올 때 마지막 프레임으로 눕힘
+    public double DeathTime { get; private set; } // 죽은 게임 시각 (분)
 
     private const string HPBarPath = "Prefab/WUI/PF_WUI_ZombieHP"; // 어드민 체력 바 프리팹 (Resources)
 
@@ -35,7 +70,8 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         ZombieAnim = GetComponent<ZombieAnimator>();
         AICtrl     = GetComponent<AIZombieController>();
         InventoryComp = GetComponent<InventoryComponent_Zombie>();
-        Col        = GetComponent<Collider>();
+        Voice      = GetComponent<ZombieVoice>();
+        Col       = GetComponent<Collider>();
         CorpseCol  = GetComponent<ZombieCorpseCollider>();
     }
 
@@ -48,6 +84,24 @@ public class Character_Zombie : MonoBehaviour, IDamageable
             if (prefab != null) Instantiate(prefab, transform).Init(this);
             else                Debug.LogWarning($"[Character_Zombie] 체력 바 프리팹 없음 — Resources/{HPBarPath}");
         }
+
+        // 시작부터 시체 — 이미 저장된 시체로 불러왔으면 건너뜀
+        if (StartDead && !HP.IsEmpty) LieDead(ZombieAnimator.DeathStateName, Mgr_Time.Inst != null ? Mgr_Time.Inst.TotalMinutes : 0.0);
+    }
+
+    // 시체 보관 기간이 지나면 지움 — 뒤지는 중이면 창을 닫은 뒤
+    private void Update()
+    {
+        if (!HP.IsEmpty || DeathTime <= 0.0 || Mgr_Time.Inst == null) return; // 살아 있음 · 시각 없음
+
+        if (Mgr_Time.Inst.TotalMinutes - DeathTime < Mgr_Map.Inst.CorpseKeepHours * 60.0) return;
+        if (Mgr_PlayerController.Inst.OpenedZombie == InventoryComp) return; // 뒤지는 중
+
+        MapController_Field field = Mgr_Map.Inst.CurrentMap as MapController_Field;
+        if (field == null || !field.Zombies.Contains(this)) return; // 저장 대상이 아님 (부활 시험 좀비 등)
+
+        field.RemoveZombie(this);
+        field.NotifyCorpseRemoved(1);
     }
 
     // IDamageable — 데미지를 받아 HP 감소, 0이 되면 사망 처리
@@ -75,6 +129,8 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     {
         Debug.Log($"좀비 사망");
         if (!IsAssassinated) ZombieAnim.PlayDeath(); // 암살이면 암살당하는 동작이 쓰러짐까지 재생
+        if (!IsAssassinated) DeathPose = ZombieAnimator.DeathStateName; // 암살이면 OnAssassinated에서 정함
+        DeathTime = Mgr_Time.Inst != null ? Mgr_Time.Inst.TotalMinutes : 0.0;
         AICtrl.OnDeath();
         Col.isTrigger = true; // 시체가 길을 막지 않도록 콜라이더 비활성화 → 트리거로 (뒤지기 레이저는 맞음)
         if (CorpseCol != null)
@@ -89,6 +145,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     {
         HP.Fill();
         IsAssassinated = false;
+        DeathTime      = 0.0; // 다시 살아남 — 시체 기간 검사 안 함
         Col.isTrigger  = false;
         Col.enabled    = true;                   // 서 있는 몸 콜라이더 다시 켬
         if (CorpseCol != null) CorpseCol.SetCorpse(false); // 시체 콜라이더 끔
@@ -99,6 +156,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     public void OnAssassinated(EWeaponMeleeType weaponType)
     {
         IsAssassinated = true;
+        DeathPose      = ZombieAnimator.GetAssassinatedStateName(weaponType); // 암살로 죽으면 이 동작으로 누움
         Col.isTrigger  = true; // 암살 동작 중 플레이어를 밀지 않도록 (죽으면 그대로 시체 콜라이더)
         AICtrl.OnAssassinated();
         ZombieAnim.PlayAssassinated(weaponType);
@@ -111,6 +169,31 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         Col.isTrigger  = false; // 다시 단단한 몸
         ZombieAnim.PlayMove();
         AICtrl.OnAssassinateCanceled(attacker);
+    }
+
+    // 저장된 시체로 되돌리기 — 위치 · 방향 · 누운 자세 · 아이템, 사망 처리와 같은 콜라이더 (MapController_Field에서 맵 불러올 때)
+    public void LoadCorpse(FZombieSave save)
+    {
+        transform.SetPositionAndRotation(save.Position, save.Rotation);
+        LieDead(save.DeathPose, save.DeathTime > 0.0 ? save.DeathTime : Mgr_Time.Inst.TotalMinutes); // 시각 없는 예전 저장 — 지금 죽은 것으로
+        InventoryComp.LoadCorpseItems(save.Equips);
+    }
+
+    // 쓰러진 시체로 바로 눕힘 — 쓰러지는 동작 · 사망 소리 없이 그 자세의 마지막 프레임 (LoadCorpse · 시작부터 시체)
+    private void LieDead(string deathPose, double deathTime)
+    {
+        HP.Add(-HP.Current); // 체력 0 — AI는 사망 상태 유지, 데미지 무시
+        DeathPose = deathPose;
+        DeathTime = deathTime;
+
+        AICtrl.OnDeath();
+        Col.isTrigger = true;
+        if (CorpseCol != null)
+        {
+            Col.enabled = false;
+            CorpseCol.SetCorpse(true);
+        }
+        ZombieAnim.PlayDeadPose(DeathPose);
     }
 
     // 대상 위치를 향해 즉시 회전 — 높이 차이는 무시하고 수평으로만 회전
@@ -143,9 +226,39 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     public void OnBite()
     {
         if (AICtrl.Target == null) return; // 물 대상 없음
+        // if (!AICtrl.Target.Struggle.IsLosing) return; // 힘겨루기에서 버티는 중 — 데미지 없음
 
-        AICtrl.Target.TakeDamage(AttackDamage, gameObject, gameObject); // 공격력만큼 플레이어에게 데미지
+        // AICtrl.Target.TakeDamage(AttackDamage, gameObject, gameObject); // 공격력만큼 플레이어에게 데미지
+        AICtrl.Target.Struggle.OnBite(this); // 물림 횟수 · 합계 데미지는 PlayerStruggle에서
     }
 
     #endregion
+
+
+
+#if UNITY_EDITOR
+    // ZombieId 자동 입력 — 에디터에서 바뀔 때마다 확인
+    private void OnValidate()
+    {
+        SetZombieId();
+    }
+
+    // ZombieId 정하기 — 씬 파일 안의 오브젝트 번호 사용 (복사하면 새 번호, 프리팹 원본 제외)
+    private void SetZombieId()
+    {
+        if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return; // 프리팹 원본은 제외
+        if (!gameObject.scene.IsValid()) return;                         // 씬에 없음
+
+        UnityEditor.GlobalObjectId gid = UnityEditor.GlobalObjectId.GetGlobalObjectIdSlow(this);
+        if (gid.targetObjectId == 0) return; // 한 번도 저장 안 된 새 씬
+
+        // 프리팹 인스턴스는 인스턴스 번호까지 붙임 (같은 프리팹끼리 겹치지 않게)
+        string id = gid.targetPrefabId == 0 ? $"Zombie_{gid.targetObjectId}" : $"Zombie_{gid.targetPrefabId}_{gid.targetObjectId}";
+        if (ZombieId == id) return;
+
+        ZombieId = id;
+        UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this); // 프리팹 인스턴스면 덮어쓴 값으로 기록
+        UnityEditor.EditorUtility.SetDirty(this); // 씬 변경 표시 — 저장해야 반영
+    }
+#endif
 }

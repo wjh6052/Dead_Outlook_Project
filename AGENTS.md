@@ -1,7 +1,7 @@
 # Dead Outlook — AI 작업 안내 (공유용)
 
 이 프로젝트에서 일하는 AI 도우미(Claude · GPT)가 같은 규칙으로 작업하기 위한 파일이다. (2026-11-26 기준)
-사용자 지시가 이 파일보다 우선한다. 기획은 `기획서.md`, 작업 목록은 `Claude/TODO.md`.
+사용자 지시가 이 파일보다 우선한다. 기획은 `기획서.md`, 작업 목록은 `TODO.md`.
 
 ---
 
@@ -71,17 +71,18 @@
 | 스크립트 | `Assets/2.Scripts/` |
 | 애니메이터 컨트롤러 | `Assets/3.Animation/` |
 | 씬에 배치하는 프리팹 | `Assets/4.Prefab/` |
+| 사운드 — 쓰는 소리는 종류별 폴더, 안 쓰는 소리는 `사용안함/`(우선순위별), 출처 `음원 출처.txt`(CC BY 크레딧 필요) | `Assets/5.Audio/` |
 | 코드가 Resources.Load로 만드는 프리팹만 | `Assets/Resources/Prefab/` |
-| 테스트 — **AI별 폴더 분리, 남의 폴더 · 씬 오브젝트는 건드리지 않음** | `Assets/99.Test/Claude`, `Assets/99.Test/GPT` |
-| GPT 테스트 애니메이션 클립 | `Assets/99.Test/Test Animation/` |
-| GPT 테스트 오브젝트 | `Assets/99.Test/TestObjects/` |
+| 테스트 — **AI별 폴더 분리, 남의 폴더 · 씬 오브젝트는 건드리지 않음** | Claude `Assets/99.Test/Claude`, GPT 신규 작업 `Assets/99.GPTDemo/` |
+| GPT 테스트 애니메이션 클립 | `Assets/99.GPTDemo/Test Animation/` |
+| GPT 테스트 오브젝트 | `Assets/99.GPTDemo/TestObjects/` |
 | 게임 데이터 | `GameData/ItemData`, `GameData/RecipeData` (git 포함), `GameData/Save` (git 제외) |
 
 - 에셋 임포트 후 안 쓰는 파일(데모 씬 · 샘플 등)은 삭제 제안
 
 ## 5. GPT 제작 작업
 ### 오브젝트
-- 독립 테스트 오브젝트는 `99.Test/TestObjects/`에 만들고, 프리팹 인스턴스는 `99.Test/Test_Obj_Scene.unity`의 `오브젝트` 아래에 둔다. 사용자가 "99.Test로 옮기라"고 하면 `TestObjects/`로
+- 독립 테스트 오브젝트는 `99.GPTDemo/TestObjects/`에 만들고, 프리팹 인스턴스는 `99.GPTDemo/Demo_Obj_Scene.unity`의 `오브젝트` 아래에 둔다.
 - `TestObjects`의 메시 · 프리팹 · 씬 인스턴스 이름에는 `PF_`를 붙이지 않는다. 아이템은 기본 메시 · 머티리얼 · 텍스처까지 만들고, 메시 LOD 자동 생성은 아이템메이커에서
 - 원본을 제시받으면 디자인만 참고해 새로 제작한다 (사용자가 원본 재사용 · 부분 수정을 지정하면 그대로)
 - `Download/` 모델의 감소 과정 굴곡은 정리하되, 손잡이 구멍 · 성형 홈 · 봉제선처럼 의도된 특징은 살린다
@@ -90,9 +91,9 @@
 - `오브젝트` 아래 배치: 새 종류는 직전 종류 원본 기준 X−로, 간격 = 새 인스턴스 메시들 X축 가로폭 평균 × 1.5. 같은 오브젝트 수정본은 이전 버전을 남기고 같은 X열에서 Z+로, 간격 = 수정본 메시들 Z축 깊이 평균 × 1.5
 
 ### 애니메이션
-- 제작 · 테스트는 `99.Test/Test_Animation_Scene.unity`에서, 마네킹 · 착용 소품 · 테스트 UI는 이 씬의 `애니메이션` 아래에
+- 제작 · 테스트는 `99.GPTDemo/Demo_Animation_Scene.unity`에서, 마네킹 · 착용 소품 · 테스트 UI는 이 씬의 `애니메이션` 아래에
 - 기준 아바타: `Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab`의 휴머노이드(Humanoid). 클립이 휴머노이드 모션인지 확인하고 이 아바타로 재생해 검증
-- 작업 폴더: `99.Test/Test Animation/{클립 이름}/` (예: `KnifeWalk_GPT.anim` → `KnifeWalk_GPT/`), 수정할 때마다 `KnifeWalk_GPT_(1).anim`, `_(2)`…로 저장
+- 작업 폴더: `99.GPTDemo/Test Animation/{클립 이름}/` (예: `KnifeWalk_GPT.anim` → `KnifeWalk_GPT/`), 수정할 때마다 `KnifeWalk_GPT_(1).anim`, `_(2)`…로 저장
 - 새 클립은 테스트 UI에 버튼을 추가하고(수정본 · 최종본은 기존 버튼에 연결), 플레이 모드에서 최신 클립이 재생되는지 확인
 - 편집 모드 미리보기에도 연결: 단일 클립은 `GPTPoseSwitch`, 두 캐릭터 클립은 `PairedAnimationPreview`의 해당 배우. 프레임을 바꿔 확인한 뒤 첫 프레임에 둔다
 - 완료되면 최종 클립을 번호 없이 상위 폴더로 옮기고(예: `Test Animation/KnifeWalk_GPT.anim`), 참조 유지를 확인한 뒤 이전 버전과 작업 폴더 삭제
@@ -125,3 +126,11 @@
 - 미리보기 씬(NewPreviewScene)의 SkinnedMeshRenderer는 뼈를 돌려도 그림이 갱신되지 않는다 — 자세 확인 렌더는 BakeMesh로 굳혀서 그린다
 - 토큰 절약: 컴파일 · 작업 대기는 한 번만(빈 대기 · 겹친 대기 금지), 큰 파일은 필요한 부분만 읽고, 확인용 렌더 사진은 꼭 필요할 때만
 - 값을 말하기 전에 코드 기본값이 아니라 씬 · 프리팹에 저장된 실제 값을 확인한다 (CameraOffset 코드 0.5 ≠ 씬 0.2)
+- 콜라이더 크기는 붙는 오브젝트의 로컬 기준 — FBX 모델은 축척 100 · 회전이 있을 수 있으니 축척 1인 별도 자식에 붙이고 월드 크기(bounds)로 확인 (침대 충돌체 189m → 플레이어 날아감)
+- 프리팹 루트 Canvas는 코드로 `overrideSorting = true`를 넣어도 저장되지 않는다 (부모 캔버스가 없어서 무시됨) — SerializedObject의 `m_OverrideSorting`으로 넣고 저장된 값을 확인 (캐릭터 선택창이 로딩창 뒤에 가려진 사례)
+- 줄을 지울 때 Edit의 old_string을 앞 줄 끝 줄바꿈부터 잡으면 아래 줄이 위 주석에 붙어 코드가 주석이 될 수 있다 — 지운 뒤 앞뒤 줄을 꼭 확인 (break · } 가 주석 안으로 들어간 사례)
+- 진행 창(`DisplayProgressBar`)을 띄우는 함수를 부르면 부른 쪽에서 `finally`로 `ClearProgressBar` — 다음 단계가 닫아 주는 데 기대지 않는다 (몸 숨김 거리 0 · 다른 몸 미리보기에서 "옷 뚫림 수정" 창이 계속 남은 사례)
+- 확인 렌더에서 같은 프레임에 SkinnedMeshRenderer의 메쉬만 바꿔 다시 찍으면 앞의 스키닝 결과가 재사용된다 — 비교 사진은 `BakeMesh`로 굳힌 정적 메쉬로 찍는다
+- 캐릭터 몸 메쉬는 bindposes도 T자여야 한다 — 뼈만 T자로 돌린 메쉬(예전 `Mannequin_GPT_Mesh`, 팔 39도)는 옷 맞춤(`ArmorBodyFit`)에서 소매가 비틀림
+- 텍스처를 같이 쓰는 glb 두 개를 차례로 옮기면 뒤에 옮긴 모델은 텍스처가 빠진 채로 남는다 (옮기기는 다시 불러오지 않음) — 옮긴 뒤 `ImportAsset(ForceUpdate)` (입는 용 모델 기본 색이 빠진 사례)
+- 기존 Mesh 에셋에 `EditorUtility.CopySerialized`로 덮어쓰면 메쉬 내용이 바뀌지 않는다 — `Clear` 후 데이터를 직접 넣는다 (바닥 프리팹 LOD에 예전 입은 모양이 남은 사례)

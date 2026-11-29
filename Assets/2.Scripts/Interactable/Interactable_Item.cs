@@ -3,10 +3,12 @@ using UnityEngine;
 public class Interactable_Item : Interactable
 {
     public Item ItemData;
+    public double DropTime; // 마지막으로 사라짐 확률을 굴린 게임 시각 (분) — 필드 버린 아이템 제거용
 
     public void Init(Item item, Vector3 pos)
     {
         ItemData = item;
+        DropTime = Mgr_Time.Inst != null ? Mgr_Time.Inst.TotalMinutes : 0.0; // 지금 버림 (불러온 아이템은 FillDropItems에서 덮어씀)
         transform.position = pos;
         gameObject.layer = LayerMask.NameToLayer("Item");
     }

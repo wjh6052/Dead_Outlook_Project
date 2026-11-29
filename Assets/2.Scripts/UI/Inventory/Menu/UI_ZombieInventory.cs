@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 좀비 인벤토리 패널 — 장착 6칸 · 옷 주머니 · 가방 칸 (뒤지는 좀비가 있으면 UI_Inventory가 상자 칸 자리에 생성)
+// 좀비 인벤토리 패널 — 장착 7칸 · 옷 주머니 · 가방 칸 (뒤지는 좀비가 있으면 UI_Inventory가 상자 칸 자리에 생성)
 public class UI_ZombieInventory : MonoBehaviour
 {
     [Header("EquipSlot")]
@@ -10,6 +10,7 @@ public class UI_ZombieInventory : MonoBehaviour
     [Tooltip("상의 칸")]   [SerializeField] private UI_EquipSlot Top_EquipSlot;
     [Tooltip("하의 칸")]   [SerializeField] private UI_EquipSlot Bottom_EquipSlot;
     [Tooltip("신발 칸")]   [SerializeField] private UI_EquipSlot Shoes_EquipSlot;
+    [Tooltip("손목 칸")]   [SerializeField] private UI_EquipSlot Wrist_EquipSlot;
     [Tooltip("가방 칸")]   [SerializeField] private UI_EquipSlot Bag_EquipSlot;
 
     [Header("ItemGrid")]
@@ -40,6 +41,7 @@ public class UI_ZombieInventory : MonoBehaviour
         Top_EquipSlot.Setup(inventory);
         Bottom_EquipSlot.Setup(inventory);
         Shoes_EquipSlot.Setup(inventory);
+        Wrist_EquipSlot.Setup(inventory);
         Bag_EquipSlot.Setup(inventory);
 
         inventory.OnEquipChanged += ShowEquip; // 장착이 바뀌면 장착 칸 · 가방 칸 다시 그림
@@ -56,6 +58,7 @@ public class UI_ZombieInventory : MonoBehaviour
         Top_EquipSlot.Show(Zombie_Inventory.Top_Item);
         Bottom_EquipSlot.Show(Zombie_Inventory.Bottom_Item);
         Shoes_EquipSlot.Show(Zombie_Inventory.Shoes_Item);
+        Wrist_EquipSlot.Show(Zombie_Inventory.Wrist_Item);
         Bag_EquipSlot.Show(Zombie_Inventory.BagItem);
 
         // 옷 주머니 — 입었고 주머니가 있을 때만 (묶음 표시 · 접힘은 UI_InventorySection)

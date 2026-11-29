@@ -19,6 +19,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
     [SerializeField] private UI_EquipSlot Top_EquipSlot;
     [SerializeField] private UI_EquipSlot Bottom_EquipSlot;
     [SerializeField] private UI_EquipSlot Shoes_EquipSlot;
+    [Tooltip("손목 칸")] [SerializeField] private UI_EquipSlot Wrist_EquipSlot;
 
 
     [Header("ItemGrid")]
@@ -66,6 +67,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
         Top_EquipSlot.Setup(Player_Inventory);
         Bottom_EquipSlot.Setup(Player_Inventory);
         Shoes_EquipSlot.Setup(Player_Inventory);
+        Wrist_EquipSlot.Setup(Player_Inventory);
 
         Player_Inventory.OnEquipChanged += ShowEquip; // 장착이 바뀌면 장착 칸 · 조끼 · 가방 칸 다시 그림
 
@@ -90,6 +92,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
         Top_EquipSlot.Show(Player_Inventory.Top_Item);
         Bottom_EquipSlot.Show(Player_Inventory.Bottom_Item);
         Shoes_EquipSlot.Show(Player_Inventory.Shoes_Item);
+        Wrist_EquipSlot.Show(Player_Inventory.Wrist_Item);
 
         // 옷 주머니 — 입었고 주머니가 있을 때만 (묶음 표시 · 접힘은 UI_InventorySection)
         Bottom_Section.Show(Player_Inventory.Bottom_Item?.InnerInventory != null);

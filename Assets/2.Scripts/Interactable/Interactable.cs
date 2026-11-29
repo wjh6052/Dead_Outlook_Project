@@ -31,7 +31,49 @@ public class Interactable : MonoBehaviour
     List<Outline> OutlineComps = new List<Outline>(); // 외각선 컴포넌트 목록
     public bool IsInView { get; private set; } // 현재 카메라 시야에 들어와 있는지 여부
 
-    public virtual Vector3 InteractUIPosition => transform.position + InteractUIOffset;
+    public virtual Vector3 InteractUIPosition => GetMeshFrontPosition(transform);
+
+    // 메쉬 중앙 + 플레이어 방향 바깥 면(+0.03m) + InteractUIOffset 계산 (메쉬 없으면 피벗 기준)
+    protected Vector3 GetMeshFrontPosition(Transform root)
+    {
+        Transform target = root != null ? root : transform;
+        if (!TryGetMeshBounds(target, out Bounds bounds))
+            return target.position + InteractUIOffset;
+
+        Vector3 center = bounds.center;
+        if (Character_Player.Inst != null)
+        {
+            Vector3 playerPos = Character_Player.Inst.transform.position;
+            Vector3 toCenter  = new Vector3(center.x - playerPos.x, 0f, center.z - playerPos.z);
+            if (toCenter.sqrMagnitude > 0.0001f)
+            {
+                Vector3 dir     = toCenter.normalized;
+                Vector3 farFrom = center - dir * (bounds.extents.magnitude + 1f); // 바운드 바깥에서 안쪽으로 레이
+                Ray     ray     = new Ray(farFrom, dir);
+                if (bounds.IntersectRay(ray, out float dist))
+                    return ray.GetPoint(dist) - dir * 0.03f + InteractUIOffset;
+            }
+        }
+
+        return center + InteractUIOffset;
+    }
+
+    // 대상과 자식의 켜진 메쉬 렌더러 바운드 합산
+    private static bool TryGetMeshBounds(Transform root, out Bounds combined)
+    {
+        combined = default;
+        bool hasBounds = false;
+
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled) continue;
+            if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+
+            if (!hasBounds) { combined = r.bounds; hasBounds = true; }
+            else            combined.Encapsulate(r.bounds);
+        }
+        return hasBounds;
+    }
 
     public static List<Interactable> All = new List<Interactable>(); // 씬의 모든 Interactable 목록
 
@@ -116,16 +158,23 @@ public class Interactable : MonoBehaviour
     public bool ShowInteractUIOffsetGizmo = false; // 씬 뷰에서 InteractUIOffset 디버그 표시 여부
 
 #if UNITY_EDITOR
-    private void OnDrawGizmosSelected()
+    private void OnDrawGizmos()
     {
         if (!ShowInteractUIOffsetGizmo) return;
 
-        // InteractUI가 표시될 위치를 씬 뷰에서 시각화
+        // InteractUI가 표시될 위치를 씬 뷰에서 시각화 — 메쉬 안쪽에 묻혀도 보이도록 ZTest 무시
         Vector3 uiPos = InteractUIPosition;
         Gizmos.color = Color.yellow;
-        Gizmos.DrawSphere(uiPos, 0.03f);
+        Gizmos.DrawSphere(uiPos, 0.04f);
+
+        var prevZTest = UnityEditor.Handles.zTest;
+        UnityEditor.Handles.zTest = UnityEngine.Rendering.CompareFunction.Always;
         UnityEditor.Handles.color = Color.yellow;
+        UnityEditor.SceneView sv = UnityEditor.SceneView.currentDrawingSceneView;
+        Vector3 normal = sv != null && sv.camera != null ? sv.camera.transform.forward : Vector3.up;
+        UnityEditor.Handles.DrawSolidDisc(uiPos, normal, 0.04f);
         UnityEditor.Handles.DrawDottedLine(transform.position, uiPos, 4f);
+        UnityEditor.Handles.zTest = prevZTest;
     }
 #endif
 }

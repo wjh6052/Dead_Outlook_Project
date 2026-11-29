@@ -61,11 +61,24 @@ public class ItemDataDTO_Food : ItemDataDTO
     public bool   CanEatPartial; // 나눠 먹을 수 있는지
 }
 
+// Throwable 전용
+[Serializable]
+public class ItemDataDTO_Throwable : ItemDataDTO
+{
+    public float  ThrowForce; // 던지는 힘
+    public string NoiseType;  // ENoiseType 이름 (GlassBreak)
+}
+
 // Armor 전용
 [Serializable]
 public class ItemDataDTO_Armor : ItemDataDTO
 {
-    public string ArmorType;    // EArmorType 이름 (Hat · Outer · Top · Bottom · Shoes)
+    public string ArmorType;    // EArmorType 이름 (Hat · Outer · Top · Bottom · Shoes · Wrist)
+    public string FootwearType; // EFootwearType 이름 (신발만, 빈 값은 Barefoot)
+    public float  Defense;      // 받는 데미지 감소 % (입은 옷끼리 더함)
+    public float  MaxDurability; // 최대 내구도 (0 = 닳지 않음)
+    public float  RepairAmount; // 천 1개로 회복하는 내구도 (0 = 천으로 수리 불가)
+    public int    TearCloth;    // 찢으면 나오는 천 개수 (새 옷 기준, 0 = 찢을 수 없음)
     public int    GridWidth;    // 주머니 가로 칸 (0 = 주머니 없음)
     public int    GridHeight;   // 주머니 세로 칸
 }

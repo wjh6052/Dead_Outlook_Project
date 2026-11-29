@@ -7,6 +7,8 @@ public class WUI_Interact : MonoBehaviour
     [SerializeField] private GameObject     Interact_Dot;
     [SerializeField] private TextMeshProUGUI InteractName_TMP;
 
+    private Interactable CurrentTarget; // 현재 표시 중인 대상 — 플레이어 이동에 따라 앞면 위치 실시간 갱신
+
     private void Awake()
     {
         this.gameObject.SetActive(false);
@@ -15,11 +17,13 @@ public class WUI_Interact : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (CurrentTarget != null) transform.position = CurrentTarget.InteractUIPosition;
         transform.rotation = Mgr_Camera.Inst.CameraController.MainCamera.transform.rotation;
     }
 
     public void Show(bool show, Interactable target = null, string interactText = "")
     {
+        CurrentTarget = show ? target : null;
         this.gameObject.SetActive(show);
         if (show && target != null)
         {

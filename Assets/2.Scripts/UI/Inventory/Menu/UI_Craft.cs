@@ -8,6 +8,7 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
     [Tooltip("공통 제작 버튼 (레시피를 골라야 켜짐)")]            [SerializeField] private Button    Craft_Button;
     [Tooltip("해체 모드 버튼")]                                   [SerializeField] private Button    Demolish_Button;
     [Tooltip("이동 모드 버튼")]                                   [SerializeField] private Button    Move_Button;
+    [Tooltip("재료 사용 안 함 체크박스 (어드민만 보임)")]           [SerializeField] private Toggle    FreeCraft_Toggle;
 
     private UI_CraftRecipe RecipePrefab;   // 레시피 줄 프리팹
     private UI_CraftRecipe SelectedRecipe; // 지금 고른 줄 (없으면 null)
@@ -21,6 +22,7 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
         Craft_Button.onClick.AddListener(OnClickCraft);
         Demolish_Button.onClick.AddListener(OnClickDemolish);
         Move_Button.onClick.AddListener(OnClickMove);
+        FreeCraft_Toggle.onValueChanged.AddListener(isOn => Mgr_Hideout.Inst.SetFreeCraft(isOn)); // 판단은 Mgr_Hideout
     }
 
     // 제작 탭 열 때 — 지난 줄 지우고 레시피 줄 다시 만들기
@@ -34,8 +36,11 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
 
         SelectRecipe(null); // 선택 비우기 · 제작 버튼 끄기
 
+        FreeCraft_Toggle.gameObject.SetActive(Mgr_Game.Inst.IsAdmin);       // 어드민일 때만
+        FreeCraft_Toggle.SetIsOnWithoutNotify(Mgr_Hideout.Inst.IsFreeCraft); // 지금 상태 표시
+
         if (RecipePrefab == null) return;
-        foreach (FRecipe recipe in Mgr_Item.Inst.GetAllRecipes())
+        foreach (FRecipe recipe in Mgr_Item.Inst.GetCraftRecipes()) // 제작 가능한 것만
             Instantiate(RecipePrefab, RecipeList).Init(recipe, SelectRecipe);
     }
 
