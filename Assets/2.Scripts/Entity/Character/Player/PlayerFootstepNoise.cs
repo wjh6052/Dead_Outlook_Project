@@ -5,6 +5,13 @@ public class PlayerFootstepNoise : MonoBehaviour
 {
     private const float TeleportDistance = 2f; // 한 프레임에 이보다 멀리 움직이면 순간 이동 (맵 이동 · 스폰) — 걸음으로 안 셈
 
+    [Tooltip("걷기 보폭 (m) — 이만큼 걸을 때마다 발소리 소음 한 번")]
+    [SerializeField] private float WalkStride      = 2.7f;
+    [Tooltip("뛰기 보폭 (m)")]
+    [SerializeField] private float RunStride       = 3.3f;
+    [Tooltip("웅크려 뛰기 보폭 (m)")]
+    [SerializeField] private float CrouchRunStride = 2.7f;
+
     private PlayerMovement Movement;     // 자세 · 속도 · 땅 · 잡힘 상태
     private InventoryComponent_Player Inventory; // 신발 칸 확인
     private Vector3        LastPosition; // 지난 프레임 위치
@@ -30,13 +37,13 @@ public class PlayerFootstepNoise : MonoBehaviour
         LastPosition = transform.position;
 
         if (!TryGetStepType(out ENoiseType type)) { Walked = 0f; return; } // 소리 안 나는 상태
-        FNoiseSetting setting = Mgr_Noise.Inst.GetSetting(type);
+        float stride = type == ENoiseType.Run ? RunStride : type == ENoiseType.CrouchRun ? CrouchRunStride : WalkStride; // 걸음 종류별 보폭
         if (delta.magnitude > TeleportDistance) return;
 
         Walked += delta.magnitude;
-        if (Walked < setting.Stride) return;
+        if (Walked < stride) return;
 
-        Walked -= setting.Stride;
+        Walked -= stride;
         Mgr_Noise.Inst.MakeNoise(gameObject, type);
 
         // 발소리 — 소음과 같은 때, 신은 신발 종류로 (신발 없으면 맨발) · 걷기는 PlayerFootstepSound가 발 닿을 때

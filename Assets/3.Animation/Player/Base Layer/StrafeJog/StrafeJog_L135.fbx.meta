@@ -866,7 +866,7 @@ ModelImporter:
     hasTranslationDoF: 0
     hasExtraRoot: 1
     skeletonHasParents: 1
-  lastHumanDescriptionAvatarSource: {fileID: 9000000, guid: 5f531a869ba1a124ba895b336003935a, type: 2}
+  lastHumanDescriptionAvatarSource: {fileID: 9000000, guid: 9dfed7e71dafada41ba366b29cd3091f, type: 3}
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 3
   humanoidOversampling: 1

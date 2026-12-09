@@ -13,6 +13,8 @@ public class InventoryComponent_Player : InventoryComponent
     [SerializeReference] public Item           Hip_L_Item; // 현재 왼쪽 허리 무기
     [Tooltip("등에 장착된 양손 무기 아이템")]
     [SerializeReference] public Item           Back_Item;  // 현재 등 무기
+    [Tooltip("던지는 아이템 칸에 장착된 아이템")]
+    [SerializeReference] public Item           Throwable_Item; // 현재 던지는 아이템
 
     #endregion
 
@@ -25,6 +27,8 @@ public class InventoryComponent_Player : InventoryComponent
     public EquipItem_Weapon Weapon_Hip_L; // 현재 왼쪽 허리 칸의 무기 오브젝트
     [Tooltip("등 칸에 생성된 무기 오브젝트")]
     public EquipItem_Weapon Weapon_Back;  // 현재 등 칸의 무기 오브젝트
+    [Tooltip("던지는 아이템 칸에 생성된 오브젝트")]
+    public EquipItem_Weapon Weapon_Throwable; // 현재 던지는 아이템 칸의 오브젝트
 
     [Tooltip("VestSocket에 생성된 조끼 오브젝트")]
     public EquipItem_Container_Vest VestObject; // 현재 VestSocket에 장착된 조끼 오브젝트
@@ -41,6 +45,7 @@ public class InventoryComponent_Player : InventoryComponent
     private const string ClothID     = "General_Cloth";     // 천 — 수리 재료 · 찢으면 나옴
     private const string SewingKitID = "General_SewingKit"; // 바느질 도구 — 있어야 수리 가능 (닳지 않음)
     private const string ScissorsID  = "General_Scissors";  // 가위 — 있으면 옷 찢기가 빨라짐
+    private const string DuctTapeID  = "General_DuctTape";  // 덕트 테이프 — 무기 수리 재료
 
     #endregion
 
@@ -62,6 +67,7 @@ public class InventoryComponent_Player : InventoryComponent
         foreach (Transform child in InventoryOwner.MeshComp.BackSocket) Destroy(child.gameObject);
         foreach (Transform child in InventoryOwner.MeshComp.HipSocket_R) Destroy(child.gameObject);
         foreach (Transform child in InventoryOwner.MeshComp.HipSocket_L) Destroy(child.gameObject);
+        if (InventoryOwner.MeshComp.ThrowableSocket != null) foreach (Transform child in InventoryOwner.MeshComp.ThrowableSocket) Destroy(child.gameObject);
         foreach (Transform child in InventoryOwner.MeshComp.BagSocket) Destroy(child.gameObject);
         foreach (Transform child in InventoryOwner.MeshComp.VestSocket) Destroy(child.gameObject);
 
@@ -148,6 +154,7 @@ public class InventoryComponent_Player : InventoryComponent
         if (Hip_R_Item != null) weight += Hip_R_Item.Weight;
         if (Hip_L_Item != null) weight += Hip_L_Item.Weight;
         if (Back_Item  != null) weight += Back_Item.Weight;
+        if (Throwable_Item != null) weight += Throwable_Item.GetTotalWeight(); // 묶음 수량까지
 
         // 옷
         if (Hat_Item    != null) weight += Hat_Item.Weight;
@@ -271,10 +278,17 @@ public class InventoryComponent_Player : InventoryComponent
         foreach (Item_Armor armor in GetWornArmors()) armor.Wear(amount);
     }
 
-    // 수리할 수 있는지 — 천으로 고치는 옷 · 닳음 · 소지품에 바느질 도구와 천 (안 되면 이유)
+    // 수리할 수 있는지 — 천으로 고치는 옷 · 닳음 · 소지품에 바느질 도구와 천 (안 되면 이유), 무기는 덕트 테이프만
     public bool CanRepair(Item item, out string error)
     {
         error = "";
+        if (item is Item_Weapon weapon)
+        {
+            if (weapon.MaxDurability <= 0f || weapon.RepairAmount <= 0f) { error = "수리할 수 없는 무기입니다"; return false; }
+            if (weapon.Durability >= weapon.MaxDurability)               { error = "닳지 않은 무기입니다"; return false; }
+            if (CountCarryItem(DuctTapeID) <= 0)                         { error = "덕트 테이프가 없습니다"; return false; }
+            return true;
+        }
         if (!(item is Item_Armor armor) || armor.MaxDurability <= 0f || armor.RepairAmount <= 0f) { error = "천으로 수리할 수 없는 옷입니다"; return false; }
         if (armor.Durability >= armor.MaxDurability) { error = "닳지 않은 옷입니다"; return false; }
         if (CountCarryItem(SewingKitID) <= 0)        { error = "바느질 도구가 없습니다"; return false; }
@@ -282,14 +296,16 @@ public class InventoryComponent_Player : InventoryComponent
         return true;
     }
 
-    // 수리 — 소지품의 천 1개를 쓰고 그 옷의 수리량만큼 회복 (안 되면 false와 이유)
+    // 수리 — 소지품의 천 1개를 쓰고 그 옷의 수리량만큼 회복 (안 되면 false와 이유), 무기는 덕트 테이프 1개
     public bool Repair(Item item, out string error)
     {
         if (!CanRepair(item, out error)) return false;
 
+        string materialID = item is Item_Weapon ? DuctTapeID : ClothID; // 수리 재료
         foreach (InventoryData data in GetCarryInventories())
-            if (data.RemoveItem(ClothID, 1) > 0) break;
-        ((Item_Armor)item).Repair(((Item_Armor)item).RepairAmount);
+            if (data.RemoveItem(materialID, 1) > 0) break;
+        if (item is Item_Weapon weapon) weapon.Repair(weapon.RepairAmount);
+        else ((Item_Armor)item).Repair(((Item_Armor)item).RepairAmount);
         OnItemChanged(); // 무게 · 칸 다시 그리기
         return true;
     }
@@ -351,6 +367,7 @@ public class InventoryComponent_Player : InventoryComponent
             case EEquipSlotType.Hip_R:   return Hip_R_Item;
             case EEquipSlotType.Hip_L:   return Hip_L_Item;
             case EEquipSlotType.Back:    return Back_Item;
+            case EEquipSlotType.Throwable: return Throwable_Item;
             default:                     return base.GetEquip(slot);
         }
     }
@@ -363,6 +380,7 @@ public class InventoryComponent_Player : InventoryComponent
             case EEquipSlotType.Hip_R: return Weapon_Hip_R;
             case EEquipSlotType.Hip_L: return Weapon_Hip_L;
             case EEquipSlotType.Back:  return Weapon_Back;
+            case EEquipSlotType.Throwable: return Weapon_Throwable;
             default:                   return null;
         }
     }
@@ -371,6 +389,7 @@ public class InventoryComponent_Player : InventoryComponent
     public EEquipSlotType GetWeaponSlot(EquipItem_Weapon weapon)
     {
         if (weapon == Weapon_Hip_L) return EEquipSlotType.Hip_L;
+        if (weapon == Weapon_Throwable) return EEquipSlotType.Throwable;
         return weapon == Weapon_Back ? EEquipSlotType.Back : EEquipSlotType.Hip_R;
     }
 
@@ -382,6 +401,7 @@ public class InventoryComponent_Player : InventoryComponent
     {
         MeshComponent mesh = InventoryOwner.MeshComp;
         if (slot == EEquipSlotType.Back) return mesh.BackSocket;
+        if (slot == EEquipSlotType.Throwable) return mesh.ThrowableSocket != null ? mesh.ThrowableSocket : mesh.HipSocket_R; // 소켓이 아직 없는 모델은 오른쪽 허리
         return slot == EEquipSlotType.Hip_R ? mesh.HipSocket_R : mesh.HipSocket_L;
     }
 
@@ -390,12 +410,13 @@ public class InventoryComponent_Player : InventoryComponent
     {
         Transform socket = GetHolsterSocket(slot);
         if (slot == EEquipSlotType.Back) weapon.AttachToHolster(socket);
-        else                             weapon.AttachToHip(socket, slot == EEquipSlotType.Hip_R);
+        else                             weapon.AttachToHip(socket, slot == EEquipSlotType.Hip_R || slot == EEquipSlotType.Throwable); // 던지는 아이템도 오른쪽 홀스터 포인트
     }
 
-    // 예전 세이브의 칸 보정 — 허리 칸에 저장된 양손 무기는 등으로
+    // 예전 세이브의 칸 보정 — 허리 칸에 저장된 양손 무기는 등으로, 던지는 아이템은 던지는 아이템 칸으로
     protected override EEquipSlotType GetLoadSlot(EEquipSlotType slot, Item item)
     {
+        if (item is Item_Throwable) return EEquipSlotType.Throwable;
         bool isHip = slot == EEquipSlotType.Hip_R || slot == EEquipSlotType.Hip_L;
         return isHip && IsTwoHand(item) ? EEquipSlotType.Back : slot;
     }
@@ -405,11 +426,13 @@ public class InventoryComponent_Player : InventoryComponent
     {
         if (item == null) return false;
 
-        bool isWeapon = item.ItemType == EItemType.WeaponMelee || item.ItemType == EItemType.WeaponRanged;
+        bool isWeapon = item.ItemType == EItemType.WeaponMelee;
         switch (slot)
         {
-            case EEquipSlotType.Hip_R: // 오른쪽 허리 — 한손 무기 · 던지는 아이템 (던지는 아이템은 오른손 전용)
-                return GetEquip(slot) == null && ((isWeapon && !IsTwoHand(item)) || item is Item_Throwable);
+            case EEquipSlotType.Hip_R: // 오른쪽 허리 — 한손 무기만
+                return GetEquip(slot) == null && isWeapon && !IsTwoHand(item);
+            case EEquipSlotType.Throwable: // 던지는 아이템 칸 — 던지는 아이템만 (오른손 전용)
+                return GetEquip(slot) == null && item is Item_Throwable;
             case EEquipSlotType.Hip_L: // 왼쪽 허리 — 한손 무기만
                 return GetEquip(slot) == null && isWeapon && !IsTwoHand(item);
             case EEquipSlotType.Back: // 등 — 양손 무기만
@@ -419,6 +442,16 @@ public class InventoryComponent_Player : InventoryComponent
             default:
                 return base.CanEquip(slot, item);
         }
+    }
+
+    // 두 칸을 서로 바꿀 수 있는지 — 같은 플레이어의 오른쪽 ↔ 왼쪽 허리, 두 칸 모두 차 있을 때만
+    public override bool CanSwapEquip(EEquipSlotType fromSlot, EEquipSlotType toSlot, InventoryComponent from)
+    {
+        if (from != null && from != this) return false;
+
+        bool isHipPair = (fromSlot == EEquipSlotType.Hip_R && toSlot == EEquipSlotType.Hip_L)
+                      || (fromSlot == EEquipSlotType.Hip_L && toSlot == EEquipSlotType.Hip_R);
+        return isHipPair && GetEquip(fromSlot) != null && GetEquip(toSlot) != null;
     }
 
     #endregion
@@ -435,7 +468,8 @@ public class InventoryComponent_Player : InventoryComponent
             case EEquipSlotType.Vest:    SetVest(item as Item_Container); break;
             case EEquipSlotType.Hip_R:
             case EEquipSlotType.Hip_L:
-            case EEquipSlotType.Back:    SetWeapon(slot, item);           break;
+            case EEquipSlotType.Back:
+            case EEquipSlotType.Throwable: SetWeapon(slot, item);         break;
             default:                     base.SetEquip(slot, item);       break;
         }
     }
@@ -473,6 +507,7 @@ public class InventoryComponent_Player : InventoryComponent
         if (slot == EEquipSlotType.Hip_R)      Hip_R_Item = item;
         else if (slot == EEquipSlotType.Hip_L) Hip_L_Item = item;
         else if (slot == EEquipSlotType.Back)  Back_Item  = item;
+        else if (slot == EEquipSlotType.Throwable) Throwable_Item = item;
     }
 
     // 칸의 무기 오브젝트 기록
@@ -481,6 +516,7 @@ public class InventoryComponent_Player : InventoryComponent
         if (slot == EEquipSlotType.Hip_R)      Weapon_Hip_R = weapon;
         else if (slot == EEquipSlotType.Hip_L) Weapon_Hip_L = weapon;
         else if (slot == EEquipSlotType.Back)  Weapon_Back  = weapon;
+        else if (slot == EEquipSlotType.Throwable) Weapon_Throwable = weapon;
     }
 
     // 조끼 장착/해제 — item이 null이면 해제 / 장착하면 조끼 오브젝트를 VestSocket에 표시
@@ -550,6 +586,7 @@ public class InventoryComponent_Player : InventoryComponent
         SetWeapon(EEquipSlotType.Hip_R, null);
         SetWeapon(EEquipSlotType.Hip_L, null);
         SetWeapon(EEquipSlotType.Back,  null);
+        SetWeapon(EEquipSlotType.Throwable, null);
 
         // 옷 해제
         SetArmor(EEquipSlotType.Hat,    null);

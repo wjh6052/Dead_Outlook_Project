@@ -135,7 +135,6 @@ public class UI_Test : MonoBehaviour, IUI_MenuPanel
         {
             case EItemType.General:      return "기타";
             case EItemType.WeaponMelee:  return "근접무기";
-            case EItemType.WeaponRanged: return "원거리무기";
             case EItemType.Armor:        return "방어구";
             case EItemType.Tool:         return "도구";
             case EItemType.Food:         return "음식";

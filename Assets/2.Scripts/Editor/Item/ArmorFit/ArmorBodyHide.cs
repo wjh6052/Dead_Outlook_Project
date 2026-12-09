@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 // 옷 밑의 몸 숨기기 계산 — 몸 정점의 법선 방향 앞뒤 거리 안에 옷이 있으면 덮임, 세 꼭짓점이 모두 덮인 몸 삼각형을 숨김 (BodyHide가 게임에서 적용)
 public static class ArmorBodyHide
 {
-    private const string MannequinPath = "Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab"; // 입는 메쉬와 같은 기준 몸 (T자)
+    private const string MannequinPath = "Assets/1.Assets/Player/Mannequin_GPT/Mannequin_GPT.fbx"; // 입는 메쉬와 같은 기준 몸 (T자)
     private const int    ProgressStep  = 2000; // 진행 창 갱신 간격 (정점)
 
     public const  float CoverDistance = 0.12f; // 바깥 옷이 덮는 몸 영역 거리 (m) — 몸 숨기기 거리와 별개, 안쪽 옷 숨기기용 (헐렁한 겉옷 옆구리까지)

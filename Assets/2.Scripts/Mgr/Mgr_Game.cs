@@ -17,12 +17,8 @@ public class Mgr_Game : MonoBehaviour
     [Header("GameState")]
     [field: SerializeField] public EGameState GameState { get; private set; } = EGameState.Play;
 
-    [field: Header("어드민")]
-    [field: Tooltip("켜면 메뉴에 테스트 탭 표시 (아이템 지급 등)")]
-    [field: SerializeField] public bool IsAdmin { get; private set; }
-
     [Header("사망")]
-    [Tooltip("사망 후 은신처 귀환까지 대기 시간 (초)")]
+    [Tooltip("사망 후 눈이 감기기 시작할 때까지 대기 시간 (초)")]
     [SerializeField] private float DeathDelay = 5f; // 사망 후 귀환 대기 시간
     [Tooltip("에디터에서 필드 플레이를 멈출 때도 사망 처리 (빌드는 항상 사망 처리)")]
     [SerializeField] private bool DeathOnEditorStop = false;
@@ -32,6 +28,10 @@ public class Mgr_Game : MonoBehaviour
 
     private const string FieldQuitMessage     = "갑자기 의식을 잃어 눈을 떴습니다"; // 강제 종료 후 접속 메시지
     private const float  FieldQuitMessageTime = 5f;                                // 메시지 표시 시간 (초)
+
+    [Header("캐릭터")]
+    [Tooltip("새 게임에서 캐릭터 고르기 창 띄우기 — 끄면 역무원으로 바로 시작")]
+    [SerializeField] private bool UseCharacterSelect = false;
 
     [Header("로딩")]
     [Tooltip("로딩 단계별 대기 시간 (초)")]
@@ -231,7 +231,8 @@ public class Mgr_Game : MonoBehaviour
 
         #region 4. 첫 맵으로 이동
 
-        yield return StartCoroutine(C_LoadMap(EScene.Hideout)); // 첫 맵 로드 · 진입까지 대기
+        EScene firstMap = Mgr_Test.IsTestStartOn ? EScene.Test : EScene.Hideout; // 테스트 시작이면 Test_Scene으로 바로
+        yield return StartCoroutine(C_LoadMap(firstMap)); // 첫 맵 로드 · 진입까지 대기
 
         #endregion
 
@@ -245,12 +246,19 @@ public class Mgr_Game : MonoBehaviour
 
         #region 6. 로딩창 끄기
 
-        UI_DayFade dayFade = Mgr_UI.Inst.ShowDayFade(); // 일차 · 시각 연출 — 로딩창보다 먼저 띄워 맵이 비치지 않게
-        yield return C_SetLoadingScene(false); // 로딩창 씬 끄기 · 해제 대기
-        Mgr_Time.Inst.SetForceRun(true); // 연출 동안 시간 흐름 (로딩 중이어도)
-        if (dayFade != null) yield return StartCoroutine(dayFade.C_Play(Character_Player.Inst.InventoryComp.HasTimeDevice())); // 검은 화면이 서서히 풀림 (시계 · 휴대폰 없으면 글자 없음)
-        Mgr_Time.Inst.SetForceRun(false);
-        Mgr_UI.Inst.HideDayFade();
+        if (Mgr_Test.IsTestStartOn)
+        {
+            yield return C_SetLoadingScene(false); // 테스트 시작 — 일차 · 시각 연출 건너뜀
+        }
+        else
+        {
+            UI_DayFade dayFade = Mgr_UI.Inst.ShowDayFade(); // 일차 · 시각 연출 — 로딩창보다 먼저 띄워 맵이 비치지 않게
+            yield return C_SetLoadingScene(false); // 로딩창 씬 끄기 · 해제 대기
+            Mgr_Time.Inst.SetForceRun(true); // 연출 동안 시간 흐름 (로딩 중이어도)
+            if (dayFade != null) yield return StartCoroutine(dayFade.C_Play(Character_Player.Inst.InventoryComp.HasTimeDevice())); // 검은 화면이 서서히 풀림 (시계 · 휴대폰 없으면 글자 없음)
+            Mgr_Time.Inst.SetForceRun(false);
+            Mgr_UI.Inst.HideDayFade();
+        }
         Mgr_PlayerController.Inst.SetFreeze(false); // 플레이어 고정 해제
         SetGameState(EGameState.Play); // 조작 잠금 해제
         NotifyFieldQuit();             // 강제 종료했으면 메시지 표시
@@ -276,6 +284,15 @@ public class Mgr_Game : MonoBehaviour
     public void ChangeScene(EScene scene)
     {
         if (GameState == EGameState.Loading) return; // 0. 중복 전환 방지
+
+        // 출격 · 탈출 — 은신처 철문 소리 (사망 귀환 · 은신처 밖끼리 이동은 없음)
+        if (Mgr_PlayerController.Inst.PlayState != EPlayState.Dead && Mgr_Map.Inst.CurrentMap != null)
+        {
+            bool fromHideout = Mgr_Map.Inst.CurrentMap.Map == EScene.Hideout;
+            if (fromHideout && scene != EScene.Hideout)       Mgr_Sound.Inst.Play2D(ESoundType.HideoutDoorOpen);
+            else if (!fromHideout && scene == EScene.Hideout) Mgr_Sound.Inst.Play2D(ESoundType.HideoutDoorClose);
+        }
+
         StartCoroutine(C_ChangeScene(scene));
     }
 
@@ -525,7 +542,8 @@ public class Mgr_Game : MonoBehaviour
 
         // 처음 시작 (스탯 저장 없음) — 캐릭터 고르기 창, 고를 때까지 대기
         bool isNewGame = !Mgr_Save.Inst.HasPlayerStats();
-        if (isNewGame)
+        if (isNewGame && !UseCharacterSelect) statSave.Character = ECharacterType.StationAttendant; // 고르기 창 끔 — 역무원으로 시작
+        else if (isNewGame)
         {
             yield return C_LoadingMessage("캐릭터 선택");
             bool isSelected = false;
@@ -558,6 +576,9 @@ public class Mgr_Game : MonoBehaviour
     private IEnumerator C_PlayerDeath()
     {
         yield return new WaitForSeconds(DeathDelay);
+
+        UI_DeathFade deathFade = Mgr_UI.Inst.ShowDeathFade(); // 눈이 감기며 어두워짐 — 삭제는 귀환 로딩 중 Mgr_UI/Reset
+        if (deathFade != null) yield return StartCoroutine(deathFade.C_Play());
 
         Character_Player.Inst.InventoryComp.ClearInventory(); // 아이템 손실
         ChangeScene(EScene.Hideout);                          // 은신처 귀환

@@ -40,6 +40,7 @@ public static class BoxStorage
 
                 int amount = Mathf.Min(remain, Mathf.Max(1, item.MaxStack)); // MaxStack 0이면 무한 반복 방지
                 item.SetAmount(amount);
+                item.SetHidden(true); // 스폰 아이템은 탐색 전
 
                 // 칸이 부족하면 확장 후 재시도
                 int expandCount = 0;

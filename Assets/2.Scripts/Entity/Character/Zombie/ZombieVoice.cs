@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 좀비 목소리 — 소음을 들었을 때만 경계 소리 (AIZombieController/OnNoiseDetected), 그 외 행동은 소리 없음 (클립은 Mgr_Sound, 성별은 Character_Zombie)
+// 좀비 목소리 — 경계 · 추격 · 잡기 · 물기 · 피격 · 사망 (클립은 Mgr_Sound, 지금은 모든 좀비 공통)
 public class ZombieVoice : MonoBehaviour
 {
     [Tooltip("경계 · 추격 소리의 최소 간격 (초) — 마지막 소리 뒤 이 시간 안이면 건너뜀")]
@@ -24,6 +24,7 @@ public class ZombieVoice : MonoBehaviour
         if (isOptional && Time.time - LastVoiceTime < MinInterval) return;
 
         LastVoiceTime = Time.time;
+        Mgr_Sound.Inst.PlayZombie(type, transform.position); // 모든 좀비 공통 클립
         // 지금 안 씀 — 좀비 목소리 넣을 때 되살림
         // Mgr_Sound.Inst.PlayZombie(type, Zombie.Gender, Zombie.Age, transform.position);
     }

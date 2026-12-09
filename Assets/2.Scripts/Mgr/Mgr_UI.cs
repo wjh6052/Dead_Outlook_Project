@@ -65,6 +65,7 @@ public class Mgr_UI : MonoBehaviour
     private UI_Sleep        Sleep;              // 지금 떠 있는 자는 중 화면 (없으면 null)
     private UI_CharacterSelect CharacterSelect; // 지금 떠 있는 캐릭터 고르기 창 (없으면 null)
     private UI_DayFade      DayFade;            // 지금 떠 있는 일차 · 시각 연출 (없으면 null)
+    private UI_DeathFade    DeathFade;          // 지금 떠 있는 사망 연출 (없으면 null)
     private List<UI_Window> OpenWindows = new List<UI_Window>(); // 열려있는 창 목록
 
     #region UI 프리팹
@@ -82,9 +83,11 @@ public class Mgr_UI : MonoBehaviour
     private UI_Sleep         SleepPrefab;                     // 자는 중 화면 프리팹
     private UI_CharacterSelect CharacterSelectPrefab;         // 캐릭터 고르기 창 프리팹
     private UI_DayFade       DayFadePrefab;                   // 일차 · 시각 연출 프리팹
+    private UI_DeathFade     DeathFadePrefab;                 // 사망 연출 프리팹
     private UI_W_ItemInfo           ItemInfoPrefab;           // 아이템 정보 창 내용 프리팹
     private UI_W_ContainerInventory ContainerWindowPrefab;    // 가방 창 내용 프리팹
     private UI_W_ItemSplit          ItemSplitPrefab;          // 아이템 분할 창 내용 프리팹
+    private UI_W_EatAmount          EatAmountPrefab;          // 먹을 · 마실 양 고르기 창 내용 프리팹
     private UI_ContextMenu          ContextMenuPrefab;        // 우클릭 메뉴 프리팹
     private UI_W_Confirm            ConfirmPrefab;            // 확인 창 내용 프리팹
 
@@ -117,9 +120,11 @@ public class Mgr_UI : MonoBehaviour
             SleepPrefab         = Resources.Load<UI_Sleep>("Prefab/UI/PF_UI_Sleep");
             CharacterSelectPrefab = Resources.Load<UI_CharacterSelect>("Prefab/UI/PF_UI_CharacterSelect");
             DayFadePrefab       = Resources.Load<UI_DayFade>("Prefab/UI/PF_UI_DayFade");
+            DeathFadePrefab     = Resources.Load<UI_DeathFade>("Prefab/UI/PF_UI_DeathFade");
             ItemInfoPrefab        = Resources.Load<UI_W_ItemInfo>("Prefab/UI/Window/PF_UI_W_ItemInfo");
             ContainerWindowPrefab = Resources.Load<UI_W_ContainerInventory>("Prefab/UI/Window/PF_UI_W_ContainerInventory");
             ItemSplitPrefab       = Resources.Load<UI_W_ItemSplit>("Prefab/UI/Window/PF_UI_W_ItemSplit");
+            EatAmountPrefab       = Resources.Load<UI_W_EatAmount>("Prefab/UI/Window/PF_UI_W_EatAmount");
             ContextMenuPrefab     = Resources.Load<UI_ContextMenu>("Prefab/UI/Menu/Inventory/PF_UI_ContextMenu");
             ConfirmPrefab         = Resources.Load<UI_W_Confirm>("Prefab/UI/Window/PF_UI_W_Confirm");
         }
@@ -156,6 +161,7 @@ public class Mgr_UI : MonoBehaviour
         HideWatch();
         HideSleepSelect();
         HideSleep();
+        HideDeathFade(); // 사망 귀환 — 로딩창이 덮은 뒤 삭제
 
         // 남은 시스템 메시지 삭제
         if (SceneUI != null) ClearSystemMessages();
@@ -209,6 +215,12 @@ public class Mgr_UI : MonoBehaviour
         InteractWUI?.Show(show, target, interactText);
     }
 
+    // 상호작용 진행 표시 — 누르고 있기 (0이면 숨김)
+    public void SetInteractProgress(float progress)
+    {
+        if (InteractWUI != null) InteractWUI.SetProgress(progress);
+    }
+
     // 컨텍스트 메뉴 표시 — 기존 메뉴 닫고 새로 스폰
     public void ShowContextMenu(UI_ItemIcon icon, Vector2 position)
     {
@@ -247,6 +259,16 @@ public class Mgr_UI : MonoBehaviour
         UI_W_ItemSplit content = Instantiate(ItemSplitPrefab);
         content.Init(icon);
         SpawnWindow("아이템 분할", content);
+    }
+
+    // 먹을 · 마실 양 고르기 창 열기 — 나눠 먹는 음식 (Mgr_PlayerController/UseItem)
+    public void ShowEatAmountWindow(Item_Food food, InventoryData from, float? freshness, float defaultRatio, float maxRatio)
+    {
+        if (EatAmountPrefab == null) { Debug.LogWarning("[Mgr_UI] 양 고르기 창 프리팹 없음 — Prefab/UI/Window/PF_UI_W_EatAmount"); return; }
+
+        UI_W_EatAmount content = Instantiate(EatAmountPrefab);
+        content.Init(food, from, freshness, defaultRatio, maxRatio);
+        SpawnWindow(food.EatType == EEatType.Drink ? "마실 양" : "먹을 양", content);
     }
 
     // 확인 창 열기 — 예를 누르면 onYes 실행, 아니오 · X로 닫히면 onCancel 실행, 버튼 글자 바꿀 수 있음 (UI_Menu의 종료 탭)
@@ -422,6 +444,22 @@ public class Mgr_UI : MonoBehaviour
         if (DayFade == null) return;
         Destroy(DayFade.gameObject);
         DayFade = null;
+    }
+
+    // 사망 연출 표시 — 없으면 메인 캔버스 아래에 생성, 로딩창 아래 · 다른 UI 위 (Mgr_Game/C_PlayerDeath), 프리팹 없으면 null
+    public UI_DeathFade ShowDeathFade()
+    {
+        if (DeathFadePrefab == null) { Debug.LogWarning("[Mgr_UI] 사망 연출 프리팹 없음 — Prefab/UI/PF_UI_DeathFade"); return null; }
+        if (DeathFade == null) DeathFade = Instantiate(DeathFadePrefab, MainCanvas.transform);
+        return DeathFade;
+    }
+
+    // 사망 연출 삭제
+    public void HideDeathFade()
+    {
+        if (DeathFade == null) return;
+        Destroy(DeathFade.gameObject);
+        DeathFade = null;
     }
 
     // 출격 지도 표시 — 없으면 메인 캔버스 아래에 생성 (Mgr_PlayerController/OpenDeployMap)

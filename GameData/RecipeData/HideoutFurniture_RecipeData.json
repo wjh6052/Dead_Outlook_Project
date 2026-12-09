@@ -322,6 +322,36 @@
                     "Count": 1
                 }
             ]
+        },
+        {
+            "Result": "WaterPurifier",
+            "Name": "정수기",
+            "CanCraft": false,
+            "CanDemolish": true,
+            "Materials": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 2
+                }
+            ],
+            "DemolishItems": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Count": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Count": 1
+                }
+            ]
         }
     ]
 }

@@ -15,13 +15,15 @@ public abstract class Interactable_Box : Interactable, IBoxStorage
     [SerializeField] private List<FItemEntry> SpawnItems;
 
     protected virtual bool CanExpandGrid => false; // 칸이 모자라면 늘릴 수 있는지 (필드 상자만 — 은신처 상자는 단계 표 칸 수)
+    protected virtual ELootSoundType SoundType => ELootSoundType.Shelf; // 여닫기 소리 종류 (필드 상자는 상자 종류로)
+    public bool HasSpawnItems => SpawnItems != null && SpawnItems.Count > 0; // 고정 목록이 있는지 (필드 상자는 있으면 파밍 목록 대신 사용)
 
 
 
 
     public override void Interact()
     {
-        Mgr_PlayerController.Inst.OpenBox(BoxInventory); // 열린 상자 기억 + 메뉴 열기 (상자 칸은 UI_Inventory가 읽어서 표시)
+        Mgr_PlayerController.Inst.OpenBox(BoxInventory, SoundType, transform.position); // 열린 상자 기억 + 메뉴 열기 (상자 칸은 UI_Inventory가 읽어서 표시)
     }
 
 
@@ -40,6 +42,9 @@ public abstract class Interactable_Box : Interactable, IBoxStorage
 
     // SpawnItems로 아이템 생성 — MaxStack 초과 시 여러 칸으로 나눠 넣음, 칸이 모자라면 늘리거나(필드) 경고 후 중단
     public void SpawnBoxItems() => BoxStorage.Spawn(BoxInventory, SpawnItems, CanExpandGrid, this);
+
+    // 받은 목록으로 아이템 생성 — 파밍 목록에서 뽑은 아이템 (필드 상자 첫 방문)
+    public void SpawnBoxItems(List<FItemEntry> items) => BoxStorage.Spawn(BoxInventory, items, CanExpandGrid, this);
 
     #endregion
 

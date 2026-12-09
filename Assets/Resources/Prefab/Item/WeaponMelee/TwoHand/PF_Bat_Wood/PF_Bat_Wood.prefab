@@ -43,7 +43,7 @@ GameObject:
   m_Layer: 7
   m_Name: GripPoint_L
   m_TagString: Untagged
-  m_Icon: {fileID: 0}
+  m_Icon: {fileID: -5442936267250999957, guid: 0000000000000000d000000000000000, type: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
@@ -55,8 +55,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1968677405782885065}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.55659455, y: 0.41608196, z: -0.43054515, w: 0.5759419}
+  m_LocalPosition: {x: -0.0020001289, y: -0.1460001, z: -0.010000005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -164,6 +164,7 @@ MonoBehaviour:
     <IsRotated>k__BackingField: 0
     <Icon>k__BackingField: {fileID: 0}
     <Prefab>k__BackingField: {fileID: 0}
+  DropTime: 0
 --- !u!54 &1177749965524656826
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -237,7 +238,7 @@ GameObject:
   m_Layer: 0
   m_Name: GripPoint_R
   m_TagString: Untagged
-  m_Icon: {fileID: 0}
+  m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
@@ -249,8 +250,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5230402414985594311}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071067, y: 0.000000014076177, z: 0.000000013939198, w: 0.7071068}
-  m_LocalPosition: {x: 0.0000000295446, y: -0.000000047070515, z: -0.000000046673463}
+  m_LocalRotation: {x: 0.7522405, y: -0.114391394, z: -0.09755122, w: 0.6415081}
+  m_LocalPosition: {x: -0.0090536, y: 0.034837075, z: -0.0011876989}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

@@ -29,6 +29,8 @@ public class Item_Food : Item
     [field: SerializeField] public float    MaxDurability { get; private set; } // 최대 내구도
     [field: SerializeField] public bool     CanEatPartial { get; private set; } // 나눠 먹을 수 있는지
 
+    public bool IsRefillableBottle => EatType == EEatType.Drink && CanEatPartial && MaxStack == 1 && MaxDurability > 0f; // 다 마셔도 남는 물병 여부
+
     public const float MaxFreshness = 100f;  // 최대 신선도
     public const float MinFreshness = -100f; // 최소 신선도
     [field: SerializeField] public List<float> Freshness { get; private set; } = new List<float>(); // 개당 신선도 (부패한 것이 앞, 개수 = Amount)
@@ -180,6 +182,17 @@ public class Item_Food : Item
         if (Durability.Count == 0) return false;
         Durability[0] = Mathf.Max(0f, Durability[0] - amount);
         return Durability[0] <= 0.01f;
+    }
+
+    // 맨 앞 개의 내구도 채우기 — 신선도도 최대치로 갱신, 가득 찼으면 true
+    public bool RefillFrontDurability(float amount)
+    {
+        SyncFreshness();
+        if (Durability.Count == 0 || MaxDurability <= 0f) return false;
+        Durability[0] = Mathf.Min(MaxDurability, Durability[0] + amount);
+        if (Freshness.Count > 0) Freshness[0] = MaxFreshness;
+        OnAmountChanged?.Invoke(); // 남은 양 표시 갱신 (아이콘 %)
+        return Durability[0] >= MaxDurability - 0.01f;
     }
 
     // 신선도 → 상태

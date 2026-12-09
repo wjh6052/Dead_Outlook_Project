@@ -1,0 +1,34 @@
+{
+    "Noises": [
+        {
+            "Type": "Walk",
+            "Radius": 8.0,
+            "Intensity": 6.0
+        },
+        {
+            "Type": "Run",
+            "Radius": 20.0,
+            "Intensity": 12.0
+        },
+        {
+            "Type": "CrouchRun",
+            "Radius": 6.0,
+            "Intensity": 5.0
+        },
+        {
+            "Type": "GlassBreak",
+            "Radius": 20.0,
+            "Intensity": 12.0
+        },
+        {
+            "Type": "Struggle",
+            "Radius": 12.0,
+            "Intensity": 9.0
+        },
+        {
+            "Type": "ShutterForce",
+            "Radius": 25.0,
+            "Intensity": 14.0
+        }
+    ]
+}

@@ -15,6 +15,7 @@ public enum EHideoutBoxType
     Locker,        // 개인 수납함
     Partition,     // 사무실 파티션 (칸 사이)
     Whiteboard,    // 이동식 화이트보드
+    WaterPurifier, // 정수기 (빈 물병 채우기)
 }
 
 // 은신처 가구 카테고리 — 가구 메이커 분류 · 루트 컴포넌트 결정 (박스 = _Box/_Box_Fridge, 가구 · 가벽 = _Furniture, 침구류 = _Bed — 보관 칸은 박스만)

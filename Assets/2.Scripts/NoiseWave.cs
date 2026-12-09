@@ -32,7 +32,7 @@ public class NoiseWave : MonoBehaviour
     private LineRenderer Lr;
 
 #if UNITY_EDITOR
-    private const string MannequinPath       = "Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab"; // 기준 마네킹
+    private const string MannequinPath       = "Assets/1.Assets/Player/Mannequin_GPT/Mannequin_GPT.fbx"; // 기준 마네킹
     private const float  PreviewIdleProgress = 0.1f; // 재생 종료 · 대기 시 돌아올 지점 (10%)
 
     private static Mesh StandingMannequinMesh; // 굳힌 마네킹 메쉬 (에디터 켜 있는 동안 재사용)

@@ -504,9 +504,10 @@ public class MapController_Hideout : MapController
     }
 
     // 상자 설치 — 바라보는 영역 가운데에 생성 · BoxId 발급 · 칸 차지, 영역 없으면 false (아이템 · 플레이어로 막히면 이유는 error로)
-    public bool PlaceBox(Interactable_Hideout prefab, int rotation, out string error)
+    public bool PlaceBox(Interactable_Hideout prefab, int rotation, out Interactable_Hideout placed, out string error) // placed — 설치한 상자 (실패면 null)
     {
-        error = "";
+        error  = "";
+        placed = null;
         if (!BuildTargetCell.HasValue || prefab == null) return false; // 바라보는 영역 없음
 
         Vector2Int start = BuildTargetCell.Value;
@@ -517,6 +518,7 @@ public class MapController_Hideout : MapController
         // 미리보기와 같은 위치 · 방향으로 생성
         Interactable_Hideout box = SpawnBox(prefab, start, rotation);
         box.OnInstalled(start, rotation); // 칸 · 회전 기억 + 새 BoxId
+        placed = box;
         return true;
     }
 

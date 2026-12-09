@@ -11,16 +11,37 @@ public enum ESoundType
     PlayerHurt, // 플레이어 피격 신음
     KnifeStab,  // 나이프 암살 — 찌름
     KnifePull,  // 나이프 암살 — 뽑음
+    Push,       // 밀치기
+    BodyFall,   // 좀비 쓰러짐 · 플레이어
+    Struggle,   // 잡혔을 때 몸싸움
+    CorpseSearch, // 시체 뒤지기
+    HideoutDoorOpen,  // 출격 — 은신처 철문 열림 (2D)
+    HideoutDoorClose, // 탈출 — 은신처 철문 닫힘 (2D)
+    FoodWrapper,    // 먹기 시작 — 음식 포장 뜯기
+    Eat,            // 먹기 — 베어 물고 씹기
+    Drink,          // 마시기
+    Bandage,        // 붕대 감기
+    Pill,           // 알약 먹기
+    LieBed,         // 침대에 눕기
+    LieSleepingBag, // 침낭에 눕기
+    FurnitureInstall,    // 은신처 가구 설치 · 이동
+    FurnitureDemolish,   // 은신처 가구 해체
+    SleepingBagInstall,  // 침낭 설치 · 이동 — 펼치기
+    SleepingBagDemolish, // 침낭 해체 — 말기
+    DoorBang,        // 좀비가 철문 두드림
+    DoorBreak,       // 철문 부서짐
+    GlassDoorBang,   // 좀비가 유리문 두드림
+    GlassDoorBreak,  // 유리문 깨짐
 }
 
-// 지금 안 씀 — 무기 소리 넣을 때 되살림
-// // 무기 소리 종류 — 무기 종류(EWeaponMeleeType)별 클립은 Mgr_Sound의 WeaponSounds에서
-// public enum EWeaponSoundType
-// {
-    // Swing,       // 휘두르기
+// 무기 소리 종류 — 무기 종류(EWeaponMeleeType)별 클립은 Mgr_Sound의 WeaponSounds에서
+public enum EWeaponSoundType
+{
+    Swing,       // 휘두르기
+    // 지금 안 씀 — 무기 소리 넣을 때 되살림
     // Hit,         // 살 타격
     // Assassinate, // 암살
-// }
+}
 
 // 음량 종류 — 믹서 노출 변수 이름 = {종류}Volume (예: SFXVolume)
 public enum EVolumeType
@@ -84,7 +105,7 @@ public struct FFootstepSound
     public float        CrouchRunVolume; // 웅크려 뛰기 음량
 }
 
-// 좀비 목소리 종류 — 성별(EZombieGender)별 클립은 Mgr_Sound의 ZombieVoices에서
+// 좀비 목소리 종류 — 성별(EZombieGender)별 클립은 Mgr_Sound의 ZombieVoices에서 (지금은 모든 좀비 공통 — ZombieVoiceSounds)
 public enum EZombieVoiceType
 {
     Idle,  // 대기 신음
@@ -133,20 +154,40 @@ public enum EZombieVoiceType
     // public AudioClip[]   Bite;   // 물기
 // }
 
-// 지금 안 씀 — 무기 소리 넣을 때 되살림
-// // 근접 무기 종류별 소리 클립
-// [System.Serializable]
-// public struct FWeaponSound
-// {
-    // [Tooltip("근접 무기 종류")]
-    // public EWeaponMeleeType Weapon;      // 무기 종류
-    // [Tooltip("휘두르기 클립 — 여러 개면 무작위로 하나")]
-    // public AudioClip[]      Swing;       // 휘두르기
+// 좀비 목소리 종류별 클립 — 모든 좀비 공통
+[System.Serializable]
+public struct FZombieVoiceSound
+{
+    [Tooltip("목소리 종류")]
+    public EZombieVoiceType Type;  // 목소리 종류
+    [Tooltip("클립 — 여러 개면 무작위로 하나")]
+    public AudioClip[]      Clips; // 클립
+}
+
+// 근접 무기 종류별 소리 클립
+[System.Serializable]
+public struct FWeaponSound
+{
+    [Tooltip("근접 무기 종류")]
+    public EWeaponMeleeType Weapon;      // 무기 종류
+    [Tooltip("휘두르기 클립 — 여러 개면 무작위로 하나")]
+    public AudioClip[]      Swing;       // 휘두르기
+    // 지금 안 씀 — 무기 소리 넣을 때 되살림
     // [Tooltip("살 타격 클립")]
     // public AudioClip[]      Hit;         // 살 타격
     // [Tooltip("암살 클립")]
     // public AudioClip[]      Assassinate; // 암살
-// }
+}
+
+// 타격음 종류별 살 타격 클립
+[System.Serializable]
+public struct FWeaponHitSound
+{
+    [Tooltip("타격음 종류")]
+    public EWeaponHitSoundType Type;  // 타격음 종류
+    [Tooltip("살 타격 클립 — 여러 개면 무작위로 하나")]
+    public AudioClip[]         Clips; // 클립
+}
 
 // 바닥 재질별 머티리얼 — 이 머티리얼을 밟으면 그 재질 발소리
 [System.Serializable]
@@ -167,6 +208,39 @@ public struct FSoundLevel
     public float Volume;      // 음량
     [Tooltip("들리는 최대 거리 (m) — 이 거리에서 0")]
     public float MaxDistance; // 최대 거리
+}
+
+// 캐릭터별 목소리 클립
+[System.Serializable]
+public struct FCharacterVoice
+{
+    [Tooltip("캐릭터 종류")]
+    public ECharacterType Character; // 캐릭터
+    [Tooltip("재생할 클립 — 여러 개면 무작위로 하나")]
+    public AudioClip[]    Clips;     // 클립
+}
+
+// 파밍 소리 종류 — 상자 종류(ELootContainer)를 여닫는 방식으로 묶음
+public enum ELootSoundType
+{
+    Drawer,    // 철제 서랍 (책상 · 계산대 · 문서함)
+    MetalDoor, // 철제 문 (사물함 · 코인락커 · 주방 · 약장)
+    Fridge,    // 냉장고
+    Cardboard, // 종이 박스
+    Bag,       // 가방 지퍼
+    Shelf,     // 매대 · 선반 뒤적이기
+}
+
+// 파밍 소리 종류별 여닫기 클립
+[System.Serializable]
+public struct FLootSound
+{
+    [Tooltip("파밍 소리 종류")]
+    public ELootSoundType Type;  // 종류
+    [Tooltip("열기 클립 — 여러 개면 무작위로 하나")]
+    public AudioClip[]    Open;  // 열기
+    [Tooltip("닫기 클립 — 비면 닫는 소리 없음")]
+    public AudioClip[]    Close; // 닫기
 }
 
 public class Mgr_Sound : MonoBehaviour
@@ -192,30 +266,90 @@ public class Mgr_Sound : MonoBehaviour
     [SerializeField] private FSoundSetting GlassBreakSound = new FSoundSetting { Volume = 1f,   MaxDistance = 30f };
     [Tooltip("플레이어 피격 신음 — 클립 · 크기 · 거리")]
     [SerializeField] private FSoundSetting PlayerHurtSound = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("캐릭터별 피격 신음 클립 — 캐릭터마다 한 줄, 없으면 PlayerHurtSound 클립 (크기 · 거리는 PlayerHurtSound)")]
+    [SerializeField] private FCharacterVoice[] PlayerHurtVoices;
+    [Tooltip("캐릭터별 사망 비명 클립 — 캐릭터마다 한 줄, 없으면 피격 신음 (크기 · 거리는 PlayerHurtSound)")]
+    [SerializeField] private FCharacterVoice[] PlayerDeathVoices;
+    [Tooltip("밀치기 — 클립 · 크기 · 거리 (기합도 이 크기 · 거리)")]
+    [SerializeField] private FSoundSetting PushSound       = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("캐릭터별 밀치기 기합 클립 — 캐릭터마다 한 줄, 없으면 기합 없음")]
+    [SerializeField] private FCharacterVoice[] PlayerEffortVoices;
+    [Tooltip("잡혔을 때 몸싸움 — 클립 · 크기 · 거리 (버둥 기합도 이 크기 · 거리)")]
+    [SerializeField] private FSoundSetting StruggleSound   = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("캐릭터별 버둥 기합 클립 — 캐릭터마다 한 줄, 없으면 기합 없음")]
+    [SerializeField] private FCharacterVoice[] PlayerStruggleVoices;
     [Tooltip("나이프 암살 찌름 — 클립 · 크기 · 거리")]
     [SerializeField] private FSoundSetting KnifeStabSound  = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
     [Tooltip("나이프 암살 뽑음 — 클립 · 크기 · 거리")]
     [SerializeField] private FSoundSetting KnifePullSound  = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("좀비 쓰러짐 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting BodyFallSound   = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("시체 뒤지기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting CorpseSearchSound = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("출격 — 은신처 철문 열림 클립 · 크기 (2D, 거리 안 씀)")]
+    [SerializeField] private FSoundSetting HideoutDoorOpenSound  = new FSoundSetting { Volume = 0.8f };
+    [Tooltip("탈출 — 은신처 철문 닫힘 클립 · 크기 (2D, 거리 안 씀)")]
+    [SerializeField] private FSoundSetting HideoutDoorCloseSound = new FSoundSetting { Volume = 0.8f };
+    [Tooltip("먹기 시작 — 음식 포장 뜯기 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting FoodWrapperSound    = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("먹기 — 베어 물고 씹기 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting EatSound            = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("마시기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting DrinkSound          = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("붕대 감기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting BandageSound        = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("알약 먹기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting PillSound           = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("침대에 눕기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting LieBedSound         = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("침낭에 눕기 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting LieSleepingBagSound = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("은신처 가구 설치 · 이동 — 클립 · 크기 · 거리 (침낭 제외)")]
+    [SerializeField] private FSoundSetting FurnitureInstallSound    = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("은신처 가구 해체 — 클립 · 크기 · 거리 (침낭 제외)")]
+    [SerializeField] private FSoundSetting FurnitureDemolishSound   = new FSoundSetting { Volume = 0.8f, MaxDistance = 15f };
+    [Tooltip("침낭 설치 · 이동 (펼치기) — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting SleepingBagInstallSound  = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("침낭 해체 (말기) — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting SleepingBagDemolishSound = new FSoundSetting { Volume = 0.8f, MaxDistance = 10f };
+    [Tooltip("좀비가 철문 두드림 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting DoorBangSound       = new FSoundSetting { Volume = 0.8f, MaxDistance = 20f };
+    [Tooltip("철문 부서짐 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting DoorBreakSound      = new FSoundSetting { Volume = 1f,   MaxDistance = 30f };
+    [Tooltip("좀비가 유리문 두드림 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting GlassDoorBangSound  = new FSoundSetting { Volume = 0.8f, MaxDistance = 20f };
+    [Tooltip("유리문 깨짐 — 클립 · 크기 · 거리")]
+    [SerializeField] private FSoundSetting GlassDoorBreakSound = new FSoundSetting { Volume = 1f,   MaxDistance = 30f };
 
+    [Header("파밍 소리")]
+    [Tooltip("파밍 소리 종류마다 한 줄 — 같은 종류가 여러 줄이면 첫 줄만 씀")]
+    [SerializeField] private FLootSound[] LootSounds;
+    [Tooltip("상자 여닫기 크기 · 거리")]
+    [SerializeField] private FSoundLevel  LootLevel = new FSoundLevel { Volume = 0.8f, MaxDistance = 10f };
+
+    [Header("무기 소리")]
+    [Tooltip("근접 무기 종류마다 한 줄 — 같은 종류가 여러 줄이면 첫 줄만 씀")]
+    [SerializeField] private FWeaponSound[] WeaponSounds;
+    [Tooltip("휘두르기 크기 · 거리")]
+    [SerializeField] private FSoundLevel    SwingLevel       = new FSoundLevel { Volume = 0.7f, MaxDistance = 15f };
+    [Tooltip("타격음 종류마다 한 줄 — 같은 종류가 여러 줄이면 첫 줄만 씀")]
+    [SerializeField] private FWeaponHitSound[] WeaponHitSounds;
+    [Tooltip("살 타격 크기 · 거리")]
+    [SerializeField] private FSoundLevel    HitLevel         = new FSoundLevel { Volume = 0.8f, MaxDistance = 20f };
     // 지금 안 씀 — 무기 소리 넣을 때 되살림
-    // [Header("무기 소리")]
-    // [Tooltip("근접 무기 종류마다 한 줄 — 같은 종류가 여러 줄이면 첫 줄만 씀")]
-    // [SerializeField] private FWeaponSound[] WeaponSounds;
-    // [Tooltip("휘두르기 크기 · 거리")]
-    // [SerializeField] private FSoundLevel    SwingLevel       = new FSoundLevel { Volume = 0.7f, MaxDistance = 15f };
-    // [Tooltip("살 타격 크기 · 거리")]
-    // [SerializeField] private FSoundLevel    HitLevel         = new FSoundLevel { Volume = 0.8f, MaxDistance = 20f };
     // [Tooltip("암살 크기 · 거리")]
     // [SerializeField] private FSoundLevel    AssassinateLevel = new FSoundLevel { Volume = 0.8f, MaxDistance = 10f };
 
+    [Header("좀비 목소리")]
+    [Tooltip("목소리 종류마다 한 줄 (모든 좀비 공통) — 같은 종류가 여러 줄이면 첫 줄만 씀")]
+    [SerializeField] private FZombieVoiceSound[] ZombieVoiceSounds;
+    [Tooltip("좀비 목소리 크기 · 거리")]
+    [SerializeField] private FSoundLevel    ZombieVoiceLevel = new FSoundLevel { Volume = 0.8f, MaxDistance = 20f };
     // 지금 안 씀 — 좀비 목소리 넣을 때 되살림
-    // [Header("좀비 목소리")]
     // [Tooltip("성별마다 한 줄 — 같은 성별이 여러 줄이면 첫 줄만 씀")]
     // [SerializeField] private FZombieVoice[] ZombieVoices;
     // [Tooltip("성별 · 나이대마다 한 줄 — 잡기 · 물기는 여기 먼저, 없으면 ZombieVoices의 성별 클립")]
     // [SerializeField] private FZombieAgeVoice[] ZombieAgeVoices;
-    // [Tooltip("좀비 목소리 크기 · 거리")]
-    // [SerializeField] private FSoundLevel    ZombieVoiceLevel = new FSoundLevel { Volume = 0.8f, MaxDistance = 20f };
 
     [Header("발소리")]
     [Tooltip("모든 발소리 전체 크기 — 동작별 · 발 종류별 크기에 곱함")]
@@ -249,22 +383,25 @@ public class Mgr_Sound : MonoBehaviour
     [Tooltip("재질별 바닥 머티리얼 — 밟은 바닥의 머티리얼로 재질 판단 (FloorSurface가 있으면 그쪽 먼저)")]
     [HideInInspector] // 지금 바닥은 돌로 통일 — 저장된 연결만 유지
     [SerializeField] private FSurfaceMaterials[] SurfaceMaterials;
-    [Tooltip("FloorSurface도 없고 목록에도 없는 바닥의 재질")]
-    [HideInInspector] // 지금 바닥은 돌로 통일 — 저장된 값만 유지
-    [SerializeField] private ESurfaceType     DefaultSurface = ESurfaceType.Tile;
+    // 지금 안 씀 — 바닥 재질 소리 쓸 때 되살림
+    // [Tooltip("FloorSurface도 없고 목록에도 없는 바닥의 재질")]
+    // [HideInInspector] // 지금 바닥은 돌로 통일 — 저장된 값만 유지
+    // [SerializeField] private ESurfaceType     DefaultSurface = ESurfaceType.Tile;
 
     // 개별 변수로 바뀜 (ThrowSound · GlassBreakSound · PlayerHurtSound)
     // private Dictionary<ESoundType, FSoundSetting>    SoundTable    = new Dictionary<ESoundType, FSoundSetting>();    // 종류 → 값
     private Dictionary<EFootwearType, FFootstepSound> FootstepTable = new Dictionary<EFootwearType, FFootstepSound>(); // 발 종류 → 발소리
     // 지금 안 씀 — 바닥 재질 소리 쓸 때 되살림
     // private Dictionary<Material, ESurfaceType>       MaterialTable = new Dictionary<Material, ESurfaceType>();       // 바닥 머티리얼 → 재질
-    // 지금 안 씀 — 무기 소리 넣을 때 되살림
-    // private Dictionary<EWeaponMeleeType, FWeaponSound> WeaponTable = new Dictionary<EWeaponMeleeType, FWeaponSound>(); // 무기 종류 → 소리
+    private Dictionary<EWeaponMeleeType, FWeaponSound> WeaponTable = new Dictionary<EWeaponMeleeType, FWeaponSound>(); // 무기 종류 → 소리
+    private Dictionary<EWeaponHitSoundType, AudioClip[]> WeaponHitTable = new Dictionary<EWeaponHitSoundType, AudioClip[]>(); // 타격음 종류 → 살 타격 클립
+    private Dictionary<EZombieVoiceType, AudioClip[]> ZombieVoiceTable = new Dictionary<EZombieVoiceType, AudioClip[]>(); // 목소리 종류 → 좀비 공통 클립
     // 지금 안 씀 — 좀비 목소리 넣을 때 되살림
     // private Dictionary<EZombieGender, FZombieVoice>    ZombieTable = new Dictionary<EZombieGender, FZombieVoice>();    // 성별 → 좀비 목소리
     // private Dictionary<(EZombieGender, EZombieAge), FZombieAgeVoice> ZombieAgeTable = new Dictionary<(EZombieGender, EZombieAge), FZombieAgeVoice>(); // 성별 · 나이대 → 잡기 · 물기
     private List<AudioSource>                     Pool       = new List<AudioSource>();                     // 재사용할 3D 재생기
     private Dictionary<AudioClip[], AudioClip>    LastClips  = new Dictionary<AudioClip[], AudioClip>();    // 클립 묶음 → 직전에 재생한 클립
+    private AudioSource                           Source2D;                                                 // 위치 없는 2D 재생기 (출격 · 탈출)
 
     public static Mgr_Sound Inst;
 
@@ -302,14 +439,29 @@ public class Mgr_Sound : MonoBehaviour
             FootstepTable.Add(footstep.Footwear, footstep);
         }
 
-        // 지금 안 씀 — 무기 소리 넣을 때 되살림
-        // // 무기 종류별 소리 표
-        // WeaponTable.Clear();
-        // foreach (FWeaponSound weapon in WeaponSounds)
-        // {
-            // if (WeaponTable.ContainsKey(weapon.Weapon)) continue; // 같은 무기 두 번째 줄부터 무시
-            // WeaponTable.Add(weapon.Weapon, weapon);
-        // }
+        // 무기 종류별 소리 표
+        WeaponTable.Clear();
+        foreach (FWeaponSound weapon in WeaponSounds)
+        {
+            if (WeaponTable.ContainsKey(weapon.Weapon)) continue; // 같은 무기 두 번째 줄부터 무시
+            WeaponTable.Add(weapon.Weapon, weapon);
+        }
+
+        // 타격음 종류별 살 타격 표
+        WeaponHitTable.Clear();
+        foreach (FWeaponHitSound hit in WeaponHitSounds)
+        {
+            if (WeaponHitTable.ContainsKey(hit.Type)) continue; // 같은 종류 두 번째 줄부터 무시
+            WeaponHitTable.Add(hit.Type, hit.Clips);
+        }
+
+        // 좀비 목소리 종류별 표 (모든 좀비 공통)
+        ZombieVoiceTable.Clear();
+        foreach (FZombieVoiceSound voice in ZombieVoiceSounds)
+        {
+            if (ZombieVoiceTable.ContainsKey(voice.Type)) continue; // 같은 종류 두 번째 줄부터 무시
+            ZombieVoiceTable.Add(voice.Type, voice.Clips);
+        }
 
         // 지금 안 씀 — 좀비 목소리 넣을 때 되살림
         // // 성별별 좀비 목소리 표
@@ -341,6 +493,16 @@ public class Mgr_Sound : MonoBehaviour
         // 재생기 풀
         for (int i = Pool.Count; i < PoolSize; i++) CreateSource();
 
+        // 2D 재생기 — 위치 없는 소리 (맵이 바뀌어도 끊기지 않음)
+        if (Source2D == null)
+        {
+            Source2D = new GameObject("SFX_Source_2D").AddComponent<AudioSource>();
+            Source2D.transform.SetParent(transform);
+            Source2D.outputAudioMixerGroup = SFXGroup;
+            Source2D.playOnAwake           = false;
+            Source2D.spatialBlend          = 0f; // 2D
+        }
+
         // 저장된 음량 적용
         foreach (EVolumeType type in System.Enum.GetValues(typeof(EVolumeType)))
             ApplyVolume(type, GetVolume(type));
@@ -355,30 +517,129 @@ public class Mgr_Sound : MonoBehaviour
     // 위치에서 재생 — 그 종류의 클립 중 무작위 하나를 3D로
     public void PlayAt(ESoundType type, Vector3 position)
     {
-        FSoundSetting setting = type switch
-        {
-            ESoundType.Throw      => ThrowSound,
-            ESoundType.GlassBreak => GlassBreakSound,
-            ESoundType.KnifeStab  => KnifeStabSound,
-            ESoundType.KnifePull  => KnifePullSound,
-            _                     => PlayerHurtSound,
-        };
+        FSoundSetting setting = GetSetting(type);
         Play(setting.Clips, setting.Volume, setting.MaxDistance, position, type.ToString());
     }
 
-    // 지금 안 씀 — 무기 소리 넣을 때 되살림
-    // // 근접 무기 소리 — 무기 종류의 휘두르기 · 살 타격 · 암살 중 하나
-    // public void PlayWeapon(EWeaponSoundType type, EWeaponMeleeType weapon, Vector3 position)
-    // {
-        // if (!WeaponTable.TryGetValue(weapon, out FWeaponSound sound)) { Debug.LogWarning($"[Mgr_Sound] {weapon} 무기 소리 없음"); return; }
+    // 위치 없이 재생 — 그 종류의 클립 중 무작위 하나를 2D로 (맵이 바뀌어도 끊기지 않음)
+    public void Play2D(ESoundType type)
+    {
+        FSoundSetting setting = GetSetting(type);
+        if (setting.Clips == null || setting.Clips.Length == 0) { Debug.LogWarning($"[Mgr_Sound] {type} 클립 없음"); return; }
 
-        // switch (type)
-        // {
-            // case EWeaponSoundType.Swing:       Play(sound.Swing,       SwingLevel.Volume,       SwingLevel.MaxDistance,       position, $"{weapon} 휘두르기"); break;
+        Source2D.PlayOneShot(setting.Clips[Random.Range(0, setting.Clips.Length)], setting.Volume);
+    }
+
+    // 종류 → 소리 값
+    private FSoundSetting GetSetting(ESoundType type) => type switch
+    {
+        ESoundType.Throw      => ThrowSound,
+        ESoundType.GlassBreak => GlassBreakSound,
+        ESoundType.KnifeStab  => KnifeStabSound,
+        ESoundType.KnifePull  => KnifePullSound,
+        ESoundType.Push       => PushSound,
+        ESoundType.BodyFall   => BodyFallSound,
+        ESoundType.Struggle   => StruggleSound,
+        ESoundType.CorpseSearch => CorpseSearchSound,
+        ESoundType.HideoutDoorOpen  => HideoutDoorOpenSound,
+        ESoundType.HideoutDoorClose => HideoutDoorCloseSound,
+        ESoundType.FoodWrapper      => FoodWrapperSound,
+        ESoundType.Eat              => EatSound,
+        ESoundType.Drink            => DrinkSound,
+        ESoundType.Bandage          => BandageSound,
+        ESoundType.Pill             => PillSound,
+        ESoundType.LieBed           => LieBedSound,
+        ESoundType.LieSleepingBag   => LieSleepingBagSound,
+        ESoundType.FurnitureInstall    => FurnitureInstallSound,
+        ESoundType.FurnitureDemolish   => FurnitureDemolishSound,
+        ESoundType.SleepingBagInstall  => SleepingBagInstallSound,
+        ESoundType.SleepingBagDemolish => SleepingBagDemolishSound,
+        ESoundType.DoorBang       => DoorBangSound,
+        ESoundType.DoorBreak      => DoorBreakSound,
+        ESoundType.GlassDoorBang  => GlassDoorBangSound,
+        ESoundType.GlassDoorBreak => GlassDoorBreakSound,
+        _                    => PlayerHurtSound,
+    };
+
+    // 플레이어 피격 신음 — 캐릭터 줄이 있으면 그 클립, 없으면 PlayerHurtSound 클립
+    public void PlayPlayerHurt(ECharacterType character, Vector3 position)
+    {
+        AudioClip[] clips = PlayerHurtSound.Clips;
+        if (PlayerHurtVoices != null)
+            foreach (FCharacterVoice voice in PlayerHurtVoices)
+                if (voice.Character == character) { clips = voice.Clips; break; }
+        Play(clips, PlayerHurtSound.Volume, PlayerHurtSound.MaxDistance, position, $"{character} 피격 신음");
+    }
+
+    // 플레이어 사망 비명 — 캐릭터 줄이 없으면 피격 신음
+    public void PlayPlayerDeath(ECharacterType character, Vector3 position)
+    {
+        if (PlayerDeathVoices != null)
+            foreach (FCharacterVoice voice in PlayerDeathVoices)
+                if (voice.Character == character) { Play(voice.Clips, PlayerHurtSound.Volume, PlayerHurtSound.MaxDistance, position, $"{character} 사망 비명"); return; }
+        PlayPlayerHurt(character, position);
+    }
+
+    // 플레이어 밀치기 기합 — 캐릭터 줄이 없으면 재생 안 함
+    public void PlayPlayerEffort(ECharacterType character, Vector3 position)
+    {
+        if (PlayerEffortVoices == null) return;
+        foreach (FCharacterVoice voice in PlayerEffortVoices)
+            if (voice.Character == character) { Play(voice.Clips, PushSound.Volume, PushSound.MaxDistance, position, $"{character} 기합"); return; }
+    }
+
+    // 플레이어 버둥 기합 — 캐릭터 줄이 없으면 재생 안 함
+    public void PlayPlayerStruggle(ECharacterType character, Vector3 position)
+    {
+        if (PlayerStruggleVoices == null) return;
+        foreach (FCharacterVoice voice in PlayerStruggleVoices)
+            if (voice.Character == character) { Play(voice.Clips, StruggleSound.Volume, StruggleSound.MaxDistance, position, $"{character} 버둥 기합"); return; }
+    }
+
+    // 근접 무기 소리 — 무기 종류의 휘두르기 · 살 타격 · 암살 중 하나
+    public void PlayWeapon(EWeaponSoundType type, EWeaponMeleeType weapon, Vector3 position)
+    {
+        if (!WeaponTable.TryGetValue(weapon, out FWeaponSound sound)) { Debug.LogWarning($"[Mgr_Sound] {weapon} 무기 소리 없음"); return; }
+
+        switch (type)
+        {
+            case EWeaponSoundType.Swing:       Play(sound.Swing,       SwingLevel.Volume,       SwingLevel.MaxDistance,       position, $"{weapon} 휘두르기"); break;
+            // 지금 안 씀 — 무기 소리 넣을 때 되살림
             // case EWeaponSoundType.Hit:         Play(sound.Hit,         HitLevel.Volume,         HitLevel.MaxDistance,         position, $"{weapon} 살 타격"); break;
             // case EWeaponSoundType.Assassinate: Play(sound.Assassinate, AssassinateLevel.Volume, AssassinateLevel.MaxDistance, position, $"{weapon} 암살"); break;
-        // }
-    // }
+        }
+    }
+
+    // 살 타격 소리 — 무기의 타격음 종류로 (무기 종류와 별개)
+    public void PlayWeaponHit(EWeaponHitSoundType type, Vector3 position)
+    {
+        if (!WeaponHitTable.TryGetValue(type, out AudioClip[] clips)) { Debug.LogWarning($"[Mgr_Sound] {type} 살 타격 소리 없음"); return; }
+
+        Play(clips, HitLevel.Volume, HitLevel.MaxDistance, position, $"{type} 살 타격");
+    }
+
+    // 상자 여닫기 소리 — 닫기 클립이 비어 있으면 재생 안 함 (선반)
+    public void PlayLoot(ELootSoundType type, bool isOpen, Vector3 position)
+    {
+        if (LootSounds == null) return;
+        foreach (FLootSound sound in LootSounds)
+        {
+            if (sound.Type != type) continue;
+
+            AudioClip[] clips = isOpen ? sound.Open : sound.Close;
+            if (clips != null && clips.Length > 0) Play(clips, LootLevel.Volume, LootLevel.MaxDistance, position, $"{type} {(isOpen ? "열기" : "닫기")}");
+            return;
+        }
+        Debug.LogWarning($"[Mgr_Sound] {type} 파밍 소리 없음");
+    }
+
+    // 좀비 목소리 — 모든 좀비 공통 클립 (성별 · 나이대 구분 없음)
+    public void PlayZombie(EZombieVoiceType type, Vector3 position)
+    {
+        if (!ZombieVoiceTable.TryGetValue(type, out AudioClip[] clips)) { Debug.LogWarning($"[Mgr_Sound] 좀비 {type} 소리 없음"); return; }
+
+        Play(clips, ZombieVoiceLevel.Volume, ZombieVoiceLevel.MaxDistance, position, $"좀비 {type}");
+    }
 
     // 지금 안 씀 — 좀비 목소리 넣을 때 되살림
     // // 좀비 목소리 — 잡기 · 물기는 성별 · 나이대 클립 먼저, 나머지는 성별 클립

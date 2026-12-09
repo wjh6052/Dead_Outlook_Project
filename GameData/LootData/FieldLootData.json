@@ -1,0 +1,2770 @@
+{
+    "Distributions": [
+        {
+            "Room": "Convenience",
+            "Container": "Shelf",
+            "ListName": "편의점 매대",
+            "Weight": 3,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Convenience",
+            "Container": "Shelf",
+            "ListName": "털린 매대",
+            "Weight": 2,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Convenience",
+            "Container": "Fridge",
+            "ListName": "편의점 냉장고",
+            "Weight": 3,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Convenience",
+            "Container": "Fridge",
+            "ListName": "털린 냉장고",
+            "Weight": 2,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Convenience",
+            "Container": "Counter",
+            "ListName": "편의점 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restaurant",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restaurant",
+            "Container": "Fridge",
+            "ListName": "식당 냉장고",
+            "Weight": 3,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restaurant",
+            "Container": "Fridge",
+            "ListName": "털린 냉장고",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restaurant",
+            "Container": "Kitchen",
+            "ListName": "주방 조리대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restaurant",
+            "Container": "Shelf",
+            "ListName": "식당 선반",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bakery",
+            "Container": "Shelf",
+            "ListName": "빵집 진열대",
+            "Weight": 3,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bakery",
+            "Container": "Shelf",
+            "ListName": "털린 매대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bakery",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bakery",
+            "Container": "Kitchen",
+            "ListName": "주방 조리대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Outdoor",
+            "Container": "Shelf",
+            "ListName": "아웃도어 의류 매대",
+            "Weight": 5,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Outdoor",
+            "Container": "Shelf",
+            "ListName": "아웃도어 장비 매대",
+            "Weight": 3,
+            "MinCount": 1,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Outdoor",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Household",
+            "Container": "Shelf",
+            "ListName": "생활용품 매대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Household",
+            "Container": "Crate",
+            "ListName": "생활용품 입고 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Household",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bookstore",
+            "Container": "Shelf",
+            "ListName": "서점 서가",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Bookstore",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Pharmacy",
+            "Container": "Medicine",
+            "ListName": "약국 약장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Pharmacy",
+            "Container": "Shelf",
+            "ListName": "약국 매대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Pharmacy",
+            "Container": "Counter",
+            "ListName": "약국 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Courier",
+            "Container": "Crate",
+            "ListName": "택배 소포",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Courier",
+            "Container": "Counter",
+            "ListName": "택배 접수대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Bag",
+            "ListName": "여행 가방",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Shelf",
+            "ListName": "여행 가방",
+            "Weight": 3,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Shelf",
+            "ListName": "가방째 남은 짐",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 2
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Crate",
+            "ListName": "분실물 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Luggage",
+            "Container": "Cabinet",
+            "ListName": "문서 보관장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Office",
+            "Container": "Desk",
+            "ListName": "사무실 책상",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Office",
+            "Container": "Locker",
+            "ListName": "직원 사물함",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Office",
+            "Container": "Cabinet",
+            "ListName": "문서 보관장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Office",
+            "Container": "Shelf",
+            "ListName": "사무실 서가",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Office",
+            "Container": "Crate",
+            "ListName": "사무 비품 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "StaffLounge",
+            "Container": "Shelf",
+            "ListName": "사무실 서가",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "StaffLounge",
+            "Container": "Cabinet",
+            "ListName": "휴게실 수납장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "StaffLounge",
+            "Container": "Kitchen",
+            "ListName": "휴게실 수납장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "MilitaryLounge",
+            "Container": "Bag",
+            "ListName": "장병 가방",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "MilitaryLounge",
+            "Container": "Shelf",
+            "ListName": "장병 가방",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "MilitaryLounge",
+            "Container": "Fridge",
+            "ListName": "편의점 냉장고",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "MilitaryLounge",
+            "Container": "Cabinet",
+            "ListName": "휴게실 수납장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Storage",
+            "Container": "Crate",
+            "ListName": "창고 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Storage",
+            "Container": "Shelf",
+            "ListName": "창고 선반",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Storage",
+            "Container": "Cabinet",
+            "ListName": "문서 보관장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Storage",
+            "Container": "Desk",
+            "ListName": "사무실 책상",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Utility",
+            "Container": "Crate",
+            "ListName": "설비 공구 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Utility",
+            "Container": "Shelf",
+            "ListName": "미화 선반",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Utility",
+            "Container": "Locker",
+            "ListName": "설비 사물함",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "Restroom",
+            "Container": "Crate",
+            "ListName": "화장실 비품",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Shelf",
+            "ListName": "공통 잡동사니",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Fridge",
+            "ListName": "편의점 냉장고",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Counter",
+            "ListName": "가게 계산대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Kitchen",
+            "ListName": "주방 조리대",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Desk",
+            "ListName": "사무실 책상",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Cabinet",
+            "ListName": "문서 보관장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Locker",
+            "ListName": "직원 사물함",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "CoinLocker",
+            "ListName": "여행 가방",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Crate",
+            "ListName": "분실물 상자",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Bag",
+            "ListName": "여행 가방",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Medicine",
+            "ListName": "약국 약장",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        },
+        {
+            "Room": "All",
+            "Container": "Floor",
+            "ListName": "공통 잡동사니",
+            "Weight": 1,
+            "MinCount": 0,
+            "MaxCount": 0
+        }
+    ],
+    "Lists": [
+        {
+            "Name": "공통 잡동사니",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 5
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 12.0,
+                    "MinCount": 2,
+                    "MaxCount": 10
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "편의점 매대",
+            "Rolls": 2,
+            "Items": [
+                {
+                    "ID": "Food_CupRamen",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_InstantRice",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_BeefJerky",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "털린 매대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "편의점 냉장고",
+            "Rolls": 2,
+            "Items": [
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 25.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_Triangle_Gimbap",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EggHamSandwich",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "털린 냉장고",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "편의점 계산대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 40.0,
+                    "MinCount": 2,
+                    "MaxCount": 10
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 30.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 35.0,
+                    "MinCount": 5,
+                    "MaxCount": 30
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "가게 계산대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cash",
+                    "Chance": 45.0,
+                    "MinCount": 5,
+                    "MaxCount": 30
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 5
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "식당 냉장고",
+            "Rolls": 2,
+            "Items": [
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 25.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EggHamSandwich",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_Triangle_Gimbap",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "주방 조리대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "WeaponMelee_Knife_Kitchen",
+                    "Chance": 22.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_InstantRice",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Food_CupRamen",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "식당 선반",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Food_InstantRice",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_CupRamen",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Glass_Bottle",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "빵집 진열대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Food_EggHamSandwich",
+                    "Chance": 30.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "아웃도어 의류 매대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Armor_Windbreaker_Jacket",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Puffer_Vest",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Zip-up_Hoodie",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Hiking_Boots",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Bucket_Hat",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Baseball_Cap",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Running_Shoes",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Sweatpants",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Athletic_Shorts",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Long_Winter_Coat",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Flight_Jacket",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "아웃도어 장비 매대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 18.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Bat_Wood",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Golf_Club",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Bag_Hiking",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "생활용품 매대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 22.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SewingKit",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 15.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Screwdriver",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Hammer_OneHand",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "생활용품 입고 상자",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 30.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 15.0,
+                    "MinCount": 2,
+                    "MaxCount": 6
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Chance": 10.0,
+                    "MinCount": 5,
+                    "MaxCount": 15
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 6
+                }
+            ]
+        },
+        {
+            "Name": "서점 서가",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "약국 약장",
+            "Rolls": 2,
+            "Items": [
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 30.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Medical_ColdMedicine",
+                    "Chance": 25.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                }
+            ]
+        },
+        {
+            "Name": "약국 매대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_ColdMedicine",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "약국 계산대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cash",
+                    "Chance": 40.0,
+                    "MinCount": 5,
+                    "MaxCount": 20
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_ColdMedicine",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "택배 소포",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_DigitalCamera",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_GraphicsCard",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 6
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Container_Bag_Laptop",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Grey_Sweatshirt",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Zip-up_Hoodie",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Motorcycle_Helmet",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "택배 접수대",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 35.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 25.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 20.0,
+                    "MinCount": 5,
+                    "MaxCount": 20
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "여행 가방",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Armor_White_T-shirt",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Black_Long-sleeve_T-shirt",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Blue_Jeans",
+                    "Chance": 7.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Slacks",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Chiffon_Blouse",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Knit_Cardigan",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Sweatpants",
+                    "Chance": 7.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Chino_Shorts",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Black_Tennis_Skirt",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Off-shoulder_Knit_Top",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Tank_Top",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Sandals",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Slippers",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Running_Shoes",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Canvas_Sneakers",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Pumps",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Watch",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DigitalCamera",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 10.0,
+                    "MinCount": 10,
+                    "MaxCount": 50
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_ColdMedicine",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SewingKit",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Golf_Club",
+                    "Chance": 1.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "가방째 남은 짐",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Container_Bag_Hiking",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Bag_Laptop",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Bag_MilitaryRucksack",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "분실물 상자",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Armor_Watch",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DigitalCamera",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Baseball_Cap",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Bucket_Hat",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Straw_Sun_Hat",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Slippers",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "사무실 책상",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_ColdMedicine",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 5
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 5.0,
+                    "MinCount": 2,
+                    "MaxCount": 10
+                }
+            ]
+        },
+        {
+            "Name": "직원 사물함",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Armor_Station_Uniform_Shirt",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Station_Slacks",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Shirt_And_Tie",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Navy_Suit_Jacket",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Dress_Shoes",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Running_Shoes",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Slippers",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Windbreaker_Jacket",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Knit_Cardigan",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Grey_Sweatshirt",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Vest_VestWork",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Watch",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 10
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 6.0,
+                    "MinCount": 5,
+                    "MaxCount": 20
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Bag_Laptop",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_TrafficWand",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "문서 보관장",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 8.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "사무실 서가",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_TeddyBear",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "사무 비품 상자",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 15.0,
+                    "MinCount": 2,
+                    "MaxCount": 6
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "휴게실 수납장",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Food_CupRamen",
+                    "Chance": 30.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Food_InstantRice",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Throwable_Aluminum_Can",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 5
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "장병 가방",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Armor_ROKA_T-shirt",
+                    "Chance": 18.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_ROKA_Long-sleeve_Tee",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Military_Patrol_Cap",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Military_Combat_Trousers",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Combat_Shirt",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Combat_Boots",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Field_Jacket",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_MilitaryIdTag",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_EnergyBar",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "Food_BeefJerky",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 10
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cash",
+                    "Chance": 10.0,
+                    "MinCount": 5,
+                    "MaxCount": 20
+                },
+                {
+                    "ID": "General_Phone",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Container_Bag_MilitaryRucksack",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "창고 상자",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_SteelPlate",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_SteelFrame",
+                    "Chance": 20.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_WoodPlank",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 25.0,
+                    "MinCount": 2,
+                    "MaxCount": 8
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Chance": 20.0,
+                    "MinCount": 5,
+                    "MaxCount": 15
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 20.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_BrokenPhone",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Crowbar",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "창고 선반",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 14.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 14.0,
+                    "MinCount": 2,
+                    "MaxCount": 6
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Hammer_OneHand",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Screwdriver",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "설비 공구 상자",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "WeaponMelee_Wrench",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Screwdriver",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Hammer_OneHand",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_HandSaw",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Crowbar",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Axe_Fire",
+                    "Chance": 2.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Bolt_Nut",
+                    "Chance": 25.0,
+                    "MinCount": 2,
+                    "MaxCount": 8
+                },
+                {
+                    "ID": "General_NailPile",
+                    "Chance": 15.0,
+                    "MinCount": 5,
+                    "MaxCount": 15
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_SteelPlate",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SteelFrame",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "미화 선반",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 30.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Scissors",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Utility_Knife",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_LedBulb",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 2
+                },
+                {
+                    "ID": "General_Battery",
+                    "Chance": 10.0,
+                    "MinCount": 2,
+                    "MaxCount": 4
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "설비 사물함",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "Container_Vest_VestWork",
+                    "Chance": 15.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Hard_Hat",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Tactical_Boots",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Hiking_Boots",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Sweatpants",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Armor_Grey_Sweatshirt",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Flashlight",
+                    "Chance": 12.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_TrafficWand",
+                    "Chance": 10.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_Cigarette",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 10
+                },
+                {
+                    "ID": "General_Lighter",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "WeaponMelee_Screwdriver",
+                    "Chance": 8.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Painkiller",
+                    "Chance": 6.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Medical_Bandage",
+                    "Chance": 4.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        },
+        {
+            "Name": "화장실 비품",
+            "Rolls": 1,
+            "Items": [
+                {
+                    "ID": "General_Cloth",
+                    "Chance": 30.0,
+                    "MinCount": 1,
+                    "MaxCount": 3
+                },
+                {
+                    "ID": "General_DuctTape",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "General_SuperGlue",
+                    "Chance": 3.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                },
+                {
+                    "ID": "Food_WaterBottle",
+                    "Chance": 5.0,
+                    "MinCount": 1,
+                    "MaxCount": 1
+                }
+            ]
+        }
+    ]
+}

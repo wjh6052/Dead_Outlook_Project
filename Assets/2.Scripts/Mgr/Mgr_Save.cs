@@ -42,6 +42,7 @@ public struct FBoxItemSave
     public int    SlotY;     // 칸 위치 Y
     public bool   IsRotated; // 회전 여부
     public int    Parent;    // 담긴 가방 번호 — 0 = 상자에 바로, n = 같은 목록 n번째 아이템 안 (1부터)
+    public bool   IsHidden;  // 탐색 전 (빗금)
 }
 
 // 상자 하나 — 저장용
@@ -91,6 +92,7 @@ public struct FEquipSave
     public string             ID;       // 아이템 ID
     public List<FBoxItemSave> Contents; // 조끼 · 가방이면 안의 아이템 (무기는 비어 있음)
     public List<float>        Durability; // 옷 내구도 (닳는 옷만 한 칸, 아니면 비어 있음)
+    public bool               IsHidden;   // 탐색 전 (빗금)
 }
 
 // 플레이어 인벤토리 — 저장용 (주머니 + 장착)
@@ -129,7 +131,18 @@ public struct FZombieSave
     public string     DeathPose; // 쓰러진 동작 상태 이름 (마지막 프레임으로 눕힘)
     public double     DeathTime; // 죽은 게임 시각 (분)
     public bool       IsRemoved; // 시체가 사라짐 — 다음 방문에도 씬의 좀비를 지움 (다시 채우기는 스폰 시스템)
+    public bool       IsAlive;   // 살아 있음 — ID · 구역 · 아이템만 저장 (위치는 구역 안 무작위)
+    public string     ZoneId;    // 소속 구역 ID — 구역 스폰 좀비만 (씬에 놓인 좀비는 비어 있음)
     public List<FEquipSave> Equips; // 장착 칸 (옷 · 가방, 주머니 · 가방 안 아이템 포함)
+    public List<FBonePose>  RagdollPose; // 래그돌 뼈 자세 — 비어 있으면 DeathPose 동작으로 눕힘
+}
+
+// 래그돌 뼈 하나의 자세 — 좀비 루트 기준
+[System.Serializable]
+public struct FBonePose
+{
+    public Vector3    Position; // 위치
+    public Quaternion Rotation; // 회전
 }
 
 // 맵 하나의 죽은 좀비 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈
@@ -137,6 +150,38 @@ public struct FZombieSave
 public class ZombieSaveList
 {
     public List<FZombieSave> Zombies = new List<FZombieSave>();
+}
+
+#endregion
+
+
+#region 저장용 구조 — 셔터
+
+// 셔터 하나 — 저장용 (씬에 놓인 셔터를 ID로 찾아 닫힘 정도를 되돌림)
+[System.Serializable]
+public struct FShutterSave
+{
+    public string ShutterId;     // 셔터 ID (씬 안의 오브젝트 번호)
+    public int    ClosedPercent; // 닫힘 정도 (0 = 열림, 100 = 바닥까지)
+}
+
+// 맵 하나의 셔터 목록 — JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈
+[System.Serializable]
+public class ShutterSaveList
+{
+    public List<FShutterSave> Shutters = new List<FShutterSave>();
+}
+
+#endregion
+
+
+#region 저장용 구조 — 문
+
+// 맵 하나의 부서진 문 목록 — 씬에 놓인 문을 ID로 찾아 부서진 상태로 되돌림 (JsonUtility는 목록만 바로 저장하지 못해 한 번 감쌈)
+[System.Serializable]
+public class DoorSaveList
+{
+    public List<string> BrokenDoors = new List<string>(); // 부서진 문 ID (씬 안의 오브젝트 번호)
 }
 
 #endregion
@@ -192,7 +237,7 @@ public class FHideoutMapSave
 public class Mgr_Save : MonoBehaviour
 {
     [Header("세이브")]
-    [Tooltip("현재 세이브 이름 — GameData/Save/{이름}/ 폴더에 저장")]
+    [Tooltip("현재 세이브 이름 — SaveData/{이름}/ 폴더에 저장")]
     [SerializeField] private string SaveName = "Save_01";
 
     private List<string> SaveSetPaths; // 묶음 저장 중인 파일 (null = 바로 저장)
@@ -207,10 +252,10 @@ public class Mgr_Save : MonoBehaviour
 
     #region 매니저 셋팅
 
-    // 준비 — GameData/Save 폴더 확인 (없으면 만듦), 결과를 onComplete로 전달 (Mgr_Game이 실행 · 대기)
+    // 준비 — SaveData 폴더 확인 (없으면 만듦), 결과를 onComplete로 전달 (Mgr_Game이 실행 · 대기)
     public IEnumerator C_SaveMgrSetUp(System.Action<bool> onComplete)
     {
-        string saveRoot = GetSaveRoot(); // {게임 폴더}/GameData/Save
+        string saveRoot = GetSaveRoot(); // {게임 폴더}/SaveData
 
         // 세이브 폴더 확인 — 없으면 만들고, 만들지 못하면 알림 후 키 입력 시 게임 종료
         if (!Directory.Exists(saveRoot))
@@ -220,7 +265,7 @@ public class Mgr_Save : MonoBehaviour
         }
         if (!Directory.Exists(saveRoot))
         {
-            yield return Mgr_Game.Inst.C_WaitAnyButton("세이브 준비 실패 — GameData/Save 폴더를 만들 수 없음 (아무 키나 눌러 종료)");
+            yield return Mgr_Game.Inst.C_WaitAnyButton("세이브 준비 실패 — SaveData 폴더를 만들 수 없음 (아무 키나 눌러 종료)");
             Mgr_Game.Inst.QuitGame(); // 키 입력 후 게임 종료
             yield break;
         }
@@ -241,12 +286,14 @@ public class Mgr_Save : MonoBehaviour
 
     #region 저장
 
-    // 필드 맵 저장 — 드랍 아이템 + 필드 상자 + 죽은 좀비, 모두 성공하면 true (실패 이유는 error로, 첫 실패에서 멈춤)
+    // 필드 맵 저장 — 드랍 아이템 + 필드 상자 + 죽은 좀비 + 셔터 + 부서진 문, 모두 성공하면 true (실패 이유는 error로, 첫 실패에서 멈춤)
     public bool SaveMapData(MapController_Field map, out string error)
     {
         if (!SaveDropItems(map.Map, map.DropItems, out error)) return false; // 드랍 아이템
         if (!SaveBoxes(map.Map, map.Boxes, out error))         return false; // 필드 상자
-        if (!SaveZombies(map.Map, map.Zombies, map.RemovedZombieIds, out error)) return false; // 죽은 좀비 · 사라진 시체
+        if (!SaveZombies(map.Map, map.Zombies, map.RemovedZombies, out error)) return false; // 죽은 좀비 · 사라진 시체
+        if (!SaveShutters(map.Map, map.Shutters, out error))   return false; // 셔터 닫힘 정도
+        if (!SaveDoors(map.Map, map.Doors, out error))         return false; // 부서진 문
         return true;
     }
 
@@ -507,7 +554,7 @@ public class Mgr_Save : MonoBehaviour
             List<FBoxItemSave> contents = new List<FBoxItemSave>(); // 조끼 · 가방이면 안의 아이템
             if (item.InnerInventory != null) AddItemSaves(contents, item.InnerInventory.Items, 0); // 주머니 있는 옷도
 
-            equips.Add(new FEquipSave { Slot = slot, ID = item.ID, Contents = contents, Durability = GetSaveDurability(item) });
+            equips.Add(new FEquipSave { Slot = slot, ID = item.ID, Contents = contents, Durability = GetSaveDurability(item), IsHidden = item.IsHidden });
         }
         return equips;
     }
@@ -517,11 +564,13 @@ public class Mgr_Save : MonoBehaviour
     {
         if (item is Item_Food food)   return food.GetSaveDurability();
         if (item is Item_Armor armor) return armor.GetSaveDurability();
+        if (item is Item_Weapon weapon) return weapon.GetSaveDurability();
+        if (item is Item_Throwable throwable) return throwable.GetSaveThrowCounts(); // 던진 횟수 (여러 번 던지는 것만)
         return new List<float>();
     }
 
-    // 죽은 좀비 저장 — 죽은 좀비 + 사라진 시체 ID (살아 있으면 다음에도 씬 그대로), 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
-    public bool SaveZombies(EScene map, List<Character_Zombie> zombies, List<string> removedIds, out string error)
+    // 죽은 좀비 저장 — 죽은 좀비 + 사라진 시체 ID + 살아 있는 좀비(ID · 구역 · 아이템), 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveZombies(EScene map, List<Character_Zombie> zombies, List<FZombieSave> removed, out string error)
     {
         error = "";
 
@@ -529,7 +578,20 @@ public class Mgr_Save : MonoBehaviour
         ZombieSaveList data = new ZombieSaveList();
         foreach (Character_Zombie zombie in zombies)
         {
-            if (zombie == null || !zombie.HP.IsEmpty) continue; // 사라졌거나 살아 있음
+            if (zombie == null) continue; // 사라짐
+
+            // 살아 있음 — 위치 없이 ID · 구역 · 아이템만
+            if (!zombie.HP.IsEmpty)
+            {
+                data.Zombies.Add(new FZombieSave
+                {
+                    ZombieId = zombie.ZombieId,
+                    IsAlive  = true,
+                    ZoneId   = zombie.ZoneId,
+                    Equips   = GetEquipSaves(zombie.InventoryComp),
+                });
+                continue;
+            }
 
             data.Zombies.Add(new FZombieSave
             {
@@ -537,12 +599,13 @@ public class Mgr_Save : MonoBehaviour
                 Position  = zombie.transform.position,
                 Rotation  = zombie.transform.rotation,
                 DeathPose = zombie.DeathPose,
+                RagdollPose = zombie.Ragdoll != null ? zombie.Ragdoll.GetPose() : null,
                 DeathTime = zombie.DeathTime,
+                ZoneId    = zombie.ZoneId,
                 Equips    = GetEquipSaves(zombie.InventoryComp),
             });
         }
-        foreach (string id in removedIds)
-            data.Zombies.Add(new FZombieSave { ZombieId = id, IsRemoved = true, Equips = new List<FEquipSave>() }); // 사라진 시체 — ID만
+        data.Zombies.AddRange(removed); // 사라진 시체 — ID · 죽은 시각 · 구역
 
 
         // 2. JSON으로 파일에 쓰기
@@ -571,6 +634,100 @@ public class Mgr_Save : MonoBehaviour
             if (check.Zombies[i].ZombieId != data.Zombies[i].ZombieId || (check.Zombies[i].Equips?.Count ?? 0) != data.Zombies[i].Equips.Count)
             {
                 Debug.LogError($"[Mgr_Save] 좀비 저장 검증 실패 — {i}번째 다름 ({data.Zombies[i].ZombieId}): {path}");
+                error = $"저장 확인 실패 (내용 다름) — {Path.GetFileName(path)}";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // 셔터 저장 — ID · 닫힘 정도, 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveShutters(EScene map, List<RollingShutter> shutters, out string error)
+    {
+        error = "";
+
+        // 1. 오브젝트 → 저장용 데이터
+        ShutterSaveList data = new ShutterSaveList();
+        foreach (RollingShutter shutter in shutters)
+        {
+            if (shutter == null) continue; // 사라짐
+            data.Shutters.Add(new FShutterSave { ShutterId = shutter.ShutterId, ClosedPercent = shutter.ClosedPercent });
+        }
+
+
+        // 2. JSON으로 파일에 쓰기
+        string path = GetShuttersPath(map);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 셔터 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 3. 검증 — 다시 읽어서 개수 · ID · 닫힘 정도 비교
+        ShutterSaveList check;
+        try   { check = JsonUtility.FromJson<ShutterSaveList>(ReadWrittenFile(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 셔터 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.Shutters.Count != data.Shutters.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 셔터 저장 검증 실패 — 개수 다름 ({data.Shutters.Count} → {check?.Shutters.Count}): {path}");
+            error = $"저장 확인 실패 (개수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        for (int i = 0; i < data.Shutters.Count; i++)
+        {
+            if (check.Shutters[i].ShutterId != data.Shutters[i].ShutterId || check.Shutters[i].ClosedPercent != data.Shutters[i].ClosedPercent)
+            {
+                Debug.LogError($"[Mgr_Save] 셔터 저장 검증 실패 — {i}번째 다름 ({data.Shutters[i].ShutterId}): {path}");
+                error = $"저장 확인 실패 (내용 다름) — {Path.GetFileName(path)}";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // 문 저장 — 부서진 문 ID, 성공 여부 반환, 실패 이유는 error로 (파일을 다시 읽어 검증)
+    public bool SaveDoors(EScene map, List<BreakableDoor> doors, out string error)
+    {
+        error = "";
+
+        // 1. 오브젝트 → 저장용 데이터 (부서진 문만)
+        DoorSaveList data = new DoorSaveList();
+        foreach (BreakableDoor door in doors)
+        {
+            if (door == null || !door.IsBroken) continue; // 사라짐 · 멀쩡한 문
+            data.BrokenDoors.Add(door.DoorId);
+        }
+
+
+        // 2. JSON으로 파일에 쓰기
+        string path = GetDoorsPath(map);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));  // 폴더 없으면 만듦
+            WriteFileSafe(path, JsonUtility.ToJson(data, true));     // 보기 좋게 줄바꿈
+        }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 문 저장 실패: {path}\n{e.Message}"); error = $"파일 쓰기 실패 — {Path.GetFileName(path)}"; return false; }
+
+
+        // 3. 검증 — 다시 읽어서 개수 · ID 비교
+        DoorSaveList check;
+        try   { check = JsonUtility.FromJson<DoorSaveList>(ReadWrittenFile(path)); }
+        catch (System.Exception e) { Debug.LogError($"[Mgr_Save] 문 저장 검증 실패 — 읽기 오류: {path}\n{e.Message}"); error = $"저장 확인 실패 (읽기) — {Path.GetFileName(path)}"; return false; }
+
+        if (check == null || check.BrokenDoors.Count != data.BrokenDoors.Count)
+        {
+            Debug.LogError($"[Mgr_Save] 문 저장 검증 실패 — 개수 다름 ({data.BrokenDoors.Count} → {check?.BrokenDoors.Count}): {path}");
+            error = $"저장 확인 실패 (개수 다름) — {Path.GetFileName(path)}";
+            return false;
+        }
+        for (int i = 0; i < data.BrokenDoors.Count; i++)
+        {
+            if (check.BrokenDoors[i] != data.BrokenDoors[i])
+            {
+                Debug.LogError($"[Mgr_Save] 문 저장 검증 실패 — {i}번째 다름 ({data.BrokenDoors[i]}): {path}");
                 error = $"저장 확인 실패 (내용 다름) — {Path.GetFileName(path)}";
                 return false;
             }
@@ -679,6 +836,7 @@ public class Mgr_Save : MonoBehaviour
                 SlotY     = item.SlotY,
                 IsRotated = item.IsRotated,
                 Parent    = parent,
+                IsHidden  = item.IsHidden,
             });
 
             int number = list.Count; // 이 아이템 번호 (1부터)
@@ -873,6 +1031,38 @@ public class Mgr_Save : MonoBehaviour
         return data.Zombies;
     }
 
+    // 셔터 불러오기 — Shutters_{맵}.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 목록, 실패 null)
+    public List<FShutterSave> LoadShutters(EScene map, out string error)
+    {
+        error = "";
+
+        string path = GetShuttersPath(map);
+        if (!File.Exists(path)) return new List<FShutterSave>(); // 저장된 적 없음 → 빈 목록 (에러 아님)
+
+        ShutterSaveList data;
+        try   { data = JsonUtility.FromJson<ShutterSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 셔터 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 셔터 불러오기 실패 — 빈 파일: {path}"); return null; }
+
+        return data.Shutters;
+    }
+
+    // 문 불러오기 — Doors_{맵}.json을 읽어 부서진 문 ID 목록 반환 (파일 없으면 빈 목록, 실패 null)
+    public List<string> LoadDoors(EScene map, out string error)
+    {
+        error = "";
+
+        string path = GetDoorsPath(map);
+        if (!File.Exists(path)) return new List<string>(); // 저장된 적 없음 → 빈 목록 (에러 아님)
+
+        DoorSaveList data;
+        try   { data = JsonUtility.FromJson<DoorSaveList>(File.ReadAllText(path)); }
+        catch (System.Exception e) { error = $"파일 읽기 실패 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 문 불러오기 실패: {path}\n{e.Message}"); return null; }
+        if (data == null) { error = $"빈 파일 — {Path.GetFileName(path)}"; Debug.LogError($"[Mgr_Save] 문 불러오기 실패 — 빈 파일: {path}"); return null; }
+
+        return data.BrokenDoors;
+    }
+
     // 은신처 상자 불러오기 — HideoutBoxes_{맵}.json을 읽어 저장용 데이터 반환 (파일 없으면 빈 목록, 실패 null)
     public List<FHideoutBoxSave> LoadHideoutBoxes(EScene map, out string error)
     {
@@ -991,14 +1181,14 @@ public class Mgr_Save : MonoBehaviour
 
     #region 경로
 
-    // 세이브 폴더 — {게임 폴더}/GameData/Save/{SaveName}
+    // 세이브 폴더 — {게임 폴더}/SaveData/{SaveName}
     private string GetSaveDir() => Path.Combine(GetSaveRoot(), SaveName);
 
-    // 세이브 루트 — {게임 폴더}/GameData/Save
+    // 세이브 루트 — {게임 폴더}/SaveData
     private string GetSaveRoot()
     {
         string root = Path.GetDirectoryName(Application.dataPath);
-        return Path.Combine(root, "GameData", "Save");
+        return Path.Combine(root, "SaveData");
     }
 
     // 맵 데이터 폴더 — {세이브 폴더}/MapData/{맵}
@@ -1012,6 +1202,12 @@ public class Mgr_Save : MonoBehaviour
 
     // 죽은 좀비 파일 경로 — {맵 데이터 폴더}/Zombies_{맵}.json
     private string GetZombiesPath(EScene map) => Path.Combine(GetMapDataDir(map), $"Zombies_{map}.json");
+
+    // 셔터 파일 경로 — {맵 데이터 폴더}/Shutters_{맵}.json
+    private string GetShuttersPath(EScene map) => Path.Combine(GetMapDataDir(map), $"Shutters_{map}.json");
+
+    // 문 파일 경로 — {맵 데이터 폴더}/Doors_{맵}.json
+    private string GetDoorsPath(EScene map) => Path.Combine(GetMapDataDir(map), $"Doors_{map}.json");
 
     // 은신처 상자 파일 경로 — {맵 데이터 폴더}/HideoutBoxes_{맵}.json
     private string GetHideoutBoxesPath(EScene map) => Path.Combine(GetMapDataDir(map), $"HideoutBoxes_{map}.json");

@@ -1,0 +1,576 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8815098303941706811
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 134c52960f6c499baf1775d46c46ecb0, type: 3}
+  m_Name: Copy Right Foot IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.BoneControls.CopyBoneSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  copyFrom:
+    name: foot_r
+    index: -1
+    depth: -1
+  copyTo:
+    name: IK foot_r
+    index: -1
+    depth: -1
+  copySpace: 2
+  copyMode: 1
+  copyPosition: 1
+  copyRotation: 1
+  copyScale: 0
+--- !u!114 &-5785532274379092302
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 581b293d753046f9af51fd12039fef58, type: 3}
+  m_Name: Left Foot IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.IK.TwoBoneIkSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  tip:
+    name: foot_l
+    index: -1
+    depth: -1
+  target:
+    name: IK foot_l
+    index: -1
+    depth: -1
+  useWorldTarget: 0
+  ikTargetTransform:
+    objectType: 
+    propertyPath: 
+    defaultValue: {fileID: 0}
+    isBound: 0
+    friendlyObjectType: 
+  hintWeight: 1
+  hintTarget:
+    name: None
+    index: -1
+    depth: -1
+  hintOffset: {x: 0, y: 0, z: 1}
+  maxLimbLengthScale: 1
+--- !u!114 &-5610361715605794835
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c19d2049e5e433590550dd51e09a14d, type: 3}
+  m_Name: Stride Modifier
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.IK.StrideModifierSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  bones:
+    pelvis:
+      name: pelvis
+      index: -1
+      depth: -1
+    leftFoot:
+      name: foot_l
+      index: -1
+      depth: -1
+    rightFoot:
+      name: foot_r
+      index: -1
+      depth: -1
+    leftFootIkTarget:
+      name: IK foot_l
+      index: -1
+      depth: -1
+    rightFootIkTarget:
+      name: IK foot_r
+      index: -1
+      depth: -1
+  footWarping:
+    bones:
+      pelvis:
+        name: None
+        index: -1
+        depth: -1
+      leftFoot:
+        name: None
+        index: -1
+        depth: -1
+      rightFoot:
+        name: None
+        index: -1
+        depth: -1
+      leftFootIkTarget:
+        name: IK foot_l
+        index: -1
+        depth: -1
+      rightFootIkTarget:
+        name: IK foot_r
+        index: -1
+        depth: -1
+    isEnabled: 1
+    strideSmoothing: 8
+    minStrideScale: 0.3
+    maxYawAngle: 60
+    feetSmoothing: 8
+    leanSmoothing: 4
+    pelvisRollScale: 0.1
+    legHipRotation: 0.5
+  footPinning:
+    bones:
+      pelvis:
+        name: None
+        index: -1
+        depth: -1
+      leftFoot:
+        name: None
+        index: -1
+        depth: -1
+      rightFoot:
+        name: None
+        index: -1
+        depth: -1
+      leftFootIkTarget:
+        name: IK foot_l
+        index: -1
+        depth: -1
+      rightFootIkTarget:
+        name: IK foot_r
+        index: -1
+        depth: -1
+    isEnabled: 1
+    legStretchFactor: 0.98
+    pinYawThreshold: 30
+    angularPinThreshold: 5
+    pinSmoothing: 8
+    pinHeightOffset: 0.01
+--- !u!114 &-3574314016263663625
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b02a7b077009ba0478a0ba65123cb59f, type: 3}
+  m_Name: Movement Turns
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.BoneControls.PivotModifierSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  moveInput:
+    objectType: 
+    propertyPath: 
+    defaultValue: {x: 0, y: 0}
+    isBound: 0
+    friendlyObjectType: 
+  pelvis:
+    name: pelvis
+    index: -1
+    depth: -1
+  spineBones:
+  - rigElement:
+      name: spine_01
+      index: -1
+      depth: -1
+    clampedAngle: {x: 30, y: 30}
+    cachedClampedAngle: {x: 30, y: 30}
+  - rigElement:
+      name: spine_02
+      index: -1
+      depth: -1
+    clampedAngle: {x: 30, y: 30}
+    cachedClampedAngle: {x: 30, y: 30}
+  - rigElement:
+      name: spine_03
+      index: -1
+      depth: -1
+    clampedAngle: {x: 30, y: 30}
+    cachedClampedAngle: {x: 30, y: 30}
+  rotationCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.2
+      value: 0.5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  translationCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.15
+      value: 0.050000764
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  rotationSmoothing: 5
+  positionSmoothing: 5
+  playbackSpeed: 0.5
+  maxLeanAngle: 5
+  leanIntensity: 0.5
+--- !u!114 &-2993484931471704310
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ef67e36b8bb42669372754a0dc06a36, type: 3}
+  m_Name: Foot IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.IK.FootIkSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  pelvis:
+    name: pelvis
+    index: -1
+    depth: -1
+  rightFootIk:
+    name: IK foot_r
+    index: -1
+    depth: -1
+  leftFootIk:
+    name: IK foot_l
+    index: -1
+    depth: -1
+  layerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  traceOffset: 0.3
+  traceRadius: 0.05
+  interpSpeed: 20
+  rootInterpSpeed: 8
+  isGrounded:
+    objectType: UnityEngine.Animator, UnityEngine.AnimationModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    propertyPath: IsGrounded
+    defaultValue: 1
+    isBound: 1
+    friendlyObjectType: Animator
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9e7be750ea64cb99d1929e5a83929ca, type: 3}
+  m_Name: PA_Player
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.ProceduralAnimationSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  modifiers:
+  - {fileID: 399216849356573479}
+  - {fileID: -8815098303941706811}
+  - {fileID: 6121640226316883532}
+  - {fileID: -3574314016263663625}
+  - {fileID: -5610361715605794835}
+  - {fileID: -2993484931471704310}
+  - {fileID: 3223726223886473401}
+  - {fileID: -5785532274379092302}
+  - {fileID: 7539809282599243940}
+--- !u!114 &399216849356573479
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aea2dd9ab0574ca0a085fb6f8f31bc6a, type: 3}
+  m_Name: Look Modifier
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.BoneControls.LookModifierSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  pitchInput:
+    objectType: PlayerAnimator, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+      PublicKeyToken=null
+    propertyPath: LookPitchInput
+    defaultValue: 0
+    isBound: 1
+    friendlyObjectType: PlayerAnimator
+  yawInput:
+    objectType: PlayerAnimator, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+      PublicKeyToken=null
+    propertyPath: LookYawInput
+    defaultValue: 0
+    isBound: 1
+    friendlyObjectType: PlayerAnimator
+  useYawAsDelta: 0
+  rollInput:
+    objectType: 
+    propertyPath: 
+    defaultValue: 0
+    isBound: 0
+    friendlyObjectType: 
+  pitchOffsetElements:
+  - rigElement:
+      name: neck_01
+      index: -1
+      depth: -1
+    clampedAngle: {x: 45, y: 45}
+    cachedClampedAngle: {x: 45, y: 45}
+  - rigElement:
+      name: head
+      index: -1
+      depth: -1
+    clampedAngle: {x: 45, y: 45}
+    cachedClampedAngle: {x: 45, y: 45}
+  yawOffsetElements:
+  - rigElement:
+      name: spine_01
+      index: -1
+      depth: -1
+    clampedAngle: {x: 10, y: 10}
+    cachedClampedAngle: {x: 10, y: 10}
+  - rigElement:
+      name: spine_02
+      index: -1
+      depth: -1
+    clampedAngle: {x: 10, y: 10}
+    cachedClampedAngle: {x: 10, y: 10}
+  - rigElement:
+      name: spine_03
+      index: -1
+      depth: -1
+    clampedAngle: {x: 10, y: 10}
+    cachedClampedAngle: {x: 10, y: 10}
+  - rigElement:
+      name: neck_01
+      index: -1
+      depth: -1
+    clampedAngle: {x: 30, y: 30}
+    cachedClampedAngle: {x: 30, y: 30}
+  - rigElement:
+      name: head
+      index: -1
+      depth: -1
+    clampedAngle: {x: 30, y: 30}
+    cachedClampedAngle: {x: 30, y: 30}
+  rollOffsetElements: []
+  enableTurnInPlace: 0
+  angleThreshold: 45
+  turnCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  turnSpeed: 1.7
+  bonesToPreserve:
+    chainName: 
+    elementChain: []
+  turnRightState: TurnRight
+  turnLeftState: TurnLeft
+--- !u!114 &3223726223886473401
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 581b293d753046f9af51fd12039fef58, type: 3}
+  m_Name: Right Foot IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.IK.TwoBoneIkSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  tip:
+    name: foot_r
+    index: -1
+    depth: -1
+  target:
+    name: IK foot_r
+    index: -1
+    depth: -1
+  useWorldTarget: 0
+  ikTargetTransform:
+    objectType: 
+    propertyPath: 
+    defaultValue: {fileID: 0}
+    isBound: 0
+    friendlyObjectType: 
+  hintWeight: 1
+  hintTarget:
+    name: None
+    index: -1
+    depth: -1
+  hintOffset: {x: 0, y: 0, z: 1}
+  maxLimbLengthScale: 1
+--- !u!114 &6121640226316883532
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 134c52960f6c499baf1775d46c46ecb0, type: 3}
+  m_Name: Copy Left Foot IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.BoneControls.CopyBoneSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides: []
+  showSceneGui: 0
+  copyFrom:
+    name: foot_l
+    index: -1
+    depth: -1
+  copyTo:
+    name: IK foot_l
+    index: -1
+    depth: -1
+  copySpace: 2
+  copyMode: 1
+  copyPosition: 1
+  copyRotation: 1
+  copyScale: 0
+--- !u!114 &7539809282599243940
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 581b293d753046f9af51fd12039fef58, type: 3}
+  m_Name: Left Hand IK
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Modifiers.IK.TwoBoneIkSettings
+  characterPrefab: {fileID: 1916512206786126015, guid: 3d0f1a605ca405643a2653f23e299c06, type: 3}
+  alpha: 1
+  weightOverrides:
+  - weight:
+      objectType: PlayerAnimator, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+        PublicKeyToken=null
+      propertyPath: LeftHandIkWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: PlayerAnimator
+    weightModifier:
+      isMask: 0
+      inRangeMin: 0
+      inRangeMax: 0
+  showSceneGui: 0
+  tip:
+    name: hand_l
+    index: -1
+    depth: -1
+  target:
+    name: None
+    index: -1
+    depth: -1
+  useWorldTarget: 1
+  ikTargetTransform:
+    objectType: PlayerAnimator, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+      PublicKeyToken=null
+    propertyPath: LeftHandIkTarget
+    defaultValue: {fileID: 0}
+    isBound: 1
+    friendlyObjectType: PlayerAnimator
+  hintWeight: 1
+  hintTarget:
+    name: None
+    index: -1
+    depth: -1
+  hintOffset: {x: -0, y: -0, z: -1}
+  maxLimbLengthScale: 1

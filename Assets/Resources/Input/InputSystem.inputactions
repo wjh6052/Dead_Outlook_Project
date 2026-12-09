@@ -71,7 +71,7 @@
                 },
                 {
                     "name": "Interactable",
-                    "type": "Button",
+                    "type": "Value",
                     "id": "cf702a25-76c1-4a09-9497-d741b37e691e",
                     "expectedControlType": "",
                     "processors": "",

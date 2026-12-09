@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 
 // 씬 파일 이름 = 열거형 이름 + "_Scene" (예: Hideout → Hideout_Scene)
 // 예외: Field → BusanStation_1F_Scene (+ 함께 띄울 씬은 GetSubSceneNames)
+// → 이제 Mgr_Map 인스펙터의 맵 씬(MapScenes)에서 지정 — 맵 종류마다 칸 자동 생성
 public enum EScene
 {
     Hideout, // 은신처
@@ -22,14 +23,85 @@ public struct FRarityChance
     [Range(0f, 1f)] public float Chance; // 하루 확률
 }
 
+// 맵 종류별 씬 — 씬 파일을 끌어다 놓으면 이름이 자동 입력 (빌드에서는 이름으로 로드)
+[Serializable]
+public struct FMapScene
+{
+    [Tooltip("맵 종류 — 자동 입력")]
+    public EScene Map;
+#if UNITY_EDITOR
+    [Tooltip("메인 맵 씬 (끌어다 놓기)")]
+    public UnityEditor.SceneAsset MainSceneAsset;
+    [Tooltip("함께 띄울 씬 (끌어다 놓기)")]
+    public UnityEditor.SceneAsset[] SubSceneAssets;
+#endif
+    [Tooltip("메인 씬 이름 — 자동 입력")]
+    public string MainSceneName;
+    [Tooltip("함께 띄울 씬 이름 — 자동 입력")]
+    public string[] SubSceneNames;
+
+#if UNITY_EDITOR
+    // 씬 파일 → 이름 자동 입력 (Mgr_Map.OnValidate)
+    public void SyncNames()
+    {
+        MainSceneName = MainSceneAsset != null ? MainSceneAsset.name : "";
+        int subCount = SubSceneAssets != null ? SubSceneAssets.Length : 0;
+        SubSceneNames = new string[subCount];
+        for (int s = 0; s < subCount; s++)
+            SubSceneNames[s] = SubSceneAssets[s] != null ? SubSceneAssets[s].name : "";
+    }
+#endif
+}
+
+// 맵 종류별 씬 묶음 — 맵 종류마다 칸 하나 (인스펙터는 MapSceneTableDrawer)
+[Serializable]
+public struct FMapSceneTable
+{
+    [Tooltip("맵 종류별 씬 — 자동 정렬")]
+    public FMapScene[] Entries;
+
+    // EScene → 칸 (없으면 false)
+    public bool TryGet(EScene scene, out FMapScene result)
+    {
+        if (Entries != null)
+            foreach (FMapScene entry in Entries)
+                if (entry.Map == scene) { result = entry; return true; }
+        result = default;
+        return false;
+    }
+
+#if UNITY_EDITOR
+    // 맵 종류마다 칸 하나 — 없는 종류 추가 · 지워진 종류 제거 · 열거형 순서 정렬 · 이름 자동 입력 (Mgr_Map.OnValidate)
+    public void Sync()
+    {
+        Array values = Enum.GetValues(typeof(EScene));
+        FMapScene[] synced = new FMapScene[values.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            EScene scene = (EScene)values.GetValue(i);
+            if (!TryGet(scene, out FMapScene entry)) entry = new FMapScene { Map = scene }; // 새 맵 종류
+            entry.SyncNames();
+            synced[i] = entry;
+        }
+        Entries = synced;
+    }
+#endif
+}
+
 // 맵 매니저 — 맵 씬 로드 · 언로드 기능 제공 (실행 시점은 Mgr_Game이 정함)
 public class Mgr_Map : MonoBehaviour
 {
     public MapController CurrentMap { get; private set; } // 들어가 있는 맵 (null = 없음)
 
+    [Header("맵 씬")]
+    [Tooltip("맵 종류별 메인 씬 · 함께 띄울 씬 — 맵 종류를 추가하면 칸이 자동으로 생김")]
+    [SerializeField] private FMapSceneTable MapScenes;
+
     [field: Header("시체 제거 (필드)")]
     [field: Tooltip("죽은 뒤 시체가 남는 게임 시간 (시) — 지나면 시체와 안의 아이템을 함께 지움 (맵에 들어올 때 · 있는 동안)")]
     [field: SerializeField, Min(1f)] public float CorpseKeepHours { get; private set; } = 72f;
+    [field: Tooltip("구역 좀비가 죽은 뒤 그 자리를 새 좀비로 채우는 게임 시간 (시) — 맵에 들어올 때 확인")]
+    [field: SerializeField, Min(1f)] public float ZombieRefillHours { get; private set; } = 120f;
 
     [Header("버린 아이템 제거 (필드)")]
     [Tooltip("희귀도별 하루마다 사라질 확률 — 맵을 불러올 때 지난 일수만큼 굴림, 목록에 없는 희귀도는 안 사라짐")]
@@ -51,6 +123,14 @@ public class Mgr_Map : MonoBehaviour
         Inst = this;
     }
 
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        // 씬 파일 → 이름 자동 입력
+        MapScenes.Sync();
+    }
+#endif
+
 
     #region 매니저 셋팅
 
@@ -58,6 +138,9 @@ public class Mgr_Map : MonoBehaviour
     {
         foreach (EScene scene in Enum.GetValues(typeof(EScene)))
         {
+            // 목록에 없는 맵 종류 — 알림 후 키 입력 시 게임 종료
+            if (!TryGetMapScene(scene, out _)) { yield return Mgr_Game.Inst.C_WaitAnyButton($"맵 준비 실패 — {scene} 씬 지정 없음 (Mgr_Map 맵 씬 목록 확인, 아무 키나 눌러 종료)"); Mgr_Game.Inst.QuitGame(); yield break; }
+
             System.Collections.Generic.List<string> sceneNames = new System.Collections.Generic.List<string> { GetSceneName(scene) }; // 메인 + 함께 띄울 씬
             sceneNames.AddRange(GetSubSceneNames(scene));
 
@@ -241,19 +324,13 @@ public class Mgr_Map : MonoBehaviour
     #region 유틸
 
     // EScene → 씬 이름
-    public static string GetSceneName(EScene scene) => scene switch
-    {
-        EScene.Field   => "BusanStation_1F_Scene",
-        EScene.Hideout => "Hideout_StationAttendant_Scene", // 기본 은신처 — 역무원
-        _              => scene + "_Scene",
-    };
+    public string GetSceneName(EScene scene) => TryGetMapScene(scene, out FMapScene entry) ? entry.MainSceneName : "";
 
     // EScene → 메인 씬과 함께 띄울 씬 목록
-    public static string[] GetSubSceneNames(EScene scene) => scene switch
-    {
-        EScene.Field => new[] { "BusanStation_1.5F_Scene", "BusanStation_1F_Ceiling_Scene" },
-        _            => Array.Empty<string>(),
-    };
+    public string[] GetSubSceneNames(EScene scene) => TryGetMapScene(scene, out FMapScene entry) && entry.SubSceneNames != null ? entry.SubSceneNames : Array.Empty<string>();
+
+    // EScene → 맵 씬 칸 (칸 없으면 false)
+    private bool TryGetMapScene(EScene scene, out FMapScene result) => MapScenes.TryGet(scene, out result);
 
     // EScene → 화면에 보일 맵 이름 (지도 버튼 · 출격 확인 창)
     public static string GetMapName(EScene scene) => scene switch

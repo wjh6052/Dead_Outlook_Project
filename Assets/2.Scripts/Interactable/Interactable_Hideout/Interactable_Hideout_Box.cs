@@ -16,7 +16,8 @@ public class Interactable_Hideout_Box : Interactable_Hideout, IBoxStorage
 
     public override void Interact()
     {
-        Mgr_PlayerController.Inst.OpenBox(BoxInventory); // 열린 상자 기억 + 메뉴 열기 (상자 칸은 UI_Inventory가 읽어서 표시)
+        ELootSoundType sound = BoxType == EHideoutBoxType.Fridge ? ELootSoundType.Fridge : ELootSoundType.Shelf; // 냉장고 · 일반 창고(선반)
+        Mgr_PlayerController.Inst.OpenBox(BoxInventory, sound, transform.position); // 열린 상자 기억 + 메뉴 열기 (상자 칸은 UI_Inventory가 읽어서 표시)
     }
 
 

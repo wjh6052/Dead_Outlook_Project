@@ -122,7 +122,7 @@ public class EquipItem_Armor : EquipItem
     }
 
     // 몸의 뼈에 연결 — 바닥용 메쉬를 끄고 입는 메쉬 표시, 없는 뼈가 있으면 연결하지 않고 false
-    public bool BindToBody(SkinnedMeshRenderer body, Mesh originalBody = null)
+    public bool BindToBody(SkinnedMeshRenderer body, Mesh originalBody = null, bool useClothCollision = true) // useClothCollision — 실행 중 옷-몸 접촉 계산 (좀비는 끔)
     {
         if (WornMesh == null || WornBoneNames == null) return false;
 
@@ -162,7 +162,7 @@ public class EquipItem_Armor : EquipItem
         skin.shadowCastingMode = body.shadowCastingMode;
         if (materials != null) skin.sharedMaterials = materials;
         WornSkin = skin;
-        ClothCollision = AddClothCollision(armorType, skin, body, targetBody);
+        ClothCollision = useClothCollision ? AddClothCollision(armorType, skin, body, targetBody) : null; // 매 프레임 계산이라 무거움
         return true;
     }
 

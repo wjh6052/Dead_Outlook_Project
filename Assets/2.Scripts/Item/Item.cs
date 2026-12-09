@@ -1,17 +1,10 @@
 using System;
 using UnityEngine;
 
-public enum EWeaponRangedType // 원거리 무기 종류 열거형
-{
-    Pistol, // 권총
-    Rifle,  // 소총
-}
-
 public enum EItemType // 아이템 타입 열거형
 {
     General,      // 기타
     WeaponMelee,  // 근접무기
-    WeaponRanged, // 원거리무기
     Armor,        // 방어구
     Tool,         // 도구
     Food,         // 음식
@@ -48,10 +41,11 @@ public class Item
     [field: SerializeField] public bool       IsRotated   { get; private set; } // 90도 회전 여부
     [field: SerializeField] public Sprite     Icon        { get; private set; } // UI 아이콘 스프라이트
     [field: SerializeField] public GameObject Prefab      { get; private set; } // 필드 드롭 프리팹
+    [field: SerializeField] public bool       IsHidden    { get; private set; } // 탐색 전 — 빗금으로 가려짐 (스폰 아이템만)
 
     public bool CanOpen   => InnerInventory != null;                                      // 열기 가능 (가방 · 조끼 · 주머니 있는 옷)
     public bool CanUse    => ItemType == EItemType.Food || ItemType == EItemType.Medical; // 사용 가능 (음식 · 의료)
-    public bool HasAmount => ItemType != EItemType.WeaponMelee && ItemType != EItemType.WeaponRanged
+    public bool HasAmount => ItemType != EItemType.WeaponMelee
                           && ItemType != EItemType.Armor       && ItemType != EItemType.Container; // 수량 개념 있음 (수량 표시 · 분할 버튼)
     public bool CanSplit  => HasAmount && Amount > 1;                                     // 지금 분할 가능 (2개 이상)
     public virtual InventoryData InnerInventory => null;                                  // 안쪽 칸 (가방 · 조끼 · 주머니 있는 옷), 없으면 null
@@ -76,6 +70,7 @@ public class Item
 
     public Action OnMoved;         // 아이템이 다른 그리드로 이동할 때 호출
     public Action OnAmountChanged; // 수량이 변경될 때 호출
+    public Action OnRevealed;      // 탐색으로 드러날 때 호출
 
     // 동일한 새 인스턴스 반환
     public virtual Item Copy()
@@ -83,7 +78,16 @@ public class Item
         Item copy = (Item)MemberwiseClone();
         copy.OnMoved         = null; // 원본 구독(아이콘 · 가방 창)까지 복사되지 않게 비움
         copy.OnAmountChanged = null;
+        copy.OnRevealed      = null;
         return copy;
+    }
+
+    // 숨김 설정 — 숨김에서 풀리면 OnRevealed 호출
+    public void SetHidden(bool hidden)
+    {
+        bool revealed = IsHidden && !hidden;
+        IsHidden = hidden;
+        if (revealed) OnRevealed?.Invoke();
     }
 
     // 인벤토리 그리드 위치 설정

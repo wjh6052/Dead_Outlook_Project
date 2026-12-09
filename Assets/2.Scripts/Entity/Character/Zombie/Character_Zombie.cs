@@ -26,6 +26,8 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     [field: SerializeField] public float AttackDamage { get; private set; } = 10f;
     [field: Tooltip("힘겨루기 힘 — 초당 게이지를 밀어내는 양에 곱함 (PlayerStruggle)")]
     [field: SerializeField] public float Strength { get; private set; } = 1f;
+    [field: Tooltip("문 부수는 힘 — 문을 두드리는 동안 초당 깎는 문 체력 (BreakableDoor)")]
+    [field: SerializeField] public float DoorBreakPower { get; private set; } = 1f;
 
     [Header("이동")]
     [field: SerializeField] public float WalkSpeed { get; private set; } = 1f; // 걷기 속도 (Alert · Chase)
@@ -50,6 +52,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     public ZombieVoice         Voice      { get; private set; } // 목소리
     private Collider          Col;        // 몸 콜라이더 — 사망 시 비활성화 → 트리거로 → 끄고 시체 콜라이더로
     private ZombieCorpseCollider CorpseCol; // 시체 콜라이더 — 죽으면 누운 몸을 따라감 (뒤지기 레이저용)
+    public ZombieRagdoll       Ragdoll    { get; private set; } // 래그돌 — 사망 동작이 끝나면 물리로 쓰러짐 (없는 좀비도 있음)
     #endregion
 
     public bool IsAssassinated { get; private set; } // 암살당하는 중 · 암살로 죽음 — 일반 사망 동작 대신 암살 동작 유지
@@ -58,6 +61,8 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     [field: Tooltip("시체 저장용 ID — 씬에 놓으면 자동 발급")]
     [field: SerializeField] public string ZombieId { get; private set; } // 좀비 ID
     public void SetSpawnId(string id) { ZombieId = id; }
+    public string ZoneId { get; private set; } // 소속 구역 ID — 구역 스폰 좀비만 (씬에 놓인 좀비는 비어 있음)
+    public void SetZoneId(string id) { ZoneId = id; }
     public string DeathPose { get; private set; } // 쓰러진 동작 상태 이름 — 다시 불러올 때 마지막 프레임으로 눕힘
     public double DeathTime { get; private set; } // 죽은 게임 시각 (분)
 
@@ -73,12 +78,13 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         Voice      = GetComponent<ZombieVoice>();
         Col       = GetComponent<Collider>();
         CorpseCol  = GetComponent<ZombieCorpseCollider>();
+        Ragdoll    = GetComponent<ZombieRagdoll>();
     }
 
     private void Start()
     {
         // 어드민 — 머리 위 체력 바 (좀비 자식이라 같이 삭제)
-        if (Mgr_Game.Inst != null && Mgr_Game.Inst.IsAdmin)
+        if (Mgr_Test.IsAdminOn)
         {
             WUI_ZombieHP prefab = Resources.Load<WUI_ZombieHP>(HPBarPath);
             if (prefab != null) Instantiate(prefab, transform).Init(this);
@@ -110,7 +116,6 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         if (HP.IsEmpty) return; // 이미 사망 — 데미지 · 피격 · 사망 처리 모두 무시
 
         HP.Add(-damage);
-        Debug.Log($"[{name}] {attacker.name}에게 {damage} 데미지 — 남은 HP: {HP.Current}/{HP.Max}");
         if (HP.IsEmpty) OnDeath();
         else          OnHit(attacker);
     }
@@ -118,8 +123,16 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     // 피격 처리
     private void OnHit(GameObject attacker)
     {
-        ZombieAnim.PlayHit();
+        ZombieAnim.PlayHit(attacker);
         AICtrl.OnHit(attacker);
+        Voice.Play(EZombieVoiceType.Hit); // 피격 소리
+    }
+
+    // 맞은 지점 — point에서 가장 가까운 몸 표면 (래그돌 뼈 기준, 없으면 몸 콜라이더)
+    public Vector3 GetHitPoint(Vector3 point)
+    {
+        if (Ragdoll != null) return Ragdoll.GetClosestSurfacePoint(point);
+        return ColliderSurface.GetSurfacePoint(Col, point, out _);
     }
 
     
@@ -127,17 +140,19 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     // 사망 처리
     private void OnDeath()
     {
-        Debug.Log($"좀비 사망");
+        //Debug.Log($"좀비 사망");
         if (!IsAssassinated) ZombieAnim.PlayDeath(); // 암살이면 암살당하는 동작이 쓰러짐까지 재생
-        if (!IsAssassinated) DeathPose = ZombieAnimator.DeathStateName; // 암살이면 OnAssassinated에서 정함
+        if (!IsAssassinated) DeathPose = ZombieAnim.DeathState; // 암살이면 OnAssassinated에서 정함
         DeathTime = Mgr_Time.Inst != null ? Mgr_Time.Inst.TotalMinutes : 0.0;
         AICtrl.OnDeath();
+        Voice.Play(EZombieVoiceType.Death); // 사망 소리
         Col.isTrigger = true; // 시체가 길을 막지 않도록 콜라이더 비활성화 → 트리거로 (뒤지기 레이저는 맞음)
         if (CorpseCol != null)
         {
             Col.enabled = false;        // 서 있던 자리의 캡슐은 끔 — 빈자리에서 레이저를 가로막지 않도록
             CorpseCol.SetCorpse(true);  // 누운 몸을 따라가는 시체 콜라이더로 뒤지기
         }
+        if (Ragdoll != null) Ragdoll.PlayAfterState(DeathPose); // 사망 · 암살 동작이 끝나면 래그돌
     }
 
     // 부활 — 체력 채우기 · 암살 표시 해제 · 콜라이더 되돌리기 · 애니메이터 초기화 (AIZombieController_Dummy에서 호출)
@@ -149,6 +164,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         Col.isTrigger  = false;
         Col.enabled    = true;                   // 서 있는 몸 콜라이더 다시 켬
         if (CorpseCol != null) CorpseCol.SetCorpse(false); // 시체 콜라이더 끔
+        if (Ragdoll != null) Ragdoll.SetRagdoll(false);    // 래그돌 끄고 애니메이터로
         ZombieAnim.ResetPose();
     }
 
@@ -176,6 +192,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     {
         transform.SetPositionAndRotation(save.Position, save.Rotation);
         LieDead(save.DeathPose, save.DeathTime > 0.0 ? save.DeathTime : Mgr_Time.Inst.TotalMinutes); // 시각 없는 예전 저장 — 지금 죽은 것으로
+        if (Ragdoll != null) Ragdoll.ApplyPose(save.RagdollPose); // 저장된 래그돌 자세 — 없으면 동작 마지막 프레임 그대로
         InventoryComp.LoadCorpseItems(save.Equips);
     }
 
@@ -209,7 +226,7 @@ public class Character_Zombie : MonoBehaviour, IDamageable
     // 모델의 ZombieAnimationEvents.OnAnimatorMove에서 호출
     public void ApplyRootMotion(Vector3 deltaPosition, Quaternion deltaRotation)
     {
-        transform.position += deltaPosition;
+        transform.position  = AICtrl.MoveByRootMotion(transform.position + deltaPosition); // NavMesh 안으로 제한
         transform.rotation *= deltaRotation;
     }
 
@@ -229,7 +246,22 @@ public class Character_Zombie : MonoBehaviour, IDamageable
         // if (!AICtrl.Target.Struggle.IsLosing) return; // 힘겨루기에서 버티는 중 — 데미지 없음
 
         // AICtrl.Target.TakeDamage(AttackDamage, gameObject, gameObject); // 공격력만큼 플레이어에게 데미지
+        Voice.Play(EZombieVoiceType.Bite); // 물기 소리
         AICtrl.Target.Struggle.OnBite(this); // 물림 횟수 · 합계 데미지는 PlayerStruggle에서
+    }
+
+    // 쓰러짐 — 사망 · 암살당하는 동작 애니메이션 이벤트로 호출 (몸이 바닥에 닿는 프레임)
+    public void OnBodyFall()
+    {
+        if (Mgr_Game.Inst == null || Mgr_Game.Inst.GameState != EGameState.Play) return; // 로딩 중 (시체로 불러오기 등) — 소리 없음
+
+        Mgr_Sound.Inst.PlayAt(ESoundType.BodyFall, transform.position);
+    }
+
+    // 문 두드림 — 문 두드리는 동작 애니메이션 이벤트로 호출 (손이 문에 닿는 프레임)
+    public void OnDoorHit()
+    {
+        AICtrl.OnDoorHit();
     }
 
     #endregion

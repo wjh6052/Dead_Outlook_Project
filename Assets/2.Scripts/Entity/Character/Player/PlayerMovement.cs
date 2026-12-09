@@ -1,5 +1,8 @@
 using UnityEngine;
 using KinematicCharacterController;
+using KINEMATION.Shared.KAnimationCore.Runtime.Core;
+using KINEMATION.MotionWarping.Runtime.Core;
+using KINEMATION.MotionWarping.Runtime.Utility;
 
 // 이동 속도 상태
 public enum ESpeedType
@@ -14,6 +17,20 @@ public enum EStanceType
 {
     Stand,  // 서있음
     Crouch, // 웅크림
+}
+
+// 걸음 종류별 이동 설정 (CAS 예제의 걸음 설정과 같은 구성)
+[System.Serializable]
+public struct FMoveGait
+{
+    [Tooltip("이동 속도 (m/s)")]
+    public float Velocity;
+    [Tooltip("빨라질 때 속도가 목표를 따라가는 빠르기")]
+    public float Acceleration;
+    [Tooltip("느려질 때 속도가 목표를 따라가는 빠르기")]
+    public float Deceleration;
+    [Tooltip("이동 방향으로 몸이 도는 속도")]
+    public float RotationSpeed;
 }
 
 public class PlayerMovement : MonoBehaviour, ICharacterController
@@ -52,16 +69,18 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
 
 
     [Header("이동")]
-    [Tooltip("걷기 이동 속도 (m/s)")]
-    [SerializeField] private float WalkSpeed  = 3f; // 걷기 이동 속도 (m/s)
-    [Tooltip("달리기 이동 속도 (m/s)")]
-    [SerializeField] private float RunSpeed   = 5f; // 달리기 이동 속도 (m/s)
+    [Tooltip("걷기 설정 (CAS 예제의 조깅 값)")]
+    [SerializeField] private FMoveGait WalkGait = new FMoveGait { Velocity = 3f, Acceleration = 1.8f, Deceleration = 1.5f, RotationSpeed = 5f };
+    [Tooltip("달리기 설정 (CAS 예제의 질주 값)")]
+    [SerializeField] private FMoveGait RunGait  = new FMoveGait { Velocity = 5f, Acceleration = 1.7f, Deceleration = 2f, RotationSpeed = 4f };
+    [Tooltip("입력을 놓았을 때 멈추는 빠르기")]
+    [SerializeField] private float IdleDeceleration = 50f;
 
     [Header("웅크리기")]
-    [Tooltip("웅크리며 걷는 속도 (m/s)")]
-    [SerializeField] private float CrouchSpeed    = 2f; // 웅크리며 걷는 속도 (m/s)
-    [Tooltip("웅크리며 뛰는 속도 (m/s)")]
-    [SerializeField] private float CrouchRunSpeed = 3f; // 웅크리며 뛰는 속도 (m/s)
+    [Tooltip("웅크리며 걷기 설정 (CAS 예제의 앉아 걷기 값)")]
+    [SerializeField] private FMoveGait CrouchGait    = new FMoveGait { Velocity = 1.1f, Acceleration = 2.2f, Deceleration = 2f, RotationSpeed = 4f };
+    [Tooltip("웅크리며 뛰기 설정 (CAS 예제에 없음 — 속도만 우리 값)")]
+    [SerializeField] private FMoveGait CrouchRunGait = new FMoveGait { Velocity = 3f, Acceleration = 2.2f, Deceleration = 2f, RotationSpeed = 4f };
     [Tooltip("서 있을 때 캡슐 높이 (m)")]
     [SerializeField] private float StandHeight  = 2f; // 기립 시 캡슐 높이 (m)
     [Tooltip("웅크렸을 때 캡슐 높이 (m)")]
@@ -72,19 +91,14 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
     [SerializeField] private float JumpForce = 5f; // 점프 시 위로 가해지는 힘
 
     [Header("회전")]
-    [Tooltip("캐릭터 회전 속도 — 높을수록 즉각 회전")]
-    [SerializeField] private float RotationSpeed = 15f; // 캐릭터 회전 속도 — 높을수록 즉각 회전
+    [Tooltip("조준 중 몸이 카메라 방향으로 도는 속도 — 높을수록 즉각 회전")]
+    [SerializeField] private float AimRotationSpeed = 10f;
     [Tooltip("카메라 쪽으로 머리 · 목이 좌우로 먼저 돌아가는 최대 각도 (도)")]
     [SerializeField] private float LookMaxHeadYaw = 50f;
     public float GetLookMaxHeadYaw() => LookMaxHeadYaw;
-    [Tooltip("머리 각도를 넘으면 허리 · 가슴이 더 돌아가는 최대 각도 (도) — 머리 + 허리를 넘으면 몸 전체가 돎")]
+    [Tooltip("머리 각도를 넘으면 허리 · 가슴이 더 돌아가는 최대 각도 (도) — 머리 + 허리를 넘으면 더 돌아보지 않음 (서 있을 때 몸은 돌리지 않음)")]
     [SerializeField] private float LookMaxBodyYaw = 30f;
     public float GetLookMaxBodyYaw() => LookMaxBodyYaw;
-    [Tooltip("서서 몸을 돌리는 속도 — 높을수록 빨리 돎")]
-    [SerializeField] private float IdleTurnSpeed = 6f;
-    [Tooltip("서서 몸 돌리기를 시작하는 최대 각도 (도) — 카메라와 이보다 많이 벌어지면 돌리지 않음 (뒤로 걸어온 뒤 그대로 서 있기)")]
-    [SerializeField] private float IdleTurnMaxAngle = 120f;
-    private bool IsIdleTurning; // 서서 카메라 방향으로 몸을 돌리는 중 (거의 맞을 때까지)
 
     private bool bPrevCrouch;    // 이전 프레임 웅크리기 버튼 상태 — 상승 엣지 감지용
     private bool bPrevJump;      // 이전 프레임 점프 버튼 상태 — 상승 엣지 감지용
@@ -93,12 +107,21 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
 
     private Vector3 RootMotionVelocity; // 루트 모션 속도 캐시 — OnAnimatorMove에서 갱신
 
+    private FMoveGait ActiveGait;        // 지금 쓰는 걸음 설정
+    private int       PrevGaitRank = -1; // 이전 걸음 순위 (0 정지 · 1 앉아 걷기 · 2 앉아 뛰기 · 3 걷기 · 4 뛰기)
+    private Vector3   MoveVelocity;      // 서서히 따라가는 수평 이동 속도
+
     // 위치 맞춤 (암살 등) — 정해진 시간 동안 목표 위치 · 방향으로 미끄러지듯 이동 (StartAlign)
     private Vector3    AlignOffset;         // 시작 → 목표 위치 차이 (수평)
     private Quaternion AlignStartRotation;  // 시작 방향
     private Quaternion AlignTargetRotation; // 목표 방향
     private float      AlignDuration;       // 맞추는 시간
     private float      AlignTime;           // 지난 시간 (AlignDuration 이상이면 끝)
+
+    [Header("위치 맞춤 (Motion Warping)")]
+    [Tooltip("암살 위치 맞춤을 맡는 CAS Motion Warping — 플레이어와 떨어진 대리 오브젝트에 붙임 (대리 위치를 KCC가 따라감)")]
+    [SerializeField] private MotionWarpingComponent Warp;
+    public bool IsWarping => Warp != null && Warp.IsActive(); // 워핑 재생 중
     private static readonly int HashRootMotionTag = UnityEngine.Animator.StringToHash("RootMotion"); // 루트 모션으로 이동할 애니메이터 상태 태그
 
     private Character_Player        Player;   // 플레이어 엔티티
@@ -115,8 +138,63 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         KCC.CharacterController = this; // KCC가 이 스크립트를 컨트롤러로 사용하도록 등록
     }
 
+    private void Start()
+    {
+        if (Anim != null) UpdateStandHeight(Anim.transform); // 시작 모델 키에 맞춰 캡슐 높이 조절
+    }
+
     // 모델이 바뀌면 새 Animator로 (PlayerModel/ChangeModel)
-    public void RebindModel(Animator newAnim) => Anim = newAnim;
+    public void RebindModel(Animator newAnim)
+    {
+        Anim = newAnim;
+        if (Anim != null) UpdateStandHeight(Anim.transform); // 새 모델 키에 맞춰 캡슐 높이 조절
+    }
+
+    // 모델의 몸 · 얼굴 메쉬 정점으로 실제 키를 측정해 StandHeight와 KCC 캡슐 높이 갱신
+    private void UpdateStandHeight(Transform modelRoot)
+    {
+        if (modelRoot == null) return;
+
+        float minY = float.MaxValue;
+        float maxY = float.MinValue;
+        Mesh  baked = null;
+
+        foreach (SkinnedMeshRenderer smr in modelRoot.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            if (smr.sharedMesh == null) continue;
+            if (smr.GetComponentInParent<EquipItem>() != null) continue; // 착용한 옷 · 장비 제외
+            if (smr.name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0) continue; // 머리카락 제외
+
+            Vector3[] verts;
+            Matrix4x4 toModel = modelRoot.worldToLocalMatrix * smr.transform.localToWorldMatrix;
+            if (smr.sharedMesh.isReadable)
+            {
+                verts = smr.sharedMesh.vertices; // 애니메이션 자세와 무관한 기준 키
+            }
+            else
+            {
+                if (baked == null) baked = new Mesh();
+                smr.BakeMesh(baked);
+                verts = baked.vertices;
+            }
+
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float y = toModel.MultiplyPoint3x4(verts[i]).y;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+
+        if (baked != null) Destroy(baked);
+
+        float height = maxY - minY;
+        if (height <= 0.5f || height > 3f) return; // 비정상 측정값 무시
+
+        StandHeight = height;
+        if (KCC != null && StanceType != EStanceType.Crouch)
+            KCC.SetCapsuleDimensions(KCC.Capsule.radius, StandHeight, StandHeight * 0.5f);
+    }
 
     // Apply Root Motion 대신 Unity가 호출 — 루트 모션 델타를 KCC 속도로 변환해 캐싱
     // 모델의 PlayerAnimationEvents.OnAnimatorMove에서 호출
@@ -201,6 +279,17 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         AlignTime           = 0f;
     }
 
+    // 워핑 위치 맞춤 시작 — 루트 모션을 늘이고 줄여 클립 앞부분 안에 목표 위치 · 방향에 도착 (Character_Player.Assassinate에서 호출)
+    // position · rotation : 클립 시작 때 서 있어야 할 자리 (암살은 좀비 등 뒤)
+    public bool StartWarp(MotionWarpingAsset asset, Vector3 position, Quaternion rotation)
+    {
+        if (Warp == null || asset == null) return false;
+
+        Warp.transform.SetPositionAndRotation(KCC.TransientPosition, KCC.TransientRotation); // 대리를 지금 자리에서 출발
+        Warp.Play(asset, new[] { new WarpPoint { position = position, rotation = rotation } });
+        return true;
+    }
+
     // 이번 프레임 몫의 위치 맞춤 속도 — 시간 안에 정확히 목표에 도착 (UpdateVelocity에서 호출)
     private Vector3 GetAlignVelocity(float deltaTime)
     {
@@ -237,6 +326,29 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         return false;
     }
 
+    // 자세 + 속도 상태로 걸음 설정 선택 — 걸음이 바뀔 때만 갱신 (CAS 예제와 같음)
+    private void UpdateActiveGait()
+    {
+        bool isCrouch = StanceType == EStanceType.Crouch;
+        int  rank     = SpeedType == ESpeedType.Idle ? 0
+                      : isCrouch ? (SpeedType == ESpeedType.Run ? 2 : 1)
+                      :            (SpeedType == ESpeedType.Run ? 4 : 3);
+        if (rank == PrevGaitRank) return;
+
+        FMoveGait prevGait = ActiveGait;
+        ActiveGait = rank switch
+        {
+            1 => CrouchGait,
+            2 => CrouchRunGait,
+            3 => WalkGait,
+            4 => RunGait,
+            _ => new FMoveGait(),
+        };
+        if      (rank == 0)           ActiveGait.Deceleration = IdleDeceleration;      // 멈출 때는 빠르게
+        else if (PrevGaitRank > rank) ActiveGait.Deceleration = prevGait.Deceleration; // 느린 걸음으로 내려올 때는 이전 걸음의 감속
+        PrevGaitRank = rank;
+    }
+
 
     #region KCC — 매 프레임 호출
     // KCC 업데이트 전 호출 — 입력 전처리, 상태 변경 등 선행 작업
@@ -255,6 +367,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         if      (MoveInput.sqrMagnitude < 0.01f) SpeedType = ESpeedType.Idle;
         else if (bRunInput && !Player.IsExhausted)  SpeedType = ESpeedType.Run; // 탈진 상태면 걷기
         else                                      SpeedType = ESpeedType.Walk;
+        UpdateActiveGait();
 
         // 뛰는 중이면 스태미나 소모 (웅크리며 뛰기 포함)
         if (SpeedType == ESpeedType.Run)
@@ -268,8 +381,23 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         {
             // 땅에 안 닿았으면 아래로만 중력 — 스폰 직후 바닥에 붙어 낙하 자세로 보이지 않게
             currentVelocity = KCC.GroundingStatus.IsStableOnGround ? Vector3.zero : Vector3.up * (currentVelocity.y + Physics.gravity.y * deltaTime);
+            MoveVelocity = Vector3.zero;
             GetAlignVelocity(deltaTime);
             return;
+        }
+
+        // 워핑 중 — 대리 오브젝트의 수평 위치를 따라감 (높이는 지면 · 중력), 암살이 끊기면 멈춤
+        if (IsWarping)
+        {
+            if (!Animator.IsAssassinatePlaying()) Warp.Stop();
+            else if (deltaTime > 0f)
+            {
+                Vector3 delta = Vector3.ProjectOnPlane(Warp.transform.position - KCC.TransientPosition, Vector3.up);
+                float   fall  = KCC.GroundingStatus.IsStableOnGround ? 0f : currentVelocity.y + Physics.gravity.y * deltaTime;
+                currentVelocity = delta / deltaTime + Vector3.up * fall;
+                MoveVelocity = Vector3.zero;
+                return;
+            }
         }
 
         if (KCC.GroundingStatus.IsStableOnGround)
@@ -278,20 +406,20 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
             if (IsRootMotionState())
             {
                 currentVelocity = RootMotionVelocity + GetAlignVelocity(deltaTime); // 위치 맞춤 중이면 그 몫을 더함
+                MoveVelocity = Vector3.zero;
                 return;
             }
 
             // 자세 + 속도 상태 조합으로 현재 속도 결정
-            CurrentSpeed = (StanceType, SpeedType) switch
-            {
-                (EStanceType.Crouch, ESpeedType.Run)  => CrouchRunSpeed,
-                (EStanceType.Crouch, ESpeedType.Walk) => CrouchSpeed,
-                (_,                  ESpeedType.Run)  => RunSpeed,
-                (_,                  ESpeedType.Walk) => WalkSpeed,
-                _                                     => 0f,
-            };
+            CurrentSpeed = ActiveGait.Velocity;
             CurrentSpeed *= Player.GetMoveSpeedMultiplier(); // 디버프 이동 속도 감소 (배고픔 · 초과적)
-            currentVelocity = GetDesiredMoveDirection() * CurrentSpeed;
+
+            // 속도가 목표를 서서히 따라감 — 빨라질 때 가속, 느려질 때 감속 (CAS 예제와 같음)
+            Vector3 targetVelocity = GetDesiredMoveDirection() * CurrentSpeed;
+            float   interpSpeed    = targetVelocity.sqrMagnitude > MoveVelocity.sqrMagnitude ? ActiveGait.Acceleration : ActiveGait.Deceleration;
+            MoveVelocity.x = KMath.FloatInterp(MoveVelocity.x, targetVelocity.x, interpSpeed, deltaTime);
+            MoveVelocity.z = KMath.FloatInterp(MoveVelocity.z, targetVelocity.z, interpSpeed, deltaTime);
+            currentVelocity = MoveVelocity;
             currentVelocity += GetAlignVelocity(deltaTime); // 위치 맞춤 — 루트 모션 상태로 바뀌기 전 첫 프레임
 
             if (doJump)
@@ -309,6 +437,7 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
         {
             // 공중 — 중력 누적
             currentVelocity += Physics.gravity * deltaTime;
+            MoveVelocity = Vector3.ProjectOnPlane(currentVelocity, Vector3.up); // 착지 때 수평 속도를 이어받음
             GetAlignVelocity(deltaTime); // 공중이면 위치 맞춤은 건너뜀 (시간만 진행)
         }
     }
@@ -323,33 +452,20 @@ public class PlayerMovement : MonoBehaviour, ICharacterController
             return;
         }
 
+        // 워핑 중 — 대리 오브젝트 방향
+        if (IsWarping)
+        {
+            currentRotation = Warp.transform.rotation;
+            return;
+        }
+
         // 조준 중이면 카메라 방향, 아니면 이동 방향으로 회전
         Vector3 lookDir = IsAiming ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up)
                                    : GetDesiredMoveDirection();
-        float   speed   = RotationSpeed;
-        if (lookDir.sqrMagnitude < 0.01f) // 서 있음 — 카메라와 많이 벌어지면 몸 돌리기
-        {
-            lookDir = GetIdleTurnDirection(currentRotation);
-            speed   = IdleTurnSpeed;
-        }
-        else IsIdleTurning = false;
+        float   speed   = IsAiming ? AimRotationSpeed : ActiveGait.RotationSpeed;
+        if (lookDir.sqrMagnitude < 0.01f) return; // 서 있음 — 몸은 돌리지 않음 (머리 · 허리 시선만, CAS 예제와 같음)
 
-        if (lookDir.sqrMagnitude < 0.01f) return; // 방향이 없으면 회전 안 함
-        currentRotation = Quaternion.Slerp(currentRotation, Quaternion.LookRotation(lookDir), speed * deltaTime);
-    }
-
-    // 서 있을 때 몸 돌리기 방향 — 카메라와 머리 + 허리 각도 넘게 벌어지면 카메라 방향, 거의 맞으면 멈춤 (조작 중 · 공격 · 잡힘 아닐 때만)
-    private Vector3 GetIdleTurnDirection(Quaternion currentRotation)
-    {
-        bool canTurn = Mgr_PlayerController.Inst != null && Character_Player.Inst != null && !IsGrabbed && !Character_Player.Inst.IsAttack
-                       && (Mgr_PlayerController.Inst.PlayState == EPlayState.Play || Mgr_PlayerController.Inst.PlayState == EPlayState.Build);
-        if (!canTurn) { IsIdleTurning = false; return Vector3.zero; }
-
-        Vector3 cameraForward = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up);
-        float   angle         = Vector3.Angle(currentRotation * Vector3.forward, cameraForward);
-        if (angle > LookMaxHeadYaw + LookMaxBodyYaw && angle <= IdleTurnMaxAngle) IsIdleTurning = true; // 너무 벌어짐 — 카메라를 마주 보는 중이면 시작 안 함
-        else if (angle < 5f)       IsIdleTurning = false; // 거의 맞음 — 멈춤
-        return IsIdleTurning ? cameraForward : Vector3.zero;
+        currentRotation = Quaternion.Slerp(currentRotation, Quaternion.LookRotation(lookDir), KMath.ExpDecayAlpha(speed, deltaTime));
     }
 
     // 착지 판정 직후 호출 — 착지 이벤트 처리 (사운드, 이펙트 등)

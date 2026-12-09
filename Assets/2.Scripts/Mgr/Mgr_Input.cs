@@ -12,6 +12,7 @@ public class Mgr_Input : MonoBehaviour
     public bool    Aim;
     public bool    Run;
     public bool    Crouch;
+    public bool    Interact; // F를 누르고 있는지 (누르고 있기 상호작용)
 
     private PlayerInput Input;
     public static Mgr_Input Inst { get; private set; }
@@ -66,7 +67,11 @@ public class Mgr_Input : MonoBehaviour
     void OnCrouch(InputValue value)      { if (!IsTyping) Crouch = value.isPressed; }
 
     void OnInventory(InputValue value)   { if (!IsTyping) Mgr_PlayerController.Inst.OnInventory(); }
-    void OnInteractable(InputValue value){ if (!IsTyping) Mgr_PlayerController.Inst.OnInteractable(); }
+    void OnInteractable(InputValue value)
+    {
+        Interact = value.isPressed && !IsTyping;
+        if (Interact) Mgr_PlayerController.Inst.OnInteractable(); // 누른 순간만
+    }
     void OnRotateItem(InputValue value)  { if (!IsTyping) Mgr_PlayerController.Inst.OnRotate(); }
 
     void OnWeaponSlot1(InputValue value) { if (!IsTyping) Mgr_PlayerController.Inst.OnWeaponSlot(1); }

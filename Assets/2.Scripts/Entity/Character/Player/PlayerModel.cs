@@ -64,7 +64,7 @@ public class PlayerModel : MonoBehaviour
 
         // 소켓에 붙은 무기 · 가방 · 조끼를 새 모델의 같은 이름 소켓으로 (로컬 위치 유지)
         MeshComponent mesh = GetComponent<MeshComponent>();
-        foreach (Transform oldSocket in new[] { mesh.BackSocket, mesh.HipSocket_R, mesh.HipSocket_L, mesh.HandSocket_R, mesh.HandSocket_L, mesh.BagSocket, mesh.VestSocket })
+        foreach (Transform oldSocket in new[] { mesh.BackSocket, mesh.HipSocket_R, mesh.HipSocket_L, mesh.ThrowableSocket, mesh.HandSocket_R, mesh.HandSocket_L, mesh.BagSocket, mesh.VestSocket })
         {
             if (oldSocket == null) continue;
             Transform newSocket = MeshComponent.FindChild(newModel.transform, oldSocket.name);

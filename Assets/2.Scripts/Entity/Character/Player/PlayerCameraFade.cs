@@ -42,7 +42,7 @@ public class PlayerCameraFade : MonoBehaviour
     {
         if (Mgr_Camera.Inst == null || Mgr_Camera.Inst.CameraController == null) return 1f;
 
-        float distance = Mgr_Camera.Inst.CameraController.Offset.magnitude; // 벽에 줄어든 거리 (클로즈업은 안 바꿈)
+        float distance = Mgr_Camera.Inst.CameraController.Distance; // 벽에 줄어든 거리 (클로즈업은 안 바꿈)
         float t = Mathf.InverseLerp(FadeStartDistance, FadeEndDistance, distance);
         return Mathf.Lerp(1f, MinAlpha, t);
     }

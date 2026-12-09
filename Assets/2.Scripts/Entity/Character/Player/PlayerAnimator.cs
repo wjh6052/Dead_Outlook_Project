@@ -1,12 +1,20 @@
+using KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 public enum EAnimatorLayer
 {
     Base  = 0, // 이동, 대기
-    Upper = 1, // 무기 꺼내기, 조준 상체
-    Arm_L = 2, // 왼팔만 — 왼쪽 허리 무기 꺼내기 · 넣기
-    Arm_R = 3, // 오른팔만 — 오른쪽 허리 무기 꺼내기 · 넣기
-    Full  = 4, // 전신 공격, 공중, 앉기 시작
+    Full  = 1, // 전신 공격, 공중, 앉기 시작
+}
+
+// CAS 오버레이 컨트롤러(AC_Player_Overlay) 레이어 — CAS가 이동 위에 상체 동작을 얹음
+public enum EOverlayLayer
+{
+    Upper = 0, // 무기 꺼내기, 조준 상체
+    Arm_L = 1, // 왼팔만 — 왼쪽 허리 무기 꺼내기 · 넣기
+    Arm_R = 2, // 오른팔만 — 오른쪽 허리 무기 꺼내기 · 넣기
 }
 
 public class PlayerAnimator : MonoBehaviour
@@ -25,10 +33,6 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("먹기 · 치료 동작으로 바뀌는 시간 (초)")]
     [SerializeField] private float UpperFocusFade = 0.25f;
 
-    [Header("상체 보정")]
-    [Tooltip("걷기의 허리 움직임 위에 Upper Body의 무기 자세·조준·공격·장비 전환·아이템 사용을 얹습니다. 빈 상태(Empty)나 전신 동작으로 전환하면 보정이 줄어듭니다.")]
-    [SerializeField] private PlayerUpperBodyBlend UpperBodyBlend = new PlayerUpperBodyBlend();
-
     [Header("시선 (카메라 방향 보기)")]
     [Tooltip("카메라 방향으로 고개 · 몸을 돌리는 전체 비중 (0 = 끔)")]
     [SerializeField, Range(0f, 1f)] private float LookWeight = 1f;
@@ -38,6 +42,10 @@ public class PlayerAnimator : MonoBehaviour
     [SerializeField] private float LookOffAngle = 120f;
     [Tooltip("시선이 켜지고 꺼지는 속도 (초당 비중)")]
     [SerializeField] private float LookBlendSpeed = 4f;
+
+    [Header("양손 무기 왼손 IK (CAS)")]
+    [Tooltip("왼손 IK가 켜지고 꺼지는 시간 (초)")]
+    [SerializeField] private float LeftHandIkFade = 0.15f;
     #endregion
 
     #region 내부 상태
@@ -56,11 +64,16 @@ public class PlayerAnimator : MonoBehaviour
     private int          PendingUpperFrame;        // 재생을 요청한 프레임
     private readonly int[] PendingArmHash  = new int[2]; // 팔 레이어에 요청했지만 아직 시작되지 않은 상태 (0 왼팔 · 1 오른팔)
     private readonly int[] PendingArmFrame = new int[2]; // 팔 레이어에 재생을 요청한 프레임 (0 왼팔 · 1 오른팔)
-    private Transform[]  LookBodyBones;            // 시선 — 허리 뼈 (Spine · Chest · UpperChest, 없는 뼈는 빠짐)
-    private Transform[]  LookHeadBones;            // 시선 — 목 · 머리 뼈
+    public  float        LookYawInput   { get; private set; } // 시선 좌우 — 월드 각도, CAS Look Modifier가 읽음 (PA_Player)
+    public  float        LookPitchInput { get; private set; } // 시선 위아래 — 아래가 +, CAS Look Modifier가 읽음 (PA_Player)
     private float        CurrentLookWeight;        // 지금 시선 비중 (부드럽게 켜고 끔)
-    private float        LookYaw;                  // 부드럽게 따라가는 좌우 각도
     private float        LookPitch;                // 부드럽게 따라가는 위아래 각도
+    private LayeredBlendingComponent Layering;     // 모델의 CAS 상체 섞기 — 오버레이 컨트롤러 · 출력 강도
+    private AnimatorControllerPlayable Overlay => Layering.OverlayAnimator; // CAS가 돌리는 상체 컨트롤러 (AC_Player_Overlay)
+    private bool IsOverlayReady => Layering != null && Layering.OverlayAnimator.IsValid(); // CAS 초기화 전에는 false
+    public  Transform    LeftHandIkTarget { get; private set; } // 왼손 뼈가 갈 자리 — CAS Left Hand IK가 읽음 (PA_Player)
+    public  float        LeftHandIkWeight { get; private set; } // 왼손 IK 강도 (0~1) — CAS Left Hand IK가 읽음 (PA_Player)
+    private MeshComponent MeshComp;                // 손 소켓 참조
     #endregion
 
     #region 파라미터 해시
@@ -102,7 +115,9 @@ public class PlayerAnimator : MonoBehaviour
     private void Awake()
     {
         Anim           = GetComponentInChildren<Animator>(); // Animator는 자식 모델에 있음
+        Layering       = Anim.GetComponent<LayeredBlendingComponent>();
         Movement       = GetComponent<PlayerMovement>();
+        MeshComp       = GetComponent<MeshComponent>();
 
         HashSpeedType  = Animator.StringToHash("SpeedType");
         HashStanceType = Animator.StringToHash("StanceType");
@@ -131,40 +146,83 @@ public class PlayerAnimator : MonoBehaviour
         HashStateWatchEnd      = Animator.StringToHash("CheckWatch_End");
         HashStateThrowAimLoop  = Animator.StringToHash("Throw_AimLoop");
         HashStateThrowRelease  = Animator.StringToHash("Throw_Release");
-
-        LookBodyBones = GetBones(HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest);
-        LookHeadBones = GetBones(HumanBodyBones.Neck, HumanBodyBones.Head);
     }
 
     private void Update()
     {
-        UpperBodyBlend.UpdateMotion(Anim, Time.deltaTime); // Animator 계산 전에 상체 클립 시간 맞춤
+        UpdateLookInput(Time.deltaTime); // 시선 각도 — 뼈 회전은 CAS Look Modifier
+        UpdateOverlayWeight();           // 전신 동작 중에는 CAS 상체 섞기를 줄임
+        UpdateLeftHandIk(Time.deltaTime); // 양손 무기 왼손 자리 · 강도
     }
 
-    private void LateUpdate()
-    {
-        ApplyLook(Time.deltaTime); // 모든 애니메이션 · 상체 보정이 끝난 뒤 시선 적용
-    }
-
-    private void OnDisable()
-    {
-        UpperBodyBlend.Dispose();
-    }
-
-    // 모델이 바뀌면 새 Animator로 — 무기 값 옮기기 · 상체 보정 다시 연결 · 시선 뼈 다시 찾기 (PlayerModel/ChangeModel)
+    // 모델이 바뀌면 새 Animator로 — 무기 값 옮기기 · CAS 상체 다시 연결 (PlayerModel/ChangeModel)
     public void RebindModel(Animator newAnim)
     {
         float weaponType      = Anim.GetFloat(HashWeaponType);
         float weaponMeleeType = Anim.GetFloat(HashWeaponMeleeType);
 
-        UpperBodyBlend.Dispose(); // 옛 Animator에 묶인 그래프 — 다음 Update에서 새 Animator로 다시 묶음
-        Anim = newAnim;
+        Anim     = newAnim;
+        Layering = Anim.GetComponent<LayeredBlendingComponent>(); // 새 모델의 오버레이는 Empty에서 시작
         Anim.SetFloat(HashWeaponType,      weaponType);
         Anim.SetFloat(HashWeaponMeleeType, weaponMeleeType);
 
-        LookBodyBones    = GetBones(HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest);
-        LookHeadBones    = GetBones(HumanBodyBones.Neck, HumanBodyBones.Head);
         IsUpperPoseDirty = true; // 상체 대기 · 조준 상태 다시 적용
+    }
+
+    // 전신 동작(Full Body) 비중만큼 CAS 상체 섞기 출력을 줄임 — 전신 동작이 상체 동작을 덮음
+    private void UpdateOverlayWeight()
+    {
+        if (Layering == null || !Anim.isInitialized) return;
+        AnimationPlayableOutput output = Layering.GetOutput();
+        if (!output.IsOutputValid()) return; // CAS 초기화 전
+
+        int   layer      = (int)EAnimatorLayer.Full;
+        float fullWeight = Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash == HashStateEmpty ? 0f : 1f;
+        if (Anim.IsInTransition(layer)) // 전환 중 — 다음 상태 쪽으로 비율만큼
+        {
+            float next = Anim.GetNextAnimatorStateInfo(layer).shortNameHash == HashStateEmpty ? 0f : 1f;
+            fullWeight = Mathf.Lerp(fullWeight, next, Anim.GetAnimatorTransitionInfo(layer).normalizedTime);
+        }
+        output.SetWeight(1f - fullWeight);
+    }
+
+    // 양손 무기 왼손 IK — 무기의 GripPoint_L에 왼손 소켓이 맞도록 자리를 잡고, 대기 · 조준 · 공격 중에만 켬
+    private void UpdateLeftHandIk(float deltaTime)
+    {
+        if (LeftHandIkTarget == null) // 처음이거나 붙어 있던 무기와 함께 지워짐
+        {
+            LeftHandIkTarget = new GameObject("LeftHandIkTarget").transform;
+            LeftHandIkTarget.SetParent(transform, false);
+        }
+
+        Character_Player player = Character_Player.Inst;
+        EquipItem_Weapon weapon = player != null ? player.CurrentWeapon_R : null;
+        Transform grip   = weapon != null && weapon.WeaponData != null && weapon.WeaponData.HandType == EWeaponHandType.TwoHand ? weapon.GripPoint_L : null;
+        Transform socket = MeshComp != null ? MeshComp.HandSocket_L : null;
+
+        bool isOn = false;
+        if (grip != null && socket != null && IsOverlayReady)
+        {
+            // 손 뼈 자리 = 그립에서 소켓의 손 기준 위치만큼 거꾸로
+            if (LeftHandIkTarget.parent != grip) LeftHandIkTarget.SetParent(grip, false);
+            Quaternion inverse = Quaternion.Inverse(socket.localRotation);
+            LeftHandIkTarget.SetLocalPositionAndRotation(-(inverse * socket.localPosition), inverse);
+
+            GetHandIkState(out bool isPose, out bool isFull);
+            isOn = (isPose || player.IsAttack) && !isFull; // 꺼내기 · 넣기 · 먹기 · 시계 · 전신 동작 중에는 끔
+        }
+        else if (LeftHandIkTarget.parent != transform) LeftHandIkTarget.SetParent(transform, false); // 무기와 함께 지워지지 않게
+
+        LeftHandIkWeight = Mathf.MoveTowards(LeftHandIkWeight, isOn ? 1f : 0f, deltaTime / Mathf.Max(LeftHandIkFade, 0.01f));
+    }
+
+    // 손 IK를 켤 상태인지 — 상체가 무기 대기 · 조준 자세인지 (isPose), 전신 동작 중인지 (isFull)
+    private void GetHandIkState(out bool isPose, out bool isFull)
+    {
+        int layer = (int)EOverlayLayer.Upper;
+        int state = Overlay.IsInTransition(layer) ? Overlay.GetNextAnimatorStateInfo(layer).shortNameHash : Overlay.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        isPose = !IsUpperPoseDirty && (state == UpperIdleHash || state == UpperAimHash) && state != HashStateEmpty;
+        isFull = Anim.GetCurrentAnimatorStateInfo((int)EAnimatorLayer.Full).shortNameHash != HashStateEmpty || Anim.IsInTransition((int)EAnimatorLayer.Full);
     }
 
     // PlayerMovement의 AfterCharacterUpdate에서 호출 — 애니메이터 파라미터 갱신
@@ -213,7 +271,7 @@ public class PlayerAnimator : MonoBehaviour
         Anim.SetFloat(HashWeaponType,      weaponType);
         Anim.SetFloat(HashWeaponMeleeType, weaponMeleeType);
 
-        UpperWeaponName  = !string.IsNullOrEmpty(upperName) ? upperName : weaponType <= 1 ? ((EWeaponMeleeType)weaponMeleeType).ToString() : "Ranged";
+        UpperWeaponName  = !string.IsNullOrEmpty(upperName) ? upperName : ((EWeaponMeleeType)weaponMeleeType).ToString();
         IsUpperPoseDirty = true;
     }
 
@@ -236,7 +294,7 @@ public class PlayerAnimator : MonoBehaviour
             : $"Medical_{(EMedicalType)player.FocusSubType}";
 
         string startName = $"{stateName}_Start"; // 시작 동작이 있으면 먼저 재생
-        bool hasStart = Anim.HasState((int)EAnimatorLayer.Upper, Animator.StringToHash(startName));
+        bool hasStart = IsOverlayReady && Overlay.HasState((int)EOverlayLayer.Upper, Animator.StringToHash(startName));
         PlayUpper(hasStart ? startName : stateName, UpperFocusFade);
     }
 
@@ -245,14 +303,16 @@ public class PlayerAnimator : MonoBehaviour
     // 무기 넣기 재생 — 이전 상태 길이와 상관없이 0.25초 전환
     public void PlayHolsterWeapon()
     {
+        if (!IsOverlayReady) return;
         PendingUpperHash  = HashStateHolsterWeapon;
         PendingUpperFrame = Time.frameCount;
-        Anim.CrossFadeInFixedTime(HashStateHolsterWeapon, 0.25f, (int)EAnimatorLayer.Upper);
+        Overlay.CrossFadeInFixedTime(HashStateHolsterWeapon, 0.25f, (int)EOverlayLayer.Upper);
     }
 
     // 허리 무기 꺼내기 재생
     public void PlayDrawOneHand(bool isLeft)
     {
+        if (!IsOverlayReady) return;
         int hash = isLeft ? HashStateDraw_L : HashStateDraw_R;
         if (!IsOneHandMotionPlaying(hash, isLeft)) CrossFadeArm(isLeft, hash, OneHandDrawFade, 0f);
     }
@@ -260,6 +320,7 @@ public class PlayerAnimator : MonoBehaviour
     // 허리 무기 넣기 재생 — Speed -1 상태라 시작 값 0이 클립의 끝
     public void PlayHolsterOneHand(bool isLeft)
     {
+        if (!IsOverlayReady) return;
         int hash = isLeft ? HashStateHolster_L : HashStateHolster_R;
         if (!IsOneHandMotionPlaying(hash, isLeft)) CrossFadeArm(isLeft, hash, OneHandDrawFade, 0f);
     }
@@ -267,8 +328,9 @@ public class PlayerAnimator : MonoBehaviour
     // 무기 넣기 재생 중인지 — 끝나고 빠져나가는 전환은 제외
     public bool IsHolsterPlaying()
     {
-        int upper = (int)EAnimatorLayer.Upper;
-        int upperState = Anim.IsInTransition(upper) ? Anim.GetNextAnimatorStateInfo(upper).shortNameHash : Anim.GetCurrentAnimatorStateInfo(upper).shortNameHash;
+        if (!IsOverlayReady) return false;
+        int upper = (int)EOverlayLayer.Upper;
+        int upperState = Overlay.IsInTransition(upper) ? Overlay.GetNextAnimatorStateInfo(upper).shortNameHash : Overlay.GetCurrentAnimatorStateInfo(upper).shortNameHash;
         if (upperState == HashStateHolsterWeapon) return true;
 
         return IsArmHolsterPlaying(true) || IsArmHolsterPlaying(false);
@@ -281,14 +343,14 @@ public class PlayerAnimator : MonoBehaviour
         if (IsOneHandHolster(PendingArmHash[index]) && Time.frameCount - PendingArmFrame[index] <= 1) return true;
 
         int layer = GetArmLayer(isLeft);
-        if (Anim.IsInTransition(layer)) return IsOneHandHolster(Anim.GetNextAnimatorStateInfo(layer).shortNameHash);
+        if (Overlay.IsInTransition(layer)) return IsOneHandHolster(Overlay.GetNextAnimatorStateInfo(layer).shortNameHash);
 
-        AnimatorStateInfo info = Anim.GetCurrentAnimatorStateInfo(layer);
+        AnimatorStateInfo info = Overlay.GetCurrentAnimatorStateInfo(layer);
         return IsOneHandHolster(info.shortNameHash) && !IsOneHandMotionEnded(info);
     }
 
-    // 왼팔 · 오른팔 레이어 번호
-    private int GetArmLayer(bool isLeft) => (int)(isLeft ? EAnimatorLayer.Arm_L : EAnimatorLayer.Arm_R);
+    // 왼팔 · 오른팔 레이어 번호 (오버레이 컨트롤러)
+    private int GetArmLayer(bool isLeft) => (int)(isLeft ? EOverlayLayer.Arm_L : EOverlayLayer.Arm_R);
 
     // 허리 무기 넣기 상태인지
     private bool IsOneHandHolster(int hash) => hash == HashStateHolster_L || hash == HashStateHolster_R;
@@ -309,9 +371,9 @@ public class PlayerAnimator : MonoBehaviour
         if (PendingArmHash[index] == hash && Time.frameCount - PendingArmFrame[index] <= 1) return true;
 
         int layer = GetArmLayer(isLeft);
-        if (Anim.IsInTransition(layer) && Anim.GetNextAnimatorStateInfo(layer).shortNameHash == hash) return true;
+        if (Overlay.IsInTransition(layer) && Overlay.GetNextAnimatorStateInfo(layer).shortNameHash == hash) return true;
 
-        AnimatorStateInfo info = Anim.GetCurrentAnimatorStateInfo(layer);
+        AnimatorStateInfo info = Overlay.GetCurrentAnimatorStateInfo(layer);
         return info.shortNameHash == hash && !IsOneHandMotionEnded(info);
     }
 
@@ -319,7 +381,7 @@ public class PlayerAnimator : MonoBehaviour
     private void RefreshArmsMotion()
     {
         Character_Player player = Character_Player.Inst;
-        if (player == null) return;
+        if (player == null || !IsOverlayReady) return;
 
         RefreshArmMotion(player, true);
         RefreshArmMotion(player, false);
@@ -330,12 +392,12 @@ public class PlayerAnimator : MonoBehaviour
     {
         int index = isLeft ? 0 : 1;
         int layer = GetArmLayer(isLeft);
-        AnimatorStateInfo info = Anim.GetCurrentAnimatorStateInfo(layer);
-        bool inTransition = Anim.IsInTransition(layer);
+        AnimatorStateInfo info = Overlay.GetCurrentAnimatorStateInfo(layer);
+        bool inTransition = Overlay.IsInTransition(layer);
 
         if (PendingArmHash[index] != 0)
         {
-            int next = inTransition ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : 0;
+            int next = inTransition ? Overlay.GetNextAnimatorStateInfo(layer).shortNameHash : 0;
             bool isStarted = info.shortNameHash == PendingArmHash[index] || next == PendingArmHash[index];
             if (!isStarted && Time.frameCount - PendingArmFrame[index] <= 1) return; // 요청한 재생을 덮어쓰지 않음
             PendingArmHash[index] = 0;
@@ -351,6 +413,7 @@ public class PlayerAnimator : MonoBehaviour
     // 진행 중인 양팔 동작 취소 — 무기는 목표 위치로 바로 옮기고 팔 레이어를 Empty로
     private void CancelArmsMotion()
     {
+        if (!IsOverlayReady) return;
         bool isLeftActive  = IsArmMotionActive(true);
         bool isRightActive = IsArmMotionActive(false);
         if (!isLeftActive && !isRightActive) return;
@@ -364,17 +427,18 @@ public class PlayerAnimator : MonoBehaviour
     private bool IsArmMotionActive(bool isLeft)
     {
         int layer = GetArmLayer(isLeft);
-        int state = Anim.IsInTransition(layer) ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        int state = Overlay.IsInTransition(layer) ? Overlay.GetNextAnimatorStateInfo(layer).shortNameHash : Overlay.GetCurrentAnimatorStateInfo(layer).shortNameHash;
         return IsOneHandMotion(PendingArmHash[isLeft ? 0 : 1]) || IsOneHandMotion(state);
     }
 
     // 팔 레이어 전환 요청 기록 후 재생
     private void CrossFadeArm(bool isLeft, int stateHash, float fade, float normalizedOffset = float.NegativeInfinity)
     {
+        if (!IsOverlayReady) return;
         int index = isLeft ? 0 : 1;
         PendingArmHash[index]  = stateHash;
         PendingArmFrame[index] = Time.frameCount;
-        Anim.CrossFade(stateHash, fade, GetArmLayer(isLeft), normalizedOffset);
+        Overlay.CrossFade(stateHash, fade, GetArmLayer(isLeft), normalizedOffset);
     }
 
     // 눕기 → 누워 있기 — Full Body의 Sleep_{자세}_Lie, 누워 있기는 Exit Time으로 연결 (PlayerSleep/C_Sleep)
@@ -419,14 +483,15 @@ public class PlayerAnimator : MonoBehaviour
     public void PlayThrowRelease() => PlayUpper("Throw_Release", 0.1f);
 
     // 팔을 다 올려 던질 준비가 됐는지 — Throw_AimLoop 재생 중
-    public bool IsThrowReady => !Anim.IsInTransition((int)EAnimatorLayer.Upper)
-                             && Anim.GetCurrentAnimatorStateInfo((int)EAnimatorLayer.Upper).shortNameHash == HashStateThrowAimLoop;
+    public bool IsThrowReady => IsOverlayReady && !Overlay.IsInTransition((int)EOverlayLayer.Upper)
+                             && Overlay.GetCurrentAnimatorStateInfo((int)EOverlayLayer.Upper).shortNameHash == HashStateThrowAimLoop;
 
     // 손목시계 내리기 — 끝나면 RefreshUpperPose가 무기 대기 자세로, 다른 동작(공격 등)이 이미 상체를 쓰면 건너뜀
     public void PlayWatchEnd()
     {
-        int layer = (int)EAnimatorLayer.Upper;
-        int state = Anim.IsInTransition(layer) ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        if (!IsOverlayReady) return;
+        int layer = (int)EOverlayLayer.Upper;
+        int state = Overlay.IsInTransition(layer) ? Overlay.GetNextAnimatorStateInfo(layer).shortNameHash : Overlay.GetCurrentAnimatorStateInfo(layer).shortNameHash;
         if (PendingUpperHash != 0) state = PendingUpperHash; // 이번 프레임에 요청한 동작이 우선
         if (state != HashStateWatchStart && state != HashStateWatchLoop) return;
 
@@ -509,12 +574,12 @@ public class PlayerAnimator : MonoBehaviour
     private void RefreshUpperPose()
     {
         Character_Player player = Character_Player.Inst;
-        if (player == null || player.IsAttack || player.IsFocusing) return;
+        if (player == null || player.IsAttack || player.IsFocusing || !IsOverlayReady) return;
 
-        int layer = (int)EAnimatorLayer.Upper;
-        int current = Anim.GetCurrentAnimatorStateInfo(layer).shortNameHash;
-        bool inTransition = Anim.IsInTransition(layer);
-        int next = inTransition ? Anim.GetNextAnimatorStateInfo(layer).shortNameHash : 0;
+        int layer = (int)EOverlayLayer.Upper;
+        int current = Overlay.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        bool inTransition = Overlay.IsInTransition(layer);
+        int next = inTransition ? Overlay.GetNextAnimatorStateInfo(layer).shortNameHash : 0;
 
         if (PendingUpperHash != 0)
         {
@@ -525,13 +590,13 @@ public class PlayerAnimator : MonoBehaviour
 
         if (inTransition || current == HashStateTakeWeapon || current == HashStateHolsterWeapon) return;
         if (Mgr_PlayerController.Inst != null && Mgr_PlayerController.Inst.IsWatching) return; // 시계 보는 중
-        if (current == HashStateWatchEnd && Anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return; // 시계 내리는 중
+        if (current == HashStateWatchEnd && Overlay.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return; // 시계 내리는 중
 
         ResolveUpperPose();
         if (current == HashStateThrowRelease) // 던지는 중 — 놓기 전엔 유지, 놓은 뒤엔 다시 조준할 때만 끊음
         {
             if (player.Throw.IsThrowing) return;
-            if (!IsAim && Anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return;
+            if (!IsAim && Overlay.GetCurrentAnimatorStateInfo(layer).normalizedTime < 1f) return;
         }
 
         int target = IsAim ? UpperAimHash : UpperIdleHash;
@@ -542,37 +607,41 @@ public class PlayerAnimator : MonoBehaviour
     // 규칙 이름으로 상태 찾기 — {무기}_Aim → {무기}_Idle → Empty
     private void ResolveUpperPose()
     {
-        if (!IsUpperPoseDirty || !Anim.isInitialized) return;
+        if (!IsUpperPoseDirty || !IsOverlayReady) return;
 
-        int layer = (int)EAnimatorLayer.Upper;
+        int layer = (int)EOverlayLayer.Upper;
         int idle  = Animator.StringToHash($"{UpperWeaponName}_Idle");
         int aim   = Animator.StringToHash($"{UpperWeaponName}_Aim");
 
-        UpperIdleHash    = Anim.HasState(layer, idle) ? idle : HashStateEmpty;
-        UpperAimHash     = Anim.HasState(layer, aim) ? aim : UpperIdleHash;
+        bool isWeapon    = UpperWeaponName != "Fist" && UpperWeaponName != "Throw"; // 무기를 든 상태 (맨손 · 던지기 제외)
+        UpperIdleHash    = Overlay.HasState(layer, idle) ? idle : isWeapon && Overlay.HasState(layer, aim) ? aim : HashStateEmpty; // 무기는 Idle이 없으면 Aim 자세 유지
+        UpperAimHash     = Overlay.HasState(layer, aim) ? aim : UpperIdleHash;
         IsUpperPoseDirty = false;
     }
 
     // 이름으로 상체 상태 재생 — 없으면 false
-    private bool PlayUpper(string stateName, float fade)
+    private bool PlayUpper(string stateName, float fade, bool isRestart = false)
     {
+        if (!IsOverlayReady) return false;
         int hash = Animator.StringToHash(stateName);
-        if (!Anim.HasState((int)EAnimatorLayer.Upper, hash))
+        if (!Overlay.HasState((int)EOverlayLayer.Upper, hash))
         {
             Debug.Log($"[{stateName}] 애니메이션이 없음");
             return false;
         }
 
-        CrossFadeUpper(hash, fade);
+        if (isRestart) CrossFadeUpper(hash, fade, 0f); // 이미 그 상태여도 처음부터 (같은 공격 연타)
+        else           CrossFadeUpper(hash, fade);
         return true;
     }
 
     // 상체 전환 요청 기록 후 재생
     private void CrossFadeUpper(int stateHash, float fade, float normalizedOffset = float.NegativeInfinity)
     {
+        if (!IsOverlayReady) return;
         PendingUpperHash  = stateHash;
         PendingUpperFrame = Time.frameCount;
-        Anim.CrossFade(stateHash, fade, (int)EAnimatorLayer.Upper, normalizedOffset);
+        Overlay.CrossFadeInFixedTime(stateHash, fade, (int)EOverlayLayer.Upper, normalizedOffset); // 초 단위 — CrossFade는 이전 클립 길이의 비율이라 긴 대기 클립에서 느려짐
     }
 
     // 무기·콤보에 맞는 공격 애니메이션 재생 — 해당 애니메이션이 없으면 false 반환
@@ -587,12 +656,9 @@ public class PlayerAnimator : MonoBehaviour
                 if (weapon is Item_Weapon_Melee melee)
                     stateName = $"{melee.WeaponMeleeType}";
                 break;
-
-            case EWeaponType.Ranged:
-                break;
         }
 
-        bool isPlayed = PlayUpper($"{stateName}_Attack_{attackName}", 0.1f);
+        bool isPlayed = PlayUpper($"{stateName}_Attack_{attackName}", 0.1f, true);
         if (isPlayed) CancelArmsMotion(); // 꺼내기 뒷부분이 공격 팔 동작을 덮지 않도록
         return isPlayed;
     }
@@ -600,11 +666,18 @@ public class PlayerAnimator : MonoBehaviour
 
     #region 시선
 
-    // 카메라 방향으로 허리 · 목 · 머리 돌리기 — 좌우는 허리와 목 · 머리가 나눠서, 위아래는 목 · 머리만
-    private void ApplyLook(float deltaTime)
+    // 카메라 방향 시선 각도 계산 — 뼈 분배(허리 · 목 · 머리)는 CAS Look Modifier (PA_Player)
+    private void UpdateLookInput(float deltaTime)
     {
+        float bodyYaw = transform.eulerAngles.y;
+
         Camera cam = Camera.main;
-        if (cam == null || Movement == null || LookHeadBones.Length == 0) return;
+        if (cam == null || Movement == null)
+        {
+            LookYawInput   = bodyYaw; // 기본은 몸 정면 (돌리지 않음)
+            LookPitchInput = 0f;
+            return;
+        }
         float maxHeadYaw = Movement.GetLookMaxHeadYaw();
         float maxBodyYaw = Movement.GetLookMaxBodyYaw();
 
@@ -616,26 +689,20 @@ public class PlayerAnimator : MonoBehaviour
         // 켜는 조건 — 조작 중 · 공격 아님 · 뒤를 너무 돌아보지 않음
         bool canLook = CanLook() && Mathf.Abs(yaw) < LookOffAngle;
         CurrentLookWeight = Mathf.MoveTowards(CurrentLookWeight, canLook ? LookWeight : 0f, LookBlendSpeed * deltaTime);
-        if (CurrentLookWeight <= 0f) return;
+        if (CurrentLookWeight <= 0f)
+        {
+            LookYawInput   = bodyYaw; // 기본은 몸 정면 (돌리지 않음)
+            LookPitchInput = 0f;
+            return;
+        }
 
         float smooth = 1f - Mathf.Exp(-10f * deltaTime); // 각도는 부드럽게 따라감
-        LookYaw   = Mathf.Lerp(LookYaw, Mathf.Clamp(yaw, -(maxHeadYaw + maxBodyYaw), maxHeadYaw + maxBodyYaw), smooth);
         LookPitch = Mathf.Lerp(LookPitch, Mathf.Clamp(pitch, -LookMaxPitch, LookMaxPitch), smooth);
 
-        // 부모 뼈부터 차례로 — 자식은 부모가 돈 만큼 이어받으므로 몫만 더함
-        float yawWeight = LookYaw * CurrentLookWeight;
-        float headTotal = Mathf.Clamp(yawWeight, -maxHeadYaw, maxHeadYaw); // 머리 · 목이 먼저, 넘은 만큼 허리
-        float bodyYaw   = (yawWeight - headTotal) / Mathf.Max(1, LookBodyBones.Length);
-        float headYaw   = headTotal / LookHeadBones.Length;
-        float headPitch = LookPitch * CurrentLookWeight / LookHeadBones.Length;
-
-        foreach (Transform bone in LookBodyBones) bone.rotation = Quaternion.AngleAxis(bodyYaw, Vector3.up) * bone.rotation;
-        Vector3 right = Quaternion.AngleAxis(yawWeight, Vector3.up) * transform.right; // 돌아본 방향의 오른쪽 — 위아래 회전 축
-        foreach (Transform bone in LookHeadBones)
-        {
-            bone.rotation = Quaternion.AngleAxis(headYaw, Vector3.up) * bone.rotation;
-            bone.rotation = Quaternion.AngleAxis(headPitch, right) * bone.rotation;
-        }
+        // 좌우는 월드 각도로 부드럽게 — 몸이 확 돌아도(서서 몸 돌리기) 시선 방향이 따라 튀지 않음
+        float targetYaw = bodyYaw + Mathf.Clamp(yaw, -(maxHeadYaw + maxBodyYaw), maxHeadYaw + maxBodyYaw) * CurrentLookWeight;
+        LookYawInput   = Mathf.LerpAngle(LookYawInput, targetYaw, smooth);
+        LookPitchInput = LookPitch * CurrentLookWeight;
     }
 
     // 시선을 켤 수 있는지 — 조작 · 설치 · UI 중, 공격 · 암살 · 잡힘 · 사망이 아닐 때
@@ -647,18 +714,6 @@ public class PlayerAnimator : MonoBehaviour
         if (state != EPlayState.Play && state != EPlayState.Build && state != EPlayState.UI) return false;
         return !Character_Player.Inst.IsAttack && !IsAssassinatePlaying()
             && !Mgr_PlayerController.Inst.IsWatching; // 시계 보는 중 — 고개는 클립대로
-    }
-
-    // 휴머노이드 뼈 목록 — 없는 뼈는 빼고
-    private Transform[] GetBones(params HumanBodyBones[] bones)
-    {
-        System.Collections.Generic.List<Transform> list = new System.Collections.Generic.List<Transform>();
-        foreach (HumanBodyBones bone in bones)
-        {
-            Transform t = Anim != null ? Anim.GetBoneTransform(bone) : null;
-            if (t != null) list.Add(t);
-        }
-        return list.ToArray();
     }
 
     #endregion

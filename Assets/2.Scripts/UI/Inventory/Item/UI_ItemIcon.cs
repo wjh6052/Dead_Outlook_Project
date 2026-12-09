@@ -14,6 +14,10 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     private TextMeshProUGUI Amount_TMP;  // 아이템 수량 텍스트
     private Image IconBack_Image;           // 아이템 배경 이미지
     private Image Icon_Image;               // 아이템 이미지
+    private GameObject Hidden_Image;        // 탐색 전 빗금 덮개
+    private RectTransform Searching_Image;  // 탐색 중 표시 (버퍼링 원)
+    [Tooltip("탐색 중 표시가 도는 속도 (초당 각도)")]
+    [SerializeField] private float SpinSpeed = 360f;
     private Color RarityColor;              // 희귀도 배경색 (하이라이트 끝나면 되돌릴 색)
     [SerializeField] private float ImagePadding = 5;
 
@@ -33,6 +37,17 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     #endregion
 
 
+    // 탐색 중 표시 — 지금 탐색 중인 아이템이면 켜고 돌림
+    private void Update()
+    {
+        if (ItemData == null || Searching_Image == null) return;
+
+        bool searching = ItemData.IsHidden && Character_Player.Inst != null && Character_Player.Inst.Search != null
+                      && Character_Player.Inst.Search.SearchingItem == ItemData;
+        if (Searching_Image.gameObject.activeSelf != searching) Searching_Image.gameObject.SetActive(searching);
+        if (searching) Searching_Image.Rotate(0f, 0f, -SpinSpeed * Time.unscaledDeltaTime);
+    }
+
     // 아이콘 생성 시 호출
     public void Init(Item item, UI_ItemGrid inventory, UI_EquipSlot equipSlot = null)
     {
@@ -42,6 +57,8 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
             Icon_Image = transform.Find("Icon_Image").GetComponent<Image>();
             Icon_Visual = Icon_Image.GetComponent<RectTransform>();
             Amount_TMP = transform.Find("Amount_TMP").GetComponent<TextMeshProUGUI>();
+            Hidden_Image = transform.Find("Hidden_Image").gameObject;
+            Searching_Image = transform.Find("Searching_Image").GetComponent<RectTransform>();
             CG = GetComponent<CanvasGroup>();
         }
 
@@ -52,6 +69,7 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
 
         // 수량 변경 이벤트 구독
         ItemData.OnAmountChanged += OnAmountChanged;
+        ItemData.OnRevealed      += UpdateHidden; // 탐색으로 드러나면 덮개 걷기
 
         // 아이템 아이콘 설정
         Icon_Image.sprite  = item.Icon;
@@ -63,8 +81,9 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         IconBack_Image.color = rarityColor;
 
         // 수량 표시 — 무기/컨테이너/방어구는 숨김
-        Amount_TMP.gameObject.SetActive(item.HasAmount);
-        Amount_TMP.text = item.Amount.ToString();
+        Amount_TMP.gameObject.SetActive(item.HasAmount || (item is Item_Weapon durableWeapon && durableWeapon.MaxDurability > 0f)); // 닳는 무기는 내구도 %
+        UpdateAmount();
+        UpdateHidden();
 
         SetRect(false);
     }
@@ -145,8 +164,22 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         IconBack_Image.color = highlight == ESlotHighlight.Default ? RarityColor : Mgr_UI.Inst.GetHighlightColor(highlight);
     }
 
-    // Amount_TMP 텍스트를 ItemData.Amount 기준으로 갱신
-    public void UpdateAmount() => Amount_TMP.text = ItemData.Amount.ToString();
+    // Amount_TMP 텍스트를 ItemData.Amount 기준으로 갱신 — 1개짜리 나눠 먹는 음식(물병)은 남은 양 %
+    public void UpdateAmount()
+    {
+        if (ItemData is Item_Food food && food.CanEatPartial && food.MaxStack == 1 && food.MaxDurability > 0f)
+            Amount_TMP.text = $"{Mathf.RoundToInt(food.GetFrontDurability() / food.MaxDurability * 100f)}%";
+        else if (ItemData is Item_Weapon weapon && weapon.MaxDurability > 0f) // 닳는 무기 — 내구도 %
+            Amount_TMP.text = $"{Mathf.RoundToInt(weapon.Durability / weapon.MaxDurability * 100f)}%";
+        else
+            Amount_TMP.text = ItemData.Amount.ToString();
+    }
+
+    // 빗금 덮개 — 탐색 전이면 켬
+    private void UpdateHidden()
+    {
+        Hidden_Image.SetActive(ItemData.IsHidden);
+    }
 
     // 수량 변경 시 호출 — 숫자만 갱신 (0개 삭제 · 무게는 데이터 쪽에서)
     private void OnAmountChanged()
@@ -158,7 +191,10 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     {
         // 오브젝트 파괴 시 이벤트 구독 해제 — 파괴 후 이벤트 호출 방지
         if (ItemData != null)
+        {
             ItemData.OnAmountChanged -= OnAmountChanged;
+            ItemData.OnRevealed      -= UpdateHidden;
+        }
     }
 
     #region 드래그
@@ -166,6 +202,8 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     // IBeginDragHandler — 드래그 시작 시 한 번 호출
     public void OnBeginDrag(PointerEventData eventData)
     {
+        if (ItemData.IsHidden) { eventData.pointerDrag = null; return; } // 탐색 전 — 끌기 취소 (OnDrag · OnEndDrag 안 옴)
+
         BeingDragged  = this;
         StartPosition = transform.position;
         StartParent   = transform.parent;
@@ -258,6 +296,8 @@ public class UI_ItemIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     // IPointerClickHandler — 클릭 시 호출
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (ItemData.IsHidden) return; // 탐색 전 — 메뉴 안 띄움
+
         // 우클릭에만 반응
         if (eventData.button == PointerEventData.InputButton.Right)
             Mgr_UI.Inst.ShowContextMenu(this, eventData.position);

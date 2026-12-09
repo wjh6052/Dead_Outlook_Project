@@ -61,11 +61,14 @@ public class UI_W_ItemInfo : MonoBehaviour, IUI_WindowContent
                 break;
             case EItemType.WeaponMelee:
                 Item_Weapon_Melee melee = item as Item_Weapon_Melee;
-                Description_TMP.text += $"데미지 : {melee.Damage:0.##}\n";
+                Description_TMP.text += melee.IsBroken // 다 닳으면 실제 데미지 (원래 값)
+                    ? $"데미지 : {melee.CurrentDamage:0.##} (원래 {melee.Damage:0.##})\n"
+                    : $"데미지 : {melee.Damage:0.##}\n";
                 Description_TMP.text += $"무기 종류 : {GetMeleeTypeName(melee.WeaponMeleeType)}\n";
-                Description_TMP.text += $"잡는 방식 : {GetHandTypeName(melee.HandType)}\n\n";
-                break;
-            case EItemType.WeaponRanged:
+                Description_TMP.text += $"잡는 방식 : {GetHandTypeName(melee.HandType)}\n";
+                if (melee.MaxDurability > 0f) // 닳는 무기만 — 다 닳으면 망가짐 표시
+                    Description_TMP.text += $"내구도 : {melee.Durability:0} / {melee.MaxDurability:0}{(melee.IsBroken ? " (망가짐)" : "")}\n";
+                Description_TMP.text += "\n";
                 break;
             case EItemType.Armor:
                 Item_Armor armorItem = item as Item_Armor;

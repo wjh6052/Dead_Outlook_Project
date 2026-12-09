@@ -20,6 +20,7 @@ public class InventoryData
     [SerializeField] public List<Item>   Items      = new List<Item>(); // 저장된 아이템 목록
 
     public Action OnChanged;
+    public Func<Item, bool> CanAcceptItem; // 슬롯별 아이템 허용 조건 (null이면 전부 허용)
 
     // UI 없이 아이템이 들어갈 공간이 있는지 확인 (회전 포함)
     public bool CanAddItem(Item item)
@@ -131,8 +132,14 @@ public class InventoryData
         anchorY = y - sizeY / 2;
         target  = GetItemAt(x, y, item);
 
+        // 탐색 전 아이템 — 끌 수 없고, 그 위에 놓을 수도 없음
+        if (item.IsHidden || (target != null && target.IsHidden)) return EDropResult.None;
+
         // 가방을 자기 안(몇 겹이든)에 넣기 금지
         if (item.Contains(this)) return EDropResult.None;
+
+        // 슬롯 허용 조건 검사 (예: 정수기 슬롯은 물병만)
+        if (CanAcceptItem != null && !CanAcceptItem(item)) return EDropResult.None;
 
         // 가방 위 — 안에 공간이 있으면 넣기 (주머니 있는 옷도)
         if (target?.InnerInventory != null)

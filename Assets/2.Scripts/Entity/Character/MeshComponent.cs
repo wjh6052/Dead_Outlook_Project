@@ -15,6 +15,8 @@ public class MeshComponent : MonoBehaviour
     public Transform HipSocket_R; // 오른쪽 허리 홀스터 위치
     [Tooltip("왼손 칸의 한손 무기를 찰 왼쪽 허리 위치")]
     public Transform HipSocket_L; // 왼쪽 허리 홀스터 위치
+    [Tooltip("던지는 아이템 칸의 아이템을 찰 오른쪽 허리 위치")]
+    public Transform ThrowableSocket; // 던지는 아이템 홀스터 위치
 
     [Header("손 소켓")]
     [Tooltip("손에 든 무기가 붙는 오른손 위치")]
@@ -42,6 +44,7 @@ public class MeshComponent : MonoBehaviour
         BackSocket   = FindChild(model, nameof(BackSocket));
         HipSocket_R  = FindChild(model, nameof(HipSocket_R));
         HipSocket_L  = FindChild(model, nameof(HipSocket_L));
+        ThrowableSocket = FindChild(model, nameof(ThrowableSocket));
         HandSocket_R = FindChild(model, nameof(HandSocket_R));
         HandSocket_L = FindChild(model, nameof(HandSocket_L));
         BagSocket    = FindChild(model, nameof(BagSocket));

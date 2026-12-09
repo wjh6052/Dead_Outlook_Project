@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 맵 컨트롤러 공통 부모 — Mgr_Map에 등록, 맵 진입 · 나감 처리
 public abstract class MapController : SceneController
@@ -40,6 +41,8 @@ public abstract class MapController : SceneController
             item.SetAmount(save.Amount);
             if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
             if (item is Item_Armor armor) armor.LoadDurability(save.Durability);           // 옷이면 내구도
+            if (item is Item_Weapon weapon) weapon.LoadDurability(save.Durability);        // 무기면 내구도
+            if (item is Item_Throwable throwable) throwable.LoadThrowCounts(save.Durability); // 던지는 아이템이면 던진 횟수
             if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, save.Contents); // 가방이면 안의 아이템 (주머니 있는 옷도)
             Interactable_Item spawned = Mgr_Item.Inst.SpawnItem(item, save.Position); // 이 맵에 생성 · 등록
             if (spawned != null && save.DropTime > 0.0) spawned.DropTime = save.DropTime; // 저장된 시각 (0 = 예전 세이브 → 지금 버린 것으로)
@@ -72,6 +75,18 @@ public abstract class MapController : SceneController
 
     // 맵 데이터 불러오기 — 상자 · 드랍 아이템 데이터를 읽어서 넣기, 결과를 onComplete로 전달 (자식이 반드시 구현)
     protected abstract IEnumerator C_LoadMapData(System.Action<bool> onComplete);
+
+    // 이 맵 씬들의 루트 오브젝트 — 자기 씬 + Mgr_Map이 함께 띄운 씬 (필드 층별 씬)
+    protected List<GameObject> GetMapRoots()
+    {
+        List<GameObject> roots = new List<GameObject>(gameObject.scene.GetRootGameObjects());
+        foreach (string subName in Mgr_Map.Inst.GetSubSceneNames(Map))
+        {
+            Scene sub = SceneManager.GetSceneByName(subName);
+            if (sub.isLoaded) roots.AddRange(sub.GetRootGameObjects());
+        }
+        return roots;
+    }
 
     #endregion
 

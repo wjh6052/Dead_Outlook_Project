@@ -64,16 +64,16 @@ public class PlayerThrow : MonoBehaviour
         Item_Throwable item = HeldThrowable;
         if (item == null) return;
 
-        ThrownObject.Spawn(item, GetThrowOrigin(), GetThrowVelocity(item), gameObject);
+        ThrownObject.Spawn(item, item.GetNextThrowCount(), GetThrowOrigin(), GetThrowVelocity(item), gameObject); // 맨 앞 개를 던짐
         Mgr_Sound.Inst.PlayAt(ESoundType.Throw, GetThrowOrigin()); // 던지기 소리
 
         InventoryComponent_Player inventory = Player.InventoryComp;
         if (item.Amount > 1)
         {
-            item.SetAmount(item.Amount - 1);
+            item.SetAmount(item.Amount - 1); // 맨 앞 개가 빠짐
             inventory.OnItemChanged(); // 무게 · UI 갱신
         }
-        else inventory.SetEquip(EEquipSlotType.Hip_R, null); // 마지막 하나 — 칸 · 손 비움
+        else inventory.SetEquip(EEquipSlotType.Throwable, null); // 마지막 하나 — 칸 · 손 비움
     }
 
     // 던지는 위치 — 오른손

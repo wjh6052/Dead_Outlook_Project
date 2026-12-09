@@ -23,7 +23,7 @@ public class WUI_ZombieHP : MonoBehaviour
     {
         if (Zombie == null) return;
 
-        bool show = Mgr_Game.Inst.IsAdmin && !Zombie.HP.IsEmpty; // 죽거나 어드민이 꺼지면 숨김
+        bool show = Mgr_Test.IsAdminOn && !Zombie.HP.IsEmpty; // 죽거나 어드민이 꺼지면 숨김
         if (Content.activeSelf != show) Content.SetActive(show);
         if (!show) return;
 

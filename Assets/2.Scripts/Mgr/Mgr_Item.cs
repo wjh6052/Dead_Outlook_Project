@@ -7,12 +7,28 @@ using UnityEngine.SceneManagement;
 
 public class Mgr_Item : MonoBehaviour
 {
+    [Header("아이템 탐색")]
+    [Tooltip("노멀 아이템 탐색 시간 (초) — 상자 · 시체의 스폰 아이템이 드러나는 시간")]
+    [SerializeField, Min(0f)] private float SearchTimeNormal    = 1.5f;
+    [Tooltip("레어 아이템 탐색 시간 (초)")]
+    [SerializeField, Min(0f)] private float SearchTimeRare      = 3f;
+    [Tooltip("에픽 아이템 탐색 시간 (초)")]
+    [SerializeField, Min(0f)] private float SearchTimeEpic      = 4.5f;
+    [Tooltip("유니크 아이템 탐색 시간 (초)")]
+    [SerializeField, Min(0f)] private float SearchTimeUnique    = 6f;
+    [Tooltip("레전더리 아이템 탐색 시간 (초)")]
+    [SerializeField, Min(0f)] private float SearchTimeLegendary = 7.5f;
+
     private Dictionary<string, Item>       Items          = new Dictionary<string, Item>();
+    [Header("디버그")]
     [SerializeField] private List<Item>     DebugItems     = new List<Item>();     // 디버그용 인스펙터 확인
     [SerializeField] private List<Item_Container> DebugBagItems  = new List<Item_Container>(); // 가방 아이템 디버그용
 
     private Dictionary<string, FRecipe>          Recipes      = new Dictionary<string, FRecipe>();          // 제작할 물건별 레시피 (예: Fridge)
     [SerializeField] private List<FRecipe>       DebugRecipes = new List<FRecipe>();                       // 디버그용 인스펙터 확인
+
+    private Dictionary<string, FLootList> LootLists         = new Dictionary<string, FLootList>(); // 이름별 파밍 목록
+    private List<FLootDistribution>       LootDistributions = new List<FLootDistribution>();       // 방 종류 × 상자 종류에 쓸 목록
 
 
     public static Mgr_Item Inst { get; private set; }
@@ -38,6 +54,7 @@ public class Mgr_Item : MonoBehaviour
         }
 
         LoadRecipes(); // 레시피 — 재료 ID 확인을 위해 아이템 다음에
+        LoadLoot();    // 파밍 — 아이템 ID 확인을 위해 아이템 다음에
 
         IsReady = true;
         onComplete?.Invoke(true);
@@ -70,6 +87,20 @@ public class Mgr_Item : MonoBehaviour
 
     public IEnumerable<Item> GetAllItems() => Items.Values;
 
+    // 희귀도별 아이템 탐색 시간 (초)
+    public float GetSearchTime(ERarity rarity)
+    {
+        switch (rarity)
+        {
+            case ERarity.Normal:    return SearchTimeNormal;
+            case ERarity.Rare:      return SearchTimeRare;
+            case ERarity.Epic:      return SearchTimeEpic;
+            case ERarity.Unique:    return SearchTimeUnique;
+            case ERarity.Legendary: return SearchTimeLegendary;
+            default:                return 0f;
+        }
+    }
+
     // ID로 아이템 반환
     public Item GetItem(string id)
     {
@@ -98,8 +129,11 @@ public class Mgr_Item : MonoBehaviour
             item.SetAmount(save.Amount);
             if (item is Item_Food food) food.SetFreshness(save.Freshness, save.Durability); // 음식이면 신선도 · 내구도
             if (item is Item_Armor armor) armor.LoadDurability(save.Durability);           // 옷이면 내구도
+            if (item is Item_Weapon weapon) weapon.LoadDurability(save.Durability);        // 무기면 내구도
+            if (item is Item_Throwable throwable) throwable.LoadThrowCounts(save.Durability); // 던지는 아이템이면 던진 횟수
             item.SetSlot(save.SlotX, save.SlotY);
             if (save.IsRotated) item.ToggleRotation();
+            item.SetHidden(save.IsHidden); // 탐색 전 여부
 
             InventoryData into = save.Parent == 0 ? target : created[save.Parent - 1]?.InnerInventory; // 가방 · 주머니 있는 옷
             if (into == null) { Debug.LogWarning($"[Mgr_Item] 담긴 가방 없음 — {save.ID} 건너뜀 (Parent {save.Parent})"); continue; }
@@ -140,14 +174,6 @@ public class Mgr_Item : MonoBehaviour
             Add(armor);
         }
 
-        // 원거리 무기 — 전용 클래스가 없어 일반 아이템으로 (클래스 추가 예정)
-        foreach (ItemDataDTO_Weapon dto in LoadList<ItemDataDTO_Weapon>(EItemType.WeaponRanged))
-        {
-            LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
-            Add(new Item(EItemType.WeaponRanged, rarity, dto.ID, dto.Name, dto.Description,
-                         dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab));
-        }
-
         // 근접 무기
         foreach (ItemDataDTO_Weapon dto in LoadList<ItemDataDTO_Weapon>(EItemType.WeaponMelee))
         {
@@ -155,9 +181,10 @@ public class Mgr_Item : MonoBehaviour
             EWeaponType      weaponType      = Enum.Parse<EWeaponType>(dto.WeaponType);
             EWeaponMeleeType weaponMeleeType = Enum.Parse<EWeaponMeleeType>(dto.WeaponMeleeType);
             EWeaponHandType  handType        = string.IsNullOrEmpty(dto.HandType) ? EWeaponHandType.TwoHand : Enum.Parse<EWeaponHandType>(dto.HandType); // 칸 없으면 양손
+            EWeaponHitSoundType hitSoundType = Enum.TryParse(dto.HitSoundType, out EWeaponHitSoundType hitSound) ? hitSound : EWeaponHitSoundType.Metal_Tool; // 빈 값은 한손 쇠
             Add(new Item_Weapon_Melee(rarity, dto.ID, dto.Name, dto.Description,
                                       dto.Weight, dto.TileSizeX, dto.TileSizeY, icon, prefab,
-                                      weaponType, weaponMeleeType, handType, dto.Damage, dto.AttackSpeed));
+                                      weaponType, weaponMeleeType, hitSoundType, handType, dto.Damage, dto.AttackSpeed, dto.MaxDurability, dto.RepairAmount));
         }
 
         // 치료
@@ -185,7 +212,7 @@ public class Mgr_Item : MonoBehaviour
             LoadResources(dto, out ERarity rarity, out Sprite icon, out GameObject prefab);
             Add(new Item_Throwable(rarity, dto.ID, dto.Name, dto.Description,
                                    dto.Weight, dto.MaxStack, dto.TileSizeX, dto.TileSizeY, icon, prefab,
-                                   dto.ThrowForce, Enum.Parse<ENoiseType>(dto.NoiseType)));
+                                   dto.ThrowForce, Enum.Parse<ENoiseType>(dto.NoiseType), dto.MaxThrowCount));
         }
 
         // 컨테이너
@@ -339,6 +366,126 @@ public class Mgr_Item : MonoBehaviour
 
             Recipes[recipe.Result] = recipe;
             DebugRecipes.Add(recipe);
+        }
+    }
+
+    #endregion
+
+
+
+    #region 필드 파밍
+
+    // 방 종류 × 상자 종류에 쓸 목록들 — 그 방에 정한 게 없으면 공통(All), 그것도 없으면 빈 목록
+    public List<FLootDistribution> GetLootDistributions(ELootRoom room, ELootContainer container)
+    {
+        List<FLootDistribution> result = LootDistributions.FindAll(d => d.RoomType == room && d.ContainerType == container);
+        if (result.Count == 0 && room != ELootRoom.All)
+            result = LootDistributions.FindAll(d => d.RoomType == ELootRoom.All && d.ContainerType == container);
+        return result;
+    }
+
+    // 한 방의 같은 종류 상자들에 목록 나눠 주기 — 최소를 못 채운 목록부터 가중치로, 최대에 닿은 목록은 제외 (고를 게 없으면 null = 빈 상자)
+    public List<string> PickLootLists(ELootRoom room, ELootContainer container, int boxCount)
+    {
+        List<FLootDistribution> dists  = GetLootDistributions(room, container);
+        Dictionary<FLootDistribution, int> used = new Dictionary<FLootDistribution, int>(); // 목록별 쓴 상자 수
+        foreach (FLootDistribution dist in dists) used[dist] = 0;
+
+        List<string> result = new List<string>();
+        for (int i = 0; i < boxCount; i++)
+        {
+            List<FLootDistribution> candidates = dists.FindAll(d => used[d] < d.MinCount);                     // 최소를 못 채운 목록 먼저
+            if (candidates.Count == 0) candidates = dists.FindAll(d => d.MaxCount == 0 || used[d] < d.MaxCount); // 최대에 닿지 않은 목록
+
+            FLootDistribution pick = PickWeighted(candidates);
+            if (pick != null) used[pick]++;
+            result.Add(pick != null ? pick.ListName : null);
+        }
+
+        // 순서 섞기 — 최소로 먼저 고른 목록이 앞 상자에만 몰리지 않게
+        for (int i = result.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (result[i], result[j]) = (result[j], result[i]);
+        }
+        return result;
+    }
+
+    // 가중치로 하나 고르기 — 후보가 없으면 null
+    private FLootDistribution PickWeighted(List<FLootDistribution> candidates)
+    {
+        int total = 0;
+        foreach (FLootDistribution dist in candidates) total += dist.Weight;
+        if (total <= 0) return null;
+
+        int roll = UnityEngine.Random.Range(0, total);
+        foreach (FLootDistribution dist in candidates)
+        {
+            roll -= dist.Weight;
+            if (roll < 0) return dist;
+        }
+        return null;
+    }
+
+    // 목록에서 아이템 뽑기 — 뽑는 횟수만큼 아이템마다 확률 검사, 나오면 최소~최대 개수 (없는 목록 · null은 빈 결과)
+    public List<FItemEntry> RollLootList(string listName)
+    {
+        List<FItemEntry> result = new List<FItemEntry>();
+        if (string.IsNullOrEmpty(listName) || !LootLists.TryGetValue(listName, out FLootList list)) return result;
+
+        for (int i = 0; i < list.Rolls; i++)
+            foreach (FLootItem item in list.Items)
+                if (UnityEngine.Random.value * 100f < item.Chance)
+                    result.Add(new FItemEntry { ID = item.ID, Count = UnityEngine.Random.Range(item.MinCount, item.MaxCount + 1) });
+        return result;
+    }
+
+    // FieldLootData.json 불러오기 — 아이템 ID · 방 · 상자 종류 · 목록 이름 확인 (틀리면 경고 후 그 항목 제외)
+    private void LoadLoot()
+    {
+        LootLists.Clear();
+        LootDistributions.Clear();
+
+        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "GameData", "LootData", "FieldLootData.json"); // {게임 폴더}/GameData/LootData/FieldLootData.json
+        if (!File.Exists(path))
+        {
+            Debug.LogWarning($"[Mgr_Item] FieldLootData.json 없음 — Tools/Dead Outlook/데이터/구글시트 업데이트 실행 필요: {path}");
+            return;
+        }
+
+        LootDataList data;
+        try   { data = JsonUtility.FromJson<LootDataList>(File.ReadAllText(path)); }
+        catch (Exception e) { Debug.LogWarning($"[Mgr_Item] FieldLootData.json 읽기 실패: {path}\n{e.Message}"); return; }
+
+        // 목록 — 아이템 데이터에 없는 ID는 빼고 경고
+        foreach (FLootList list in data.Lists)
+        {
+            list.Items.RemoveAll(item =>
+            {
+                if (Items.ContainsKey(item.ID)) return false;
+                Debug.LogWarning($"[Mgr_Item] 파밍 목록 아이템 없음 — {list.Name} : {item.ID}");
+                return true;
+            });
+            LootLists[list.Name] = list;
+        }
+
+        // 분배 — 방 · 상자 종류 이름 변환, 틀리거나 없는 목록이면 건너뜀
+        foreach (FLootDistribution dist in data.Distributions)
+        {
+            if (!Enum.TryParse(dist.Room, out ELootRoom room) || !Enum.TryParse(dist.Container, out ELootContainer container))
+            {
+                Debug.LogWarning($"[Mgr_Item] 파밍 분배 종류 없음 — {dist.Room} · {dist.Container}");
+                continue;
+            }
+            if (!LootLists.ContainsKey(dist.ListName))
+            {
+                Debug.LogWarning($"[Mgr_Item] 파밍 분배 목록 없음 — {dist.Room} · {dist.Container} : {dist.ListName}");
+                continue;
+            }
+
+            dist.RoomType      = room;
+            dist.ContainerType = container;
+            LootDistributions.Add(dist);
         }
     }
 

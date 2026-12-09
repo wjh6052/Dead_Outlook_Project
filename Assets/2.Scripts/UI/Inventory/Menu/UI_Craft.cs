@@ -36,7 +36,7 @@ public class UI_Craft : MonoBehaviour, IUI_MenuPanel
 
         SelectRecipe(null); // 선택 비우기 · 제작 버튼 끄기
 
-        FreeCraft_Toggle.gameObject.SetActive(Mgr_Game.Inst.IsAdmin);       // 어드민일 때만
+        FreeCraft_Toggle.gameObject.SetActive(Mgr_Test.IsAdminOn);       // 어드민일 때만
         FreeCraft_Toggle.SetIsOnWithoutNotify(Mgr_Hideout.Inst.IsFreeCraft); // 지금 상태 표시
 
         if (RecipePrefab == null) return;

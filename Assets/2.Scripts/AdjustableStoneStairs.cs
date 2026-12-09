@@ -10,37 +10,53 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
     private const int OriginalStepCount = 44;
     private const float OriginalHeight = 7.5f;
     private const float OriginalLength = 15.40086f;
-    private const float EntryLength = 0.45f, ExitLength = 1.2f, LandingLength = 1.65f;
-    private const float StepRise = OriginalHeight / OriginalStepCount;
-    private const float StepGoing = (OriginalLength - EntryLength - ExitLength - LandingLength) / (OriginalStepCount - 2);
-    private const float LeftEdge = 0.976f;
+    private const float EntryLength = 0.45f, ExitLength = 1.2f;
+    public const float DefaultLandingLength = 1.65f; // 새 중간참의 실제 길이(m)
+    private const float OriginalStepRise = OriginalHeight / OriginalStepCount;
+    private const float OriginalStepGoing = (OriginalLength - EntryLength - ExitLength - DefaultLandingLength) / (OriginalStepCount - 2);
+    private const float OriginalLeftEdge = 0.976f; // 원본 왼쪽 끝
+    private const float OriginalWidth = 4.283898f - OriginalLeftEdge; // 원본 시작 쪽 폭
+
+    public enum EFlightDirection { Straight, Left, Right, Switchback, LeftSwitchback }
+
+    [Serializable]
+    public struct Flight
+    {
+        [Min(0), Tooltip("이 구간의 단수입니다. 0이면 높이를 올리지 않고 연결합니다.")] public int Steps;
+        [Tooltip("직전 구간의 진행 방향을 기준으로 고릅니다.")] public EFlightDirection Direction;
+        [Min(0f), Tooltip("이 구간 앞에 놓이는 중간참의 실제 길이(m)입니다.")] public float LandingLength;
+        [Tooltip("이 구간의 참과 계단 왼쪽에 난간과 충돌면을 만듭니다.")] public bool LeftRailing;
+        [Tooltip("이 구간의 참과 계단 오른쪽에 난간과 충돌면을 만듭니다.")] public bool RightRailing;
+        internal float RunLength(float stepGoing) => Steps * stepGoing; // 디딤판을 합한 수평 길이(m)
+    }
+
+    [SerializeField, HideInInspector] private List<Flight> Flights = new List<Flight> { new Flight { Steps = OriginalStepCount, LandingLength = EntryLength, LeftRailing = true, RightRailing = true } }; // 아래에서 위로 이어지는 구간
+    [SerializeField, HideInInspector] private bool HasFlightSettings; // 참과 난간을 구간 목록에 저장했는지 여부
+    [SerializeField, HideInInspector] private bool EditedFlights; // 기존 배치의 목록 편집 여부
+    [SerializeField, HideInInspector] private bool HasFlightLandingLengths; // 구간별 길이가 저장된 목록인지 여부
+    [SerializeField, HideInInspector] private float TotalHeight; // 기존 인스턴스에 저장된 높이
 
     [Header("계단 치수")]
-    [SerializeField, Delayed, Min(0.1f), InspectorName("계단 전체 길이 (Total Length)")]
-    [Tooltip("계단을 직선으로 펼쳤을 때의 목표 로컬 길이(m)입니다. 단과 중간참을 확보하기에 짧으면 필요한 만큼 늘어납니다.")]
-    private float TotalLength = OriginalLength;
+    [SerializeField, Delayed, Min(0.01f), InspectorName("단높이 (Step Height, cm)")]
+    [Tooltip("인접한 두 디딤판 사이의 수직 높이(cm)입니다. 모든 구간에 적용합니다.")]
+    private float StepHeightCm = OriginalStepRise * 100f;
 
-    [SerializeField, Delayed, Min(0.1f), InspectorName("계단 전체 높이 (Total Height)")]
-    [Tooltip("목표 로컬 높이(m)입니다. 실제 단높이 17.05cm로 들어가는 단수만 만들고 마지막 단 높이에서 수평으로 끝납니다.")]
-    private float TotalHeight = OriginalHeight;
+    [SerializeField, Delayed, Min(0.01f), InspectorName("디딤판 깊이 (Tread Depth, cm)")]
+    [Tooltip("한 단이 진행 방향으로 차지하는 수평 깊이(cm)입니다. 모든 구간에 적용합니다.")]
+    private float TreadDepthCm = OriginalStepGoing * 100f;
 
-    [Header("중간 계단참")]
-    [SerializeField, Min(0), InspectorName("계단참 개수 (Landing Count)")]
-    [Tooltip("상·하단을 제외한 평평한 계단참 수입니다. 실제 단수에 맞춰 구간을 고르게 나누고 참마다 최소 1.65m를 확보합니다.")]
-    private int LandingCount = 1;
+    [SerializeField, Delayed, Min(1f), InspectorName("계단 폭 (Width)")]
+    [Tooltip("모든 계단 구간의 로컬 폭(m)입니다. 가운데를 기준으로 양쪽 가장자리를 같은 거리만큼 조절합니다. 기본 약 3.31m, 최소 1m입니다.")]
+    private float Width = OriginalWidth;
 
-    [SerializeField, InspectorName("첫 중간참에서 180° 회전 (Switchback at First Landing)")]
-    [Tooltip("첫 중간참에서 오른쪽으로 돌아, 올라온 계단 옆을 반대 방향으로 올라갑니다. 중간참이 없으면 직진합니다.")]
-    private bool SwitchbackAtFirstLanding;
+    [SerializeField, HideInInspector] private int LandingCount = -1; // 기존 인스턴스에 저장된 중간참 수
 
-    [Header("출발·도착 수평부")]
-    [SerializeField, Delayed, Min(0.1f), InspectorName("출발 수평 길이 (Lower Landing Length)")]
-    [Tooltip("시작점에서 첫 단 앞까지 평평한 구간의 실제 길이(m)입니다.")]
-    private float LowerLandingLength = EntryLength;
+    [SerializeField, HideInInspector] private float MiddleLandingLength = DefaultLandingLength; // 이전 씬·프리팹의 공통 참 길이
 
-    [SerializeField, Delayed, Min(0.1f), InspectorName("도착 수평 길이 (Upper Landing Length)")]
-    [Tooltip("마지막 한 단의 디딤판 뒤에서 계단 끝까지 이어지는 평평한 구간의 실제 길이(m)입니다.")]
-    private float UpperLandingLength = ExitLength;
+    [SerializeField, HideInInspector] private bool SwitchbackAtFirstLanding; // 기존 되돌이 계단의 첫 중간참
+
+    [SerializeField, HideInInspector] private float LowerLandingLength = EntryLength; // 기존 배치의 출발 참
+    [SerializeField, HideInInspector] private float UpperLandingLength = ExitLength; // 기존 배치의 도착 참
 
     [Header("계단 하부")]
     [SerializeField, InspectorName("계단 하부 채우기 (Fill Underside)")]
@@ -51,24 +67,47 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
     [Tooltip("보행면 아래 수직 두께(m)입니다. 하부를 채우면 출발 바닥 아래의 기초 두께로 사용합니다.")]
     private float SlabThickness = 0.34f;
 
+    private float StepRise => StepHeightCm / 100f; // 단높이(m)
+    private float StepGoing => TreadDepthCm / 100f; // 디딤판 깊이(m)
     private float Rise; // 월드 단높이에 대응하는 로컬 높이
     private float LayoutLength; // 양 끝 수평부를 포함한 실제 로컬 길이
-    private float TurnStart, TurnEnd; // 펼친 좌표에서 되돌이참의 시작과 끝
-    private float ReturnAxisX; // 복귀 구간을 반 바퀴 돌릴 때 사용하는 X축 위치 합
-    private bool IsTurned => TurnEnd > TurnStart;
+    public float CurrentTotalLength
+    {
+        get
+        {
+            var flights = GetFlights();
+            float length = 0f;
+            for (int i = 0; i < flights.Count; i++)
+            {
+                length += flights[i].LandingLength;
+                length += flights[i].RunLength(StepGoing);
+            }
+            return length;
+        }
+    }
+    public float CurrentTotalHeight
+    {
+        get
+        {
+            var flights = GetFlights();
+            int steps = 0;
+            for (int i = 0; i < flights.Count; i++)
+                steps += flights[i].Steps;
+            return steps * StepRise;
+        }
+    }
+    private readonly List<LandingTurn> Turns = new List<LandingTurn>(); // 아래에서 위 순서로 기록한 회전참
+    private bool HasLegacyLayout => LandingCount >= 0 || TotalHeight > 0f || SwitchbackAtFirstLanding;
+    public bool UsesLegacyFlights => HasLegacyLayout && !EditedFlights;
+
     private Vector2 BuiltScale; // 마지막 생성 시의 높이·진행 방향 배율
     private Matrix4x4 BuiltAxes; // 회전과 위치를 제외한 본체의 월드 축
     private Matrix4x4 CollisionSpace; // 부모의 비균일 배율로 기울어진 축을 물리 메시 좌표로 변환
 
+    [SerializeField, HideInInspector] private bool LeftRailingEnabled = true; // 기존 배치의 왼쪽 난간
+    [SerializeField, HideInInspector] private bool RightRailingEnabled = true; // 기존 배치의 오른쪽 난간
+
     [Header("난간")]
-    [SerializeField, InspectorName("왼쪽 난간 (Left Railing)")]
-    [Tooltip("왼쪽 난간의 표시와 충돌을 함께 켜거나 끕니다.")]
-    private bool LeftRailingEnabled = true;
-
-    [SerializeField, InspectorName("오른쪽 난간 (Right Railing)")]
-    [Tooltip("오른쪽 난간의 표시와 충돌을 함께 켜거나 끕니다.")]
-    private bool RightRailingEnabled = true;
-
     [SerializeField, InspectorName("도착 끝 모서리 난간 (Arrival Edge Railing)")]
     [Tooltip("켜면 측면 난간이 도착 계단참의 끝 모서리를 따라 반대편까지 이어집니다. 양쪽 난간을 켜면 하나로 연결됩니다.")]
     private bool BendArrivalHandrails;
@@ -79,6 +118,7 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
 
     private void Reset()
     {
+        HasFlightSettings = true;
         var body = transform.Find("StoneFlights");
         Stone.Bind(body != null ? body : transform);
         var owner = body != null ? transform : transform.parent;
@@ -104,9 +144,10 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
 #if UNITY_EDITOR
     private void OnValidate()
     {
-        LandingCount = Mathf.Max(0, LandingCount);
-        TotalLength = float.IsFinite(TotalLength) ? Mathf.Max(0.1f, TotalLength) : OriginalLength;
-        TotalHeight = float.IsFinite(TotalHeight) ? Mathf.Max(0.1f, TotalHeight) : OriginalHeight;
+        StepHeightCm = float.IsFinite(StepHeightCm) ? Mathf.Max(0.01f, StepHeightCm) : OriginalStepRise * 100f;
+        TreadDepthCm = float.IsFinite(TreadDepthCm) ? Mathf.Max(0.01f, TreadDepthCm) : OriginalStepGoing * 100f;
+        MiddleLandingLength = float.IsFinite(MiddleLandingLength) ? Mathf.Max(0f, MiddleLandingLength) : 0f;
+        Width = float.IsFinite(Width) ? Mathf.Max(1f, Width) : OriginalWidth;
         LowerLandingLength = float.IsFinite(LowerLandingLength) ? Mathf.Max(0.1f, LowerLandingLength) : EntryLength;
         UpperLandingLength = float.IsFinite(UpperLandingLength) ? Mathf.Max(0.1f, UpperLandingLength) : ExitLength;
         SlabThickness = float.IsFinite(SlabThickness) ? Mathf.Max(0.01f, SlabThickness) : 0.34f;
@@ -136,23 +177,25 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         if (!gameObject.scene.IsValid() || !Stone.IsBound || !LeftRail.IsBound || !RightRail.IsBound)
             return;
 
-        LeftRail.SetRailEnabled(LeftRailingEnabled);
-        RightRail.SetRailEnabled(RightRailingEnabled);
-
         BuiltAxes = Stone.Axes;
         BuiltScale = new Vector2(BuiltAxes.GetColumn(1).magnitude, BuiltAxes.GetColumn(2).magnitude);
         var scale = Stone.MeshScale;
         if (Mathf.Abs(scale.x) < 0.00001f || Mathf.Abs(scale.y) < 0.00001f || Mathf.Abs(scale.z) < 0.00001f)
             return;
         CollisionSpace = Matrix4x4.Scale(new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z)) * BuiltAxes;
-        var profile = BuildLayout(out var fronts);
+        var leftRanges = new List<Vector2>();
+        var rightRanges = new List<Vector2>();
+        var profile = BuildLayout(out var fronts, leftRanges, rightRanges);
         Stone.Prepare();
         LeftRail.Prepare();
         RightRail.Prepare();
-        BuildStone(Stone.Model, fronts, profile);
-        BuildCollision(Stone.Collision, profile, false, false);
+        if (LayoutLength > 0f)
+            BuildStone(Stone.Model, fronts, profile);
+        else
+            Stone.Model.Clear();
+        BuildStoneCollision(Stone.Collision, profile);
         Stone.Apply();
-        if (CollisionSpace != Matrix4x4.identity)
+        if (LayoutLength > 0f && CollisionSpace != Matrix4x4.identity)
         {
             Physics.SyncTransforms();
             if (Stone.ColliderIncludesShear())
@@ -160,49 +203,96 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
                 // 물리 엔진이 부모의 기울어진 축까지 적용한 경우 이중 보정을 제거한다.
                 CollisionSpace = Matrix4x4.identity;
                 Stone.Prepare();
-                BuildCollision(Stone.Collision, profile, false, false);
+                BuildStoneCollision(Stone.Collision, profile);
                 Stone.Apply();
             }
         }
-        BuildRail(LeftRail, false, profile, fronts);
-        BuildRail(RightRail, true, profile, fronts);
+        BuildRail(LeftRail, false, leftRanges, rightRanges, profile, fronts);
+        BuildRail(RightRail, true, rightRanges, leftRanges, profile, fronts);
         LeftRail.Apply();
         RightRail.Apply();
     }
 
-    private List<Vector2> BuildLayout(out float[] fronts)
+    private int LegacySteps(float verticalScale) => Mathf.Max(0, Mathf.FloorToInt(
+        ((TotalHeight > 0f ? TotalHeight : OriginalHeight) * verticalScale + 0.00001f) / OriginalStepRise));
+
+    private int LegacyLandings(int steps) => Mathf.Clamp(LandingCount >= 0 ? LandingCount : 2, 0, Mathf.Max(0, steps - 1));
+
+    public IReadOnlyList<Flight> GetFlights()
     {
-        float height = TotalHeight * BuiltScale.x;
+        if (HasFlightSettings && !UsesLegacyFlights) return Flights;
+
+        bool legacy = UsesLegacyFlights;
+        bool oldEndpoints = HasLegacyLayout || HasFlightLandingLengths || EditedFlights || Flights.Count > 1 ||
+            LowerLandingLength != EntryLength || UpperLandingLength != ExitLength || !LeftRailingEnabled || !RightRailingEnabled || BendArrivalHandrails;
+        int steps = legacy ? LegacySteps(Stone.IsBound ? Stone.Axes.GetColumn(1).magnitude : 1f) : 0;
+        int count = legacy ? LegacyLandings(steps) + 1 : Flights.Count;
+        var result = new List<Flight>(count + 1);
+        for (int i = 0; i < count; i++)
+        {
+            var flight = legacy ? new Flight
+            {
+                Steps = steps / count + (i < steps % count ? 1 : 0),
+                Direction = i == 1 && SwitchbackAtFirstLanding ? EFlightDirection.Switchback : EFlightDirection.Straight
+            } : Flights[i];
+            if (i == 0) flight.LandingLength = LowerLandingLength;
+            else if (legacy || !HasFlightLandingLengths) flight.LandingLength = MiddleLandingLength;
+            flight.LeftRailing = LeftRailingEnabled;
+            flight.RightRailing = RightRailingEnabled;
+            result.Add(flight);
+        }
+        if (oldEndpoints && UpperLandingLength > 0f)
+            result.Add(new Flight { LandingLength = UpperLandingLength, LeftRailing = LeftRailingEnabled, RightRailing = RightRailingEnabled });
+        return result;
+    }
+
+    private List<Vector2> BuildLayout(out float[] fronts, List<Vector2> leftRanges, List<Vector2> rightRanges)
+    {
+        var flights = GetFlights();
         Rise = StepRise / BuiltScale.x;
-        int steps = Mathf.FloorToInt((height + 0.00001f) / StepRise);
-        int landings = Mathf.Clamp(LandingCount, 0, Mathf.Max(0, steps - 1));
-        int flights = landings + 1;
-        float fixedLength = LowerLandingLength + steps * StepGoing + UpperLandingLength;
-        float landing = landings > 0 ? Mathf.Max(LandingLength, (TotalLength * BuiltScale.y - fixedLength) / landings) : 0f;
-        fronts = new float[steps + 2];
+        var distances = new List<float> { 0f };
         var profile = new List<Vector2> { Vector2.zero };
+        Turns.Clear();
         int completed = 0;
-        for (int flight = 0; flight < flights && completed < steps; flight++)
+        float distance = 0f;
+        void AddRange(List<Vector2> ranges, float start, float end)
         {
-            int count = steps / flights + (flight < steps % flights ? 1 : 0);
-            float start = LowerLandingLength + completed * StepGoing + flight * landing;
+            if (end <= start) return;
+            int last = ranges.Count - 1;
+            if (last >= 0 && ranges[last].y == start)
+                ranges[last] = new Vector2(ranges[last].x, end);
+            else
+                ranges.Add(new Vector2(start, end));
+        }
+        var frame = Matrix4x4.identity;
+        for (int i = 0; i < flights.Count; i++)
+        {
+            var flight = flights[i];
+            float start = distance / BuiltScale.y;
+            distance += flight.LandingLength;
+            float end = distance / BuiltScale.y;
+            if (i > 0 && end > start && flight.Direction != EFlightDirection.Straight)
+            {
+                var turn = new LandingTurn(this, start, end, completed * Rise, flight.Direction, frame);
+                Turns.Add(turn);
+                frame = turn.After;
+            }
+            int count = flights[i].Steps;
             // 첫 단과 한 단짜리 구간도 수직 턱 없이 오를 수 있게 경사를 연결한다.
-            profile.Add(new Vector2(start / BuiltScale.y, completed * Rise));
-            for (int i = 0; i < count; i++)
-                fronts[completed + i + 1] = (start + i * StepGoing) / BuiltScale.y;
+            if (end > profile[profile.Count - 1].x)
+                profile.Add(new Vector2(end, completed * Rise));
+            for (int step = 0; step < count; step++)
+                distances.Add((distance + step * StepGoing) / BuiltScale.y);
             completed += count;
-            profile.Add(new Vector2((start + count * StepGoing) / BuiltScale.y, completed * Rise));
+            distance += flights[i].RunLength(StepGoing);
+            float flightEnd = distance / BuiltScale.y;
+            if (count > 0) profile.Add(new Vector2(flightEnd, completed * Rise));
+            if (flight.LeftRailing) AddRange(leftRanges, start, flightEnd);
+            if (flight.RightRailing) AddRange(rightRanges, start, flightEnd);
         }
-        LayoutLength = (fixedLength + landings * landing) / BuiltScale.y;
-        fronts[steps + 1] = LayoutLength;
-        profile.Add(new Vector2(LayoutLength, steps * Rise));
-        TurnStart = TurnEnd = 0f;
-        if (SwitchbackAtFirstLanding && landings > 0)
-        {
-            TurnStart = profile[2].x;
-            TurnEnd = profile[3].x;
-            ReturnAxisX = RightEdge(TurnStart) + RightEdge(TurnEnd) + 0.12f / BuiltAxes.GetColumn(0).magnitude;
-        }
+        LayoutLength = distance / BuiltScale.y;
+        distances.Add(LayoutLength);
+        fronts = distances.ToArray();
         return profile;
     }
 
@@ -218,53 +308,146 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         return profile[profile.Count - 1].y;
     }
 
-    private float RightEdge(float z) => Mathf.Lerp(4.283898f, 3.803898f, z / LayoutLength);
-    private float RailX(float z, bool right) => right ? RightEdge(z) - 0.095f : LeftEdge + 0.095f;
+    private float WidthChange => (Width - OriginalWidth) * 0.5f; // 한쪽으로 넓어지는 거리
+    private float LeftEdge => OriginalLeftEdge - WidthChange;
+    private float RightEdge => LeftEdge + Width;
+    private float RailX(bool right) => right ? RightEdge - 0.095f : LeftEdge + 0.095f;
     private float BottomHeight(float walkHeight) => (FillUnderside ? 0f : walkHeight) - SlabThickness / BuiltScale.x;
-    private Vector3 InFlight(Vector3 p, bool returning) => returning
-        ? new Vector3(ReturnAxisX - p.x, p.y, TurnStart - (p.z - TurnEnd))
-        : p;
-
-    private void AddTurnLanding(Geometry shape, float top)
+    private Matrix4x4 FrameAt(float z)
     {
-        float bottom = BottomHeight(top);
-        float[] edges = { LeftEdge, RightEdge(TurnStart), ReturnAxisX - RightEdge(TurnEnd), ReturnAxisX - LeftEdge };
+        for (int i = Turns.Count - 1; i >= 0; i--)
+            if (z >= Turns[i].End) return Turns[i].After;
+        return Matrix4x4.identity;
+    }
+
+    private sealed class LandingTurn
+    {
+        internal readonly float Start, End, Height, Left, Right, Far, ExitNear; // 진입 구간 좌표에서의 참 치수
+        internal readonly float ExitFar; // 90° 회전한 출구의 바깥 끝
+        internal readonly EFlightDirection Direction; // 다음 계단 방향
+        internal bool IsSwitchback => Direction == EFlightDirection.Switchback || Direction == EFlightDirection.LeftSwitchback;
+        internal bool TurnsLeft => Direction == EFlightDirection.Left || Direction == EFlightDirection.LeftSwitchback;
+        internal readonly Matrix4x4 Before, After; // 진입·출구 구간 좌표 변환
+        private readonly float WidthScale; // 폭을 진입 축 길이로 환산하는 비율
+
+        internal LandingTurn(AdjustableStoneStairs stairs, float start, float end, float height, EFlightDirection direction, Matrix4x4 before)
+        {
+            Start = start;
+            End = end;
+            Height = height;
+            Direction = direction;
+            Before = before;
+            Left = stairs.LeftEdge;
+            Right = stairs.RightEdge;
+            WidthScale = stairs.BuiltAxes.GetColumn(0).magnitude / stairs.BuiltScale.y;
+            Vector3 origin, target;
+            var rotation = Matrix4x4.identity;
+            if (IsSwitchback)
+            {
+                float gap = 0.12f / stairs.BuiltAxes.GetColumn(0).magnitude;
+                ExitNear = TurnsLeft ? Left - gap : Right + gap;
+                Far = end;
+                origin = new Vector3(TurnsLeft ? Left : Right, 0f, end);
+                target = new Vector3(ExitNear, 0f, start);
+                rotation.m00 = rotation.m22 = -1f;
+            }
+            else
+            {
+                float sign = direction == EFlightDirection.Right ? 1f : -1f;
+                float exitWidth = (Right - Left) * WidthScale;
+                Far = end;
+                ExitNear = Mathf.Max(start, end - exitWidth);
+                ExitFar = Mathf.Max(end, start + exitWidth);
+                origin = new Vector3(sign > 0f ? Left : Right, 0f, end);
+                target = new Vector3(sign > 0f ? Right : Left, 0f, ExitFar);
+                rotation.m00 = rotation.m22 = 0f;
+                rotation.m02 = sign / WidthScale;
+                rotation.m20 = -sign * WidthScale;
+            }
+            After = before * Matrix4x4.Translate(target) * rotation * Matrix4x4.Translate(-origin);
+        }
+
+        internal void RailCorners(AdjustableStoneStairs stairs, bool right, float y, List<Vector3> path)
+        {
+            float x = stairs.RailX(right);
+            if (IsSwitchback)
+            {
+                float inset = Mathf.Min(0.095f, (End - Start) * 0.25f);
+                bool inner = right != TurnsLeft;
+                float z = inner ? Start + inset : End - inset;
+                path.Add(Before.MultiplyPoint3x4(new Vector3(x, y, z)));
+                float returnX = ExitNear + (TurnsLeft ? Left : Right) - x;
+                path.Add(Before.MultiplyPoint3x4(new Vector3(returnX, y, z)));
+            }
+            else
+            {
+                float edgeOffset = Direction == EFlightDirection.Right ? x - Left : Right - x;
+                float exitZ = ExitFar - edgeOffset * WidthScale;
+                bool outside = right == (Direction == EFlightDirection.Left);
+                float cornerZ = outside && ExitFar > Far
+                    ? Far - Mathf.Min(edgeOffset * WidthScale, (Far - Start) * 0.25f)
+                    : exitZ;
+                path.Add(Before.MultiplyPoint3x4(new Vector3(x, y, cornerZ)));
+            }
+        }
+    }
+
+    private void AddTurnLanding(Geometry shape, LandingTurn turn)
+    {
+        float top = turn.Height, bottom = BottomHeight(top);
         void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int normalAxis)
         {
             int Point(Vector3 p)
             {
                 var uv = normalAxis == 1 ? new Vector2(p.x, p.z) : new Vector2(normalAxis == 0 ? p.z : p.x, p.y);
-                return shape.Vertex(p, uv);
+                return shape.Vertex(turn.Before.MultiplyPoint3x4(p), uv);
             }
             shape.Quad(Point(a), Point(b), Point(c), Point(d), 0);
         }
-        for (int i = 0; i < edges.Length - 1; i++)
+        void Panel(float l, float r, float near, float farLeft, float farRight, bool leftWall, bool rightWall, bool nearWall, bool farWall)
         {
-            float l = edges[i], r = edges[i + 1];
-            var a = new Vector3(l, top, TurnStart);
-            var b = new Vector3(l, top, TurnEnd);
-            var c = new Vector3(r, top, TurnEnd);
-            var d = new Vector3(r, top, TurnStart);
+            var a = new Vector3(l, top, near);
+            var b = new Vector3(l, top, farLeft);
+            var c = new Vector3(r, top, farRight);
+            var d = new Vector3(r, top, near);
             var down = Vector3.up * (bottom - top);
             Face(a, b, c, d, 1);
             Face(d + down, c + down, b + down, a + down, 1);
-            Face(b + down, c + down, c, b, 2);
-            if (i == 0) Face(a + down, b + down, b, a, 0);
-            if (i == 2) Face(d, c, c + down, d + down, 0);
+            if (farWall) Face(b + down, c + down, c, b, 2);
+            if (leftWall) Face(a + down, b + down, b, a, 0);
+            if (rightWall) Face(d, c, c + down, d + down, 0);
+            if (nearWall) Face(a + down, a, d, d + down, 2);
+        }
+        if (turn.IsSwitchback)
+        {
             // 앞면은 두 계단이 연결되는 곳을 열고 두 구간 사이의 틈만 마감한다.
-            if (i == 1) Face(a + down, a, d, d + down, 2);
+            float gapLeft = turn.TurnsLeft ? turn.ExitNear : turn.Right;
+            float gapRight = turn.TurnsLeft ? turn.Left : turn.ExitNear;
+            Panel(gapLeft - Width, gapLeft, turn.Start, turn.Far, turn.Far, true, false, false, true);
+            Panel(gapLeft, gapRight, turn.Start, turn.Far, turn.Far, false, false, true, true);
+            Panel(gapRight, gapRight + Width, turn.Start, turn.Far, turn.Far, false, true, false, true);
+        }
+        else
+        {
+            if (turn.ExitNear > turn.Start)
+                Panel(turn.Left, turn.Right, turn.Start, turn.ExitNear, turn.ExitNear, true, true, false, false);
+            // 짧은 참은 출구 쪽 모서리만 연장해 다음 구간의 전폭과 같은 변을 공유한다.
+            bool exitsRight = turn.Direction == EFlightDirection.Right;
+            Panel(turn.Left, turn.Right, turn.ExitNear, exitsRight ? turn.Far : turn.ExitFar,
+                exitsRight ? turn.ExitFar : turn.Far, exitsRight, !exitsRight, false, true);
         }
     }
 
     private void BuildStone(Mesh mesh, float[] fronts, List<Vector2> profile)
     {
         var shape = new Geometry();
-        bool returning = false;
+        var frame = Matrix4x4.identity;
+        int turnIndex = 0;
         int Pair(float z, float y, bool vertical = false)
         {
-            float right = RightEdge(z);
-            int left = shape.Vertex(InFlight(new Vector3(LeftEdge, y, z), returning), new Vector2(LeftEdge, vertical ? y : z));
-            shape.Vertex(InFlight(new Vector3(right, y, z), returning), new Vector2(right, vertical ? y : z));
+            float right = RightEdge;
+            int left = shape.Vertex(frame.MultiplyPoint3x4(new Vector3(LeftEdge, y, z)), new Vector2(LeftEdge, vertical ? y : z));
+            shape.Vertex(frame.MultiplyPoint3x4(new Vector3(right, y, z)), new Vector2(right, vertical ? y : z));
             return left;
         }
         void Band(int near, int far, int material = 0)
@@ -273,7 +456,7 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         }
         void Side(float z0, float z1, float h, float bevel, float bevelDepth, float bottom0, float bottom1, bool right, bool hasRiser)
         {
-            int Point(float z, float y) => shape.Vertex(InFlight(new Vector3(right ? RightEdge(z) : LeftEdge, y, z), returning), new Vector2(z, y));
+            int Point(float z, float y) => shape.Vertex(frame.MultiplyPoint3x4(new Vector3(right ? RightEdge : LeftEdge, y, z)), new Vector2(z, y));
             int a = Point(z0, bottom0);
             int b = Point(z1, bottom1);
             int c = Point(z1, h);
@@ -304,18 +487,17 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         for (int i = 0; i <= steps; i++)
         {
             float z0 = fronts[i], end = fronts[i + 1], h = i * Rise;
-            if (IsTurned && !returning && z0 >= TurnEnd)
-            {
-                returning = true;
-                previousBottom = Pair(z0, BottomHeight(profile[3].y));
-            }
+            if (end <= z0) continue;
             while (nextCorner < profile.Count - 1 && profile[nextCorner].x <= z0)
                 nextCorner++;
             float z1 = Mathf.Min(end, profile[nextCorner].x);
+            if (i == 0 && Turns.Count > 0 && Turns[0].Start == 0f) z1 = 0f;
             float detailScale = Mathf.Min(1f, (z1 - z0) / 0.10f);
             float bevelDepth = i == 0 ? 0f : bevelHeight * detailScale;
             if (i == 0)
-                Band(Pair(z0, h), Pair(z1, h));
+            {
+                if (z1 > z0) Band(Pair(z0, h), Pair(z1, h));
+            }
             else
             {
                 Band(Pair(z0, h - Rise, true), Pair(z0, h - bevelHeight, true));
@@ -328,36 +510,52 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
                 Band(stripEnd, Pair(z1, h));
             }
 
-            Enclose(z0, z1, h, bevelHeight, bevelDepth, i != 0);
-            if (z1 < end && !(IsTurned && z1 == TurnStart && end == TurnEnd))
+            if (z1 > z0) Enclose(z0, z1, h, bevelHeight, bevelDepth, i != 0);
+            // 0단 구간에서는 두 단 사이에 여러 참이 이어질 수 있다.
+            while (z1 < end)
             {
-                Band(Pair(z1, h), Pair(end, h));
-                Enclose(z1, end, h, 0f, 0f, false);
+                if (turnIndex < Turns.Count && z1 == Turns[turnIndex].Start)
+                {
+                    var turn = Turns[turnIndex++];
+                    z1 = turn.End;
+                    frame = turn.After;
+                    previousBottom = Pair(z1, BottomHeight(turn.Height));
+                }
+                else
+                {
+                    while (nextCorner < profile.Count - 1 && profile[nextCorner].x <= z1)
+                        nextCorner++;
+                    float next = Mathf.Min(end, profile[nextCorner].x);
+                    Band(Pair(z1, h), Pair(next, h));
+                    Enclose(z1, next, h, 0f, 0f, false);
+                    z1 = next;
+                }
             }
         }
         float top = steps * Rise;
         Band(Pair(LayoutLength, top, true), Pair(LayoutLength, BottomHeight(top), true));
-        returning = false;
+        frame = Matrix4x4.identity;
         Band(Pair(0f, BottomHeight(0f), true), Pair(0f, 0f, true));
-        if (IsTurned) AddTurnLanding(shape, profile[2].y);
+        foreach (var turn in Turns) AddTurnLanding(shape, turn);
         shape.Write(mesh, 2);
     }
 
-    private float RailFinish(List<Vector2> profile) => LayoutLength - Mathf.Min(0.081f, (LayoutLength - profile[profile.Count - 2].x) * 0.5f);
-
-    private void BuildCollision(Mesh mesh, List<Vector2> profile, bool rail, bool right, bool acrossLanding = false)
+    private void BuildStoneCollision(Mesh mesh, List<Vector2> profile)
     {
         var shape = new Geometry();
-        void Section(float z, float x0, float x1, float bottom, float top, bool first, bool last, bool returning = false, bool capStart = true)
+        int turnIndex = 0;
+        for (int i = 0; i < profile.Count && LayoutLength > 0f; i++)
         {
-            int ring = shape.Vertex(InFlight(new Vector3(x0, top, z), returning), Vector2.zero);
-            shape.Vertex(InFlight(new Vector3(x1, top, z), returning), Vector2.zero);
-            shape.Vertex(InFlight(new Vector3(x1, bottom, z), returning), Vector2.zero);
-            shape.Vertex(InFlight(new Vector3(x0, bottom, z), returning), Vector2.zero);
-            if (first)
-            {
-                if (capStart) shape.Quad(ring, ring + 1, ring + 2, ring + 3);
-            }
+            float z = profile[i].x, y = profile[i].y;
+            var frame = FrameAt(z);
+            float bottom = BottomHeight(y);
+            int ring = shape.Vertex(frame.MultiplyPoint3x4(new Vector3(LeftEdge, y, z)), Vector2.zero);
+            shape.Vertex(frame.MultiplyPoint3x4(new Vector3(RightEdge, y, z)), Vector2.zero);
+            shape.Vertex(frame.MultiplyPoint3x4(new Vector3(RightEdge, bottom, z)), Vector2.zero);
+            shape.Vertex(frame.MultiplyPoint3x4(new Vector3(LeftEdge, bottom, z)), Vector2.zero);
+            if (i == 0) shape.Quad(ring, ring + 1, ring + 2, ring + 3);
+            else if (turnIndex < Turns.Count && z == Turns[turnIndex].End)
+                turnIndex++;
             else
             {
                 for (int j = 0; j < 4; j++)
@@ -366,67 +564,15 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
                     shape.Quad(ring - 4 + j, ring + j, ring + k, ring - 4 + k);
                 }
             }
-            if (last)
-                shape.Quad(ring + 3, ring + 2, ring + 1, ring);
+            if (i == profile.Count - 1) shape.Quad(ring + 3, ring + 2, ring + 1, ring);
         }
-        if (rail && IsTurned)
-            BuildTurnRailCollision(shape, profile, right);
-        else
-        {
-            for (int i = 0; i < profile.Count; i++)
-            {
-                bool first = i == 0, last = i == profile.Count - 1;
-                float z = profile[i].x;
-                if (rail && first) z = Mathf.Min(0.044f, profile[1].x * 0.5f);
-                if (rail && last) z = RailFinish(profile);
-                float x0 = rail ? RailX(z, right) - 0.024f : LeftEdge;
-                float x1 = rail ? RailX(z, right) + 0.024f : RightEdge(z);
-                float y = profile[i].y;
-                bool restart = IsTurned && profile[i].x == TurnEnd;
-                Section(z, x0, x1, rail ? y - 0.04f : BottomHeight(y), rail ? y + 0.92f : y,
-                    first || restart, last, IsTurned && profile[i].x >= TurnEnd, !restart);
-            }
-        }
-        if (!rail && IsTurned) AddTurnLanding(shape, profile[2].y);
-        if (acrossLanding)
-        {
-            float z = RailFinish(profile);
-            float halfDepth = Mathf.Min(0.024f, LayoutLength - z);
-            float x0 = RailX(z, false) - 0.024f, x1 = RailX(z, true) + 0.024f;
-            float y = profile[profile.Count - 1].y;
-            Section(z - halfDepth, x0, x1, y - 0.04f, y + 0.92f, true, false, IsTurned);
-            Section(z + halfDepth, x0, x1, y - 0.04f, y + 0.92f, false, true, IsTurned);
-        }
-        if (CollisionSpace != Matrix4x4.identity)
-            shape.TransformPositions(CollisionSpace);
+        foreach (var turn in Turns) AddTurnLanding(shape, turn);
+        if (CollisionSpace != Matrix4x4.identity) shape.TransformPositions(CollisionSpace);
         shape.Write(mesh, 1, false);
     }
 
-    private Vector3 LandingRailCorner(bool right, bool returning, float height)
+    private static void AddRailCollision(Geometry shape, List<Vector3> path)
     {
-        float z = returning ? TurnEnd : TurnStart;
-        var point = InFlight(new Vector3(RailX(z, right), height, z), returning);
-        float inset = Mathf.Min(0.095f, (TurnEnd - TurnStart) * 0.25f);
-        point.z = right ? TurnStart + inset : TurnEnd - inset;
-        return point;
-    }
-
-    private void BuildTurnRailCollision(Geometry shape, List<Vector2> profile, bool right)
-    {
-        var path = new List<Vector3>(profile.Count + 2);
-        for (int i = 0; i < profile.Count; i++)
-        {
-            float z = profile[i].x, y = profile[i].y;
-            if (i == 0) z = Mathf.Min(0.044f, profile[1].x * 0.5f);
-            if (i == profile.Count - 1) z = RailFinish(profile);
-            path.Add(InFlight(new Vector3(RailX(z, right), y, z), z >= TurnEnd));
-            if (z == TurnStart)
-            {
-                path.Add(LandingRailCorner(right, false, y));
-                path.Add(LandingRailCorner(right, true, y));
-            }
-        }
-
         Vector3 Side(Vector3 span) => Vector3.Cross(Vector3.up, span).normalized;
         for (int i = 0; i < path.Count; i++)
         {
@@ -454,56 +600,71 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         }
     }
 
-    private void BuildRail(StairPart rail, bool right, List<Vector2> profile, float[] fronts)
+    private void BuildRail(StairPart rail, bool right, List<Vector2> ranges, List<Vector2> oppositeRanges, List<Vector2> profile, float[] fronts)
     {
+        rail.SetRailEnabled(ranges.Count > 0);
         var shape = new Geometry();
-        Vector3 Point(float z, float offset) => InFlight(new Vector3(RailX(z, right), WalkHeight(profile, z) + offset, z), IsTurned && z >= TurnEnd);
-
-        float start = Mathf.Min(0.044f, profile[1].x * 0.5f);
-        float finish = RailFinish(profile);
-        float turn = Mathf.Min(0.047f, (finish - start) * 0.05f);
-        float firstPost = Mathf.Min(0.205f, LayoutLength * 0.04f);
-        bool wrap = BendArrivalHandrails && (right ? RightRailingEnabled : LeftRailingEnabled);
-        bool joined = wrap && LeftRailingEnabled && RightRailingEnabled;
-        bool ownsEdge = wrap && (!joined || !right);
-        float lastPost = wrap ? finish : LayoutLength - Mathf.Min(0.27f, LayoutLength * 0.04f);
-        if (IsTurned)
+        var collision = new Geometry();
+        foreach (var range in ranges)
         {
-            turn = Mathf.Min(turn, (TurnStart - start) * 0.5f);
-            firstPost = Mathf.Min(firstPost, TurnStart * 0.75f);
-            lastPost = Mathf.Max(lastPost, TurnEnd + (finish - TurnEnd) * 0.25f);
+            var corners = profile.FindAll(p => p.x >= range.x && p.x <= range.y);
+            var turns = Turns.FindAll(t => t.Start >= range.x && t.End <= range.y);
+            bool wrap = BendArrivalHandrails && range.y == LayoutLength;
+            bool joined = wrap && oppositeRanges.Count > 0 && oppositeRanges[oppositeRanges.Count - 1].y == range.y;
+            AddRailSpan(shape, collision, right, corners, turns, fronts, wrap, joined);
         }
-        float endStart = wrap ? finish - Mathf.Min(0.05f / BuiltScale.y, (finish - profile[profile.Count - 2].x) * 0.5f) : finish;
-        float nearX = RailX(finish, right), farX = RailX(finish, !right);
-        float topFloor = profile[profile.Count - 1].y;
+        shape.Write(rail.Model, 2);
+        if (CollisionSpace != Matrix4x4.identity) collision.TransformPositions(CollisionSpace);
+        collision.Write(rail.Collision, 1, false);
+    }
+
+    private void AddRailSpan(Geometry shape, Geometry collision, bool right, List<Vector2> profile, List<LandingTurn> turns, float[] fronts, bool wrap, bool joined)
+    {
+        Vector3 Point(float z, float offset) => FrameAt(z).MultiplyPoint3x4(new Vector3(RailX(right), WalkHeight(profile, z) + offset, z));
+
+        float begin = profile[0].x, end = profile[profile.Count - 1].x;
+        float firstStraight = turns.Count == 0 ? end - begin : turns[0].Start - begin;
+        float lastStraight = turns.Count == 0 ? end - begin : end - turns[turns.Count - 1].End;
+        float start = begin + Mathf.Min(0.044f, (profile[1].x - begin) * 0.25f, firstStraight * 0.25f);
+        float finish = end - Mathf.Min(0.081f, (end - profile[profile.Count - 2].x) * 0.25f, lastStraight * 0.25f);
+        float turn = Mathf.Min(0.047f, (finish - start) * 0.05f, firstStraight * 0.25f);
+        float firstPost = begin + Mathf.Min(0.205f, (end - begin) * 0.04f, firstStraight * 0.75f);
+        bool ownsEdge = wrap && (!joined || !right);
+        float lastPost = wrap ? finish : end - Mathf.Min(0.27f, (end - begin) * 0.04f, lastStraight * 0.75f);
+        float endStart = wrap ? finish - Mathf.Min(0.05f / BuiltScale.y, (finish - start) * 0.2f, (finish - profile[profile.Count - 2].x) * 0.5f, lastStraight * 0.25f) : finish;
+        float nearX = RailX(right), farX = RailX(!right);
+        float topFloor = WalkHeight(profile, finish);
         void WrapEdge(List<Vector3> path, float height)
         {
             var first = Point(endStart, height);
             var corner = Point(finish, height);
             float afterX = Mathf.MoveTowards(nearX, farX, Mathf.Min(0.05f / BuiltAxes.GetColumn(0).magnitude, Mathf.Abs(farX - nearX) * 0.2f));
-            var after = InFlight(new Vector3(afterX, topFloor + height, finish), IsTurned);
+            var after = FrameAt(finish).MultiplyPoint3x4(new Vector3(afterX, topFloor + height, finish));
             path.Add(first);
-            for (int i = 1; i <= 4; i++)
+            for (int i = 1; endStart < finish && i <= 4; i++)
             {
                 float t = i * 0.25f;
                 path.Add(Vector3.Lerp(Vector3.Lerp(first, corner, t), Vector3.Lerp(corner, after, t), t));
             }
-            path.Add(InFlight(new Vector3(joined ? (nearX + farX) * 0.5f : farX, topFloor + height, finish), IsTurned));
+            path.Add(FrameAt(finish).MultiplyPoint3x4(new Vector3(joined ? (nearX + farX) * 0.5f : farX, topFloor + height, finish)));
         }
         var upper = new List<Vector3> { Point(start, 0.72f), Point(start, 0.85f), Point(start + turn, 0.90f) };
         var lower = new List<Vector3> { Point(firstPost, 0.47f) };
+        var floorPath = new List<Vector3> { Point(start, 0f) };
+        int turnIndex = 0;
         foreach (var corner in profile)
         {
+            if (corner.x > start && corner.x < finish) floorPath.Add(Point(corner.x, 0f));
             if (corner.x > start + turn && corner.x < endStart)
                 upper.Add(Point(corner.x, 0.90f));
             if (corner.x > firstPost && corner.x < (wrap ? endStart : lastPost))
                 lower.Add(Point(corner.x, 0.47f));
-            if (IsTurned && corner.x == TurnStart)
+            if (turnIndex < turns.Count && corner.x == turns[turnIndex].Start)
             {
-                upper.Add(LandingRailCorner(right, false, corner.y + 0.90f));
-                upper.Add(LandingRailCorner(right, true, corner.y + 0.90f));
-                lower.Add(LandingRailCorner(right, false, corner.y + 0.47f));
-                lower.Add(LandingRailCorner(right, true, corner.y + 0.47f));
+                var landing = turns[turnIndex++];
+                landing.RailCorners(this, right, corner.y, floorPath);
+                landing.RailCorners(this, right, corner.y + 0.90f, upper);
+                landing.RailCorners(this, right, corner.y + 0.47f, lower);
             }
         }
         if (wrap)
@@ -536,38 +697,44 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
                 tread++;
             float margin = Mathf.Min(0.056f, (fronts[tread + 1] - fronts[tread]) * 0.45f);
             if (!wrap || !atArrival) z = Mathf.Clamp(z, fronts[tread] + margin, fronts[tread + 1] - margin);
-            Post(InFlight(new Vector3(RailX(z, right), tread * Rise, z), IsTurned && z >= TurnEnd), Point(z, 0.895f));
+            z = Mathf.Clamp(z, begin, end);
+            Post(FrameAt(z).MultiplyPoint3x4(new Vector3(RailX(right), tread * Rise, z)), Point(z, 0.895f));
         }
-        if (IsTurned)
+        if (turns.Count > 0)
         {
-            int inSpans = Mathf.Max(1, Mathf.CeilToInt((TurnStart - firstPost) * BuiltScale.y / 1.2f));
-            int outSpans = Mathf.Max(1, Mathf.CeilToInt((lastPost - TurnEnd) * BuiltScale.y / 1.2f));
-            for (int i = 0; i < inSpans; i++)
-                FlightPost(Mathf.Lerp(firstPost, TurnStart, i / (float)inSpans), false);
-            for (int i = 1; i <= outSpans; i++)
-                FlightPost(Mathf.Lerp(TurnEnd, lastPost, i / (float)outSpans), i == outSpans);
-
-            float height = WalkHeight(profile, TurnStart);
-            var cornerA = LandingRailCorner(right, false, height);
-            var cornerB = LandingRailCorner(right, true, height);
-            void Supports(Vector3 a, Vector3 b)
+            float spanStart = firstPost;
+            void FlightSupports(float a, float b, bool arrival)
             {
-                int spans = Mathf.Max(1, Mathf.CeilToInt(BuiltAxes.MultiplyVector(b - a).magnitude / 1.2f));
-                for (int i = 1; i <= spans; i++)
+                if (b <= a) return;
+                int spans = Mathf.Max(1, Mathf.CeilToInt((b - a) * BuiltScale.y / 1.2f));
+                for (int i = 0; i <= spans; i++)
                 {
-                    var foot = Vector3.Lerp(a, b, i / (float)spans);
-                    Post(foot, foot + Vector3.up * 0.895f);
+                    if ((i == 0 && a != firstPost) || (i == spans && !arrival)) continue;
+                    FlightPost(Mathf.Lerp(a, b, i / (float)spans), arrival && i == spans);
                 }
             }
-            if (!right)
+            foreach (var landing in turns)
             {
-                var mouth = Point(TurnStart, 0f);
-                Post(mouth, mouth + Vector3.up * 0.895f);
-                Supports(mouth, cornerA);
+                FlightSupports(spanStart, landing.Start, false);
+                var path = new List<Vector3> { Point(landing.Start, 0f) };
+                landing.RailCorners(this, right, landing.Height, path);
+                path.Add(Point(landing.End, 0f));
+                bool inner = right != landing.TurnsLeft;
+                if (!inner) Post(path[0], path[0] + Vector3.up * 0.895f);
+                for (int j = 1; j < path.Count; j++)
+                {
+                    float length = BuiltAxes.MultiplyVector(path[j] - path[j - 1]).magnitude;
+                    int spans = Mathf.Max(1, Mathf.CeilToInt(length / 1.2f));
+                    for (int k = 1; k <= spans; k++)
+                    {
+                        if (inner && j == path.Count - 1 && k == spans) continue;
+                        var foot = Vector3.Lerp(path[j - 1], path[j], k / (float)spans);
+                        Post(foot, foot + Vector3.up * 0.895f);
+                    }
+                }
+                spanStart = landing.End;
             }
-            else Post(cornerA, cornerA + Vector3.up * 0.895f);
-            Supports(cornerA, cornerB);
-            if (!right) Supports(cornerB, Point(TurnEnd, 0f));
+            FlightSupports(spanStart, lastPost, true);
         }
         else
         {
@@ -581,12 +748,20 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
             int last = joined ? spans - 1 : spans;
             for (int i = 1; i <= last; i++)
             {
-                var foot = InFlight(new Vector3(Mathf.Lerp(nearX, farX, i / (float)spans), topFloor, finish), IsTurned);
+                var foot = FrameAt(finish).MultiplyPoint3x4(new Vector3(Mathf.Lerp(nearX, farX, i / (float)spans), topFloor, finish));
                 Post(foot, foot + Vector3.up * 0.895f);
             }
         }
-        shape.Write(rail.Model, 2);
-        BuildCollision(rail.Collision, profile, true, right, ownsEdge);
+        floorPath.Add(Point(finish, 0f));
+        AddRailCollision(collision, floorPath);
+        if (ownsEdge)
+        {
+            var frame = FrameAt(finish);
+            AddRailCollision(collision, new List<Vector3> {
+                frame.MultiplyPoint3x4(new Vector3(nearX, topFloor, finish)),
+                frame.MultiplyPoint3x4(new Vector3(farX, topFloor, finish))
+            });
+        }
     }
 
     [Serializable]
@@ -653,7 +828,7 @@ public sealed class AdjustableStoneStairs : MonoBehaviour
         internal void Apply()
         {
             Filter.sharedMesh = Model;
-            Collider.sharedMesh = Collision;
+            Collider.sharedMesh = Collision.vertexCount > 0 ? Collision : null;
         }
 
         internal void Restore()

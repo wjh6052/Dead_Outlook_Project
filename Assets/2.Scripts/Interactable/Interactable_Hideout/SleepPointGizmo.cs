@@ -4,7 +4,7 @@ using UnityEngine;
 public class SleepPointGizmo : MonoBehaviour
 {
 #if UNITY_EDITOR
-    private const string MannequinPath = "Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab"; // 기준 마네킹
+    private const string MannequinPath = "Assets/1.Assets/Player/Mannequin_GPT/Mannequin_GPT.fbx"; // 기준 마네킹
     private const string BedClipPath   = "Assets/3.Animation/Player/Full Body/Sleep/IP_sleep_bed_loop.FBX";    // 침대 누워 있기
     private const string GroundClipPath = "Assets/3.Animation/Player/Full Body/Sleep/IP_sleep_ground_loop.FBX"; // 바닥 누워 있기
 

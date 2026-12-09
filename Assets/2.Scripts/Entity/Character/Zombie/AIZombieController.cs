@@ -13,6 +13,7 @@ public enum EZombieState
     Hit,    // 피격 (행동 중단)
     Death,  // 사망
     Assassinated, // 암살당하는 중 (행동 중단 · 루트 모션으로 이동)
+    BreakDoor,    // 문 부수기 (추격 · 놓친 플레이어를 찾는 중 닫힌 문에 막힘)
 }
 
 // 좀비 AI 컨트롤러
@@ -39,6 +40,12 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     [SerializeField] private float  AttackRange  = 1.5f; // 공격 거리
     [SerializeField] private FTimer Attack_Timer;         // 공격 쿨다운 타이머
 
+    [Header("문 부수기")]
+    [Tooltip("앞을 막은 닫힌 문을 찾는 거리 (m) — 다음 경로 지점 방향")]
+    [SerializeField] private float DoorCheckRange = 0.6f;
+    [Tooltip("문을 두드릴 때 문짝 앞에 서는 거리 (m) — 손이 닿는 거리")]
+    [SerializeField] private float DoorAttackDistance = 0.35f;
+
     // 런타임 상태
     [Header("탐지된 타겟")]
     [field: SerializeField] public Character_Player Target { get; private set; } // 시각으로 감지한 플레이어 (null = 미감지)
@@ -50,6 +57,8 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     private bool             IsHit;        // 피격 이벤트 발생 여부
     private bool             IsAttacking;  // 공격 애니메이션 진행 중 여부
     private bool             WasAgentEnabled; // 암살 전 NavMeshAgent가 켜져 있었는지 — 취소 시 되돌림
+    private BreakableDoor    TargetDoor;   // 부수는 중인 문 (null = 없음)
+    private bool             IsSearching;  // 놓친 플레이어를 찾으러 마지막 위치로 가는 중 — 이때는 문을 부숨 (소리 확인은 안 부숨)
 
 
     // 컴포넌트
@@ -63,6 +72,7 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         Zombie = GetComponent<Character_Zombie>();
         Agent  = GetComponent<NavMeshAgent>();
         Agent.stoppingDistance = AttackRange;
+        Agent.updatePosition   = false; // 위치는 루트 모션이 정함 — 에이전트는 길 찾기 · 방향만 (MoveByRootMotion)
 
         Alert_Timer.Current = Alert_Timer.Max; // 시작 시 경계 타이머를 만료 상태로 초기화
     }
@@ -85,10 +95,12 @@ public class AIZombieController : MonoBehaviour, INoiseListener
             case EZombieState.Chase:  UpdateChase();  break;
             case EZombieState.Attack: UpdateAttack(); break;
             case EZombieState.Hit:    UpdateHit();    break;
+            case EZombieState.BreakDoor: UpdateBreakDoor(); break;
         }
         
         // 매 프레임 현재 상태를 애니메이터에 반영 (SpeedType은 ChangeState에서 갱신)
-        Zombie.ZombieAnim.UpdateState(State, SpeedType);
+        bool isMoving = Agent.isActiveAndEnabled && Agent.isOnNavMesh && Agent.desiredVelocity.sqrMagnitude > 0.01f; // 도착 · 경로 없음이면 제자리 — 루트 모션이 지나쳐 걷지 않게
+        Zombie.ZombieAnim.UpdateState(State, isMoving ? SpeedType : ESpeedType.Idle);
     }
 
 
@@ -109,6 +121,10 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         else if (IsAttacking || (Target != null && Vector3.Distance(transform.position, Target.transform.position) <= AttackRange))
             ChangeState(EZombieState.Attack);
 
+        // 부술 문이 있으면 문 부수기
+        else if (TargetDoor != null)
+            ChangeState(EZombieState.BreakDoor);
+
         // Target이 있으면 추격
         else if (Target != null)
             ChangeState(EZombieState.Chase);
@@ -126,6 +142,7 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     private void ChangeState(EZombieState newState)
     {
         if (State == newState) return;
+        if (State == EZombieState.BreakDoor) Zombie.ZombieAnim.SetBreakDoor(false); // 문 두드리기 끝
         State = newState;
         switch (newState)
         {
@@ -162,6 +179,16 @@ public class AIZombieController : MonoBehaviour, INoiseListener
                 Agent.enabled = false;         // 루트 모션으로 움직이도록 NavMeshAgent 비활성화
                 IsAttacking   = false;
                 break;
+
+            case EZombieState.BreakDoor:
+                SetSpeedType(ESpeedType.Idle); // 문 앞에 정지
+                Vector3 doorNormal = TargetDoor.transform.forward;
+                float   doorSide   = Vector3.Dot(transform.position - TargetDoor.transform.position, doorNormal); // 문짝 평면에서 떨어진 거리 (+ = 앞쪽)
+                Vector3 standPos   = transform.position - doorNormal * (doorSide - Mathf.Sign(doorSide) * DoorAttackDistance);
+                if (Agent.enabled && Agent.Warp(standPos)) transform.position = Agent.nextPosition; // 손이 닿는 거리에 맞춰 섬 (에이전트는 위치를 옮기지 않음)
+                Zombie.LookAt(standPos - doorNormal * doorSide); // 문을 봄
+                Zombie.ZombieAnim.SetBreakDoor(true);           // 문 두드리기
+                break;
         }
     }
 
@@ -184,6 +211,15 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         }
     }
 
+    // 루트 모션 위치를 NavMesh 안으로 제한하고 에이전트 위치도 맞춤 (Character_Zombie.ApplyRootMotion에서 호출)
+    public Vector3 MoveByRootMotion(Vector3 position)
+    {
+        if (!Agent.isActiveAndEnabled || !Agent.isOnNavMesh) return position; // 에이전트 꺼짐(암살 · 사망) · NavMesh 없음 — 루트 모션 그대로
+
+        Agent.nextPosition = position;
+        return Agent.nextPosition;
+    }
+
 
     #region 시각 감지
     // 플레이어가 시야에 들어오면 Target에 저장, 잊으면 null
@@ -202,6 +238,7 @@ public class AIZombieController : MonoBehaviour, INoiseListener
             // 컨택 타이머 완료 시 플레이어 저장
             if (Contact_Timer.IsReached)
             {
+                if (Target == null) Zombie.Voice.Play(EZombieVoiceType.Chase); // 처음 발견한 순간에만 추격 소리
                 Target           = player;
                 LastSeenPosition = player.transform.position; // 보이는 동안 위치 기록
             }
@@ -209,12 +246,13 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         else if (Contact_Timer.IsReached)
         {
             // 컨택 상태에서 시야를 잃음 — 망각 타이머 누적
-            Forget_Timer.Tick();
+            if (State != EZombieState.BreakDoor) Forget_Timer.Tick(); // 문을 부수는 동안은 잊지 않음
             if (Forget_Timer.IsReached)
             {
                 // 망각 시간 초과 → 플레이어를 잊음
                 Target = null;
                 AlertPoint = LastSeenPosition; // 마지막으로 본 위치를 확인하러 감 (경계 상태)
+                IsSearching = true;            // 놓친 플레이어 찾기 — 막은 문은 부숨
                 Contact_Timer.Reset();
                 Forget_Timer.Reset();
             }
@@ -272,6 +310,7 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         if (intensity < Mgr_Noise.Inst.HearThreshold) return;
 
         AlertPoint = position;
+        IsSearching = false; // 소리 확인 — 막은 문은 부수지 않음
         Alert_Timer.Reset(); // 경계 타이머 시작
         Zombie.Voice.Play(EZombieVoiceType.Alert); // 소리를 들었을 때만 목소리 (최소 간격은 ZombieVoice)
     }
@@ -293,8 +332,12 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     {
         Agent.SetDestination(AlertPoint);
 
+        // 앞이 닫힌 문 — 놓친 플레이어를 찾는 중이면 부수고, 소리 확인이면 도착한 것으로
+        BreakableDoor door = FindBlockingDoor();
+        if (door != null && IsSearching) { TargetDoor = door; return; }
+
         // 목적지에 도착했을 때만 타이머 누적
-        if (!Agent.pathPending && Agent.remainingDistance <= Agent.stoppingDistance)
+        if (door != null || (!Agent.pathPending && Agent.remainingDistance <= Agent.stoppingDistance))
             Alert_Timer.Tick();
     }
     #endregion
@@ -306,6 +349,41 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     {
         if (Target == null) return;
         Agent.SetDestination(Target.transform.position);
+        TargetDoor = FindBlockingDoor(); // 앞을 막은 닫힌 문 — 있으면 문 부수기
+    }
+    #endregion
+
+
+    #region 문 부수기
+    // 문 부수기 상태 — 문이 열리거나 부서지면 그만둠, 아니면 초당 DoorBreakPower만큼 문 체력 감소
+    private void UpdateBreakDoor()
+    {
+        if (TargetDoor == null || TargetDoor.IsBroken || !TargetDoor.IsClosed) { TargetDoor = null; return; } // 다음 UpdateState에서 추격 · 경계로
+
+        TargetDoor.TakeDamage(Zombie.DoorBreakPower * Time.deltaTime);
+    }
+
+    // 다음 경로 지점 방향으로 앞을 막은 닫힌 문 — 없으면 null
+    private BreakableDoor FindBlockingDoor()
+    {
+        if (!Agent.isActiveAndEnabled || !Agent.hasPath) return null;
+
+        Vector3 dir = Vector3.ProjectOnPlane(Agent.steeringTarget - transform.position, Vector3.up);
+        if (dir.sqrMagnitude < 0.0001f) return null; // 경로 지점 위에 서 있음
+
+        Vector3 origin = transform.position + Vector3.up; // 허리 높이
+        if (!Physics.Raycast(origin, dir.normalized, out RaycastHit hit, DoorCheckRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return null;
+
+        BreakableDoor door = hit.collider.GetComponent<BreakableDoor>();
+        return door != null && !door.IsBroken && door.IsClosed ? door : null;
+    }
+
+    // 손이 문에 닿음 — 두드리는 소리 (Character_Zombie.OnDoorHit 애니메이션 이벤트)
+    public void OnDoorHit()
+    {
+        if (State != EZombieState.BreakDoor || TargetDoor == null) return; // 두드리는 중이 아님
+
+        TargetDoor.PlayBang(transform.position + transform.forward * DoorAttackDistance + Vector3.up * 1.2f); // 손이 닿는 문 표면
     }
     #endregion
 
@@ -315,7 +393,11 @@ public class AIZombieController : MonoBehaviour, INoiseListener
     private void UpdateHit()
     {
         Hit_Timer.Tick();
-        if (Hit_Timer.IsReached) IsHit = false;
+        if (Hit_Timer.IsReached)
+        {
+            IsHit = false;
+            if (Agent.enabled) Agent.Warp(transform.position); // 비틀거림 루트 모션으로 움직인 위치로 동기화
+        }
     }
 
     // Character_Zombie.OnHit에서 호출
@@ -359,6 +441,7 @@ public class AIZombieController : MonoBehaviour, INoiseListener
                 Target.OnGrabbed(Zombie);  // 플레이어에게 잡힘 신호 — 좀비와 같은 프레임에 애니메이션 시작
 
             Zombie.ZombieAnim.PlayAttack(); // 잡기 → 물기 → (밀침 신호 대기) → 밀려남 애니메이션 재생
+            Zombie.Voice.Play(EZombieVoiceType.Grab); // 잡기 소리
 
             IsAttacking = true;             // 공격 중 — EndAttack 이벤트 또는 피격 시 해제
             Attack_Timer.Reset();           // 쿨다운 초기화 — 공격이 끝난 뒤부터 다시 누적
@@ -387,6 +470,8 @@ public class AIZombieController : MonoBehaviour, INoiseListener
         Target      = null;
         IsHit       = false;
         IsAttacking = false;
+        TargetDoor  = null;
+        IsSearching = false;
         Contact_Timer.Reset();
         Forget_Timer.Reset();
         ChangeState(EZombieState.Idle);

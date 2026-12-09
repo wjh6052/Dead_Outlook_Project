@@ -30,17 +30,26 @@ public class Mgr_PlayerController : MonoBehaviour
 
     [Tooltip("상호작용 최대 거리 (m) — Player/CameraTarget 기준, 화면 가운데 레이저에 맞은 지점까지")]
     [SerializeField] private float InteractRange = 5f; // 상호작용 최대 거리
+    private const float InteractBlockTolerance = 0.05f; // 막는 콜라이더보다 이만큼 뒤에 맞은 대상까지 허용 (가구 면과 상자 면이 겹칠 때, m)
     private Interactable FocusedInteractable;          // 현재 레이에 감지된 상호작용 오브젝트
+    private Interactable HoldTarget;                   // F를 누르고 있는 대상 (누르고 있기 상호작용, 없으면 null)
+    private float        HoldTimer;                    // 누르고 있은 시간 (초)
     public Interactable_EscapeZone CurrentEscapeZone { get; private set; } // 플레이어가 들어가 있는 탈출 구역 (없으면 null)
     public void SetEscapeZone(Interactable_EscapeZone zone) => CurrentEscapeZone = zone;
 
     public bool IsWatching { get; private set; } // 손목시계를 보는 중 — 다른 행동을 하면 꺼짐
     [Tooltip("손목시계를 다 올리는 시간 (초) — 이 시간 뒤 시간 UI 표시 (CheckWatch_Start 길이)")]
     [SerializeField] private float WatchRaiseTime = 1.5f;
+    [Tooltip("시계 보는 중 카메라를 이만큼(도) 돌리면 그만 봄 — 그보다 작은 움직임은 무시")]
+    [SerializeField] private float WatchCancelTurnAngle = 15f;
+    private float WatchTurnAngle; // 시계 보는 동안 돌린 카메라 각도 합 (도)
     private Coroutine ShowWatchRoutine; // 팔을 다 올린 뒤 시간 UI 띄우기 (기다리는 중이 아니면 null)
 
     public InventoryData OpenedBox { get; private set; } // 지금 열어 둔 상자 칸 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
+    private ELootSoundType OpenedBoxSound;    // 열어 둔 상자의 여닫기 소리 종류 (닫는 소리용)
+    private Vector3        OpenedBoxPosition; // 열어 둔 상자 위치 (닫는 소리용)
     public InventoryComponent_Zombie OpenedZombie { get; private set; } // 지금 뒤지는 좀비 인벤토리 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
+    public Interactable_Hideout_WaterPurifier OpenedWaterPurifier { get; private set; } // 지금 열어 둔 정수기 (메뉴가 닫히면 null) — UI_Inventory가 읽어서 표시
     [Tooltip("은신처 설치 최대 거리 (m) — 카메라에서 바닥까지, 이보다 멀면 설치 칸을 고르지 않음")]
     [SerializeField] private float BuildRange = 8f; // 설치 최대 거리 (카메라 기준)
 
@@ -72,7 +81,13 @@ public class Mgr_PlayerController : MonoBehaviour
         if (canControl)
         {
             // 카메라 움직임
-            Mgr_Camera.Inst.CameraController.Rotate(Mgr_Input.Inst.Look);
+            if (IsWatching) // 시계 보는 중 — 돌리지 않고 각도만 모아서 많이 돌리면 시계 끄기
+            {
+                Vector2 look = Mgr_Input.Inst.Look;
+                WatchTurnAngle += new Vector2(look.x * Mgr_Camera.Inst.SensitivityX, look.y * Mgr_Camera.Inst.SensitivityY).magnitude;
+                if (WatchTurnAngle > WatchCancelTurnAngle) StopWatch();
+            }
+            else Mgr_Camera.Inst.CameraController.Rotate(Mgr_Input.Inst.Look);
 
             Character_Player.Inst.Movement.MoveInput    = Mgr_Input.Inst.Move;
             Character_Player.Inst.Movement.bJump        = Mgr_Input.Inst.Jump;
@@ -91,6 +106,8 @@ public class Mgr_PlayerController : MonoBehaviour
             Character_Player.Inst.Movement.bAim      = false;
             Character_Player.Inst.Movement.bRunInput = false;
         }
+
+        UpdateHold(); // 누르고 있기 상호작용 — 진행 · 취소
     }
 
 
@@ -141,6 +158,7 @@ public class Mgr_PlayerController : MonoBehaviour
         {
             case EPlayState.Play:
                 {
+                    if (Character_Player.Inst != null && Character_Player.Inst.IsFocusing) return; // 집중 중에는 열지 않음
                     Mgr_UI.Inst.OnInventory(true);
                     SetPlayState(EPlayState.UI);
                 }
@@ -210,13 +228,18 @@ public class Mgr_PlayerController : MonoBehaviour
     }
 
     // 상자 열기 — 열린 상자를 기억하고 메뉴 열기 (Interactable_Box/Interact에서 호출)
-    public void OpenBox(InventoryData box)
+    // sound · position : 여닫기 소리 종류 · 상자 위치
+    public void OpenBox(InventoryData box, ELootSoundType sound, Vector3 position)
     {
         if (PlayState != EPlayState.Play) return; // 메뉴를 열 수 있을 때만
 
         OpenedBox = box; // 메뉴보다 먼저 — UI_Inventory/Init이 읽어서 상자 칸 표시
         OnInventory();
-        if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 안 열렸으면 취소
+        if (PlayState != EPlayState.UI) { OpenedBox = null; return; } // 메뉴가 안 열렸으면 취소
+
+        OpenedBoxSound    = sound;
+        OpenedBoxPosition = position;
+        Mgr_Sound.Inst.PlayLoot(sound, true, position); // 여는 소리
     }
 
     // 좀비 뒤지기 — 뒤지는 좀비를 기억하고 메뉴 열기 (Interactable_Zombie/Interact에서 호출)
@@ -226,7 +249,19 @@ public class Mgr_PlayerController : MonoBehaviour
 
         OpenedZombie = zombie; // 메뉴보다 먼저 — UI_Inventory/Init이 읽어서 좀비 패널 표시
         OnInventory();
-        if (PlayState != EPlayState.UI) OpenedZombie = null; // 메뉴가 안 열렸으면 취소
+        if (PlayState != EPlayState.UI) { OpenedZombie = null; return; } // 메뉴가 안 열렸으면 취소
+
+        Mgr_Sound.Inst.PlayAt(ESoundType.CorpseSearch, zombie.transform.position); // 뒤지는 소리
+    }
+
+    // 정수기 열기 — 열린 정수기를 기억하고 메뉴 열기 (Interactable_Hideout_WaterPurifier/Interact에서 호출)
+    public void OpenWaterPurifier(Interactable_Hideout_WaterPurifier purifier)
+    {
+        if (PlayState != EPlayState.Play) return; // 메뉴를 열 수 있을 때만
+
+        OpenedWaterPurifier = purifier; // 메뉴보다 먼저 — UI_Inventory/Init이 읽어서 정수기 패널 표시
+        OnInventory();
+        if (PlayState != EPlayState.UI) OpenedWaterPurifier = null; // 메뉴가 안 열렸으면 취소
     }
 
     // 출격 지도 열기 — 지도 화면 표시 후 UI 상태 (닫기는 Tab · 닫기 버튼 → OnInventory, Interactable_Deploy/Interact에서 호출)
@@ -270,16 +305,30 @@ public class Mgr_PlayerController : MonoBehaviour
     }
 
     // 아이템 사용 — 사용 시작에 성공하면 메뉴 닫기, from은 아이템이 있는 칸 (UI_ContextMenu의 사용 버튼에서 호출, 상세보기는 freshness로 먹을 음식 지정)
-    public void UseItem(Item item, InventoryData from, float? freshness = null)
+    public void UseItem(Item item, InventoryData from, float? freshness = null, float? eatRatio = null)
     {
-        if (Character_Player.Inst.UseItem(item, from, freshness)) OnInventory();
+        // 나눠 먹는 음식 — 양을 아직 안 골랐으면 고르기 창 (확인하면 eatRatio로 다시 호출), 비었거나 필요 없으면 아래에서 이유 표시
+        if (eatRatio == null && item is Item_Food food && Character_Player.Inst.IsEatPartial(food))
+        {
+            float maxRatio  = food.GetFrontDurability() / food.MaxDurability;  // 남은 양
+            float needRatio = Character_Player.Inst.GetEatNeedRatio(food);     // 꽉 채우는 데 필요한 양
+            if (maxRatio > 0.01f && needRatio > 0.01f)
+            {
+                Mgr_UI.Inst.ShowEatAmountWindow(food, from, freshness, Mathf.Min(needRatio, maxRatio), maxRatio);
+                return;
+            }
+        }
+
+        if (Character_Player.Inst.UseItem(item, from, freshness, eatRatio)) OnInventory();
     }
 
     // 옷 수리 — 바로 회복 (메뉴 유지), 안 되면 이유 표시 (UI_ContextMenu 수리 버튼)
     public void RepairItem(Item item)
     {
         if (!Character_Player.Inst.InventoryComp.Repair(item, out string error)) { Mgr_UI.Inst.ShowSystemMessage(error); return; }
-        Mgr_UI.Inst.ShowSystemMessage($"{item.Name} 수리 — 내구도 {((Item_Armor)item).Durability:0} / {((Item_Armor)item).MaxDurability:0}");
+        float durability    = item is Item_Weapon weapon ? weapon.Durability    : ((Item_Armor)item).Durability;    // 옷 · 무기
+        float maxDurability = item is Item_Weapon w      ? w.MaxDurability      : ((Item_Armor)item).MaxDurability;
+        Mgr_UI.Inst.ShowSystemMessage($"{item.Name} 수리 — 내구도 {durability:0} / {maxDurability:0}");
         Mgr_Game.Inst.AutoSave(); // 은신처면 저장
     }
 
@@ -348,6 +397,7 @@ public class Mgr_PlayerController : MonoBehaviour
         {
             //Debug.Log(FocusedInteractable.gameObject.name);
 
+            if (FocusedInteractable.HoldTime > 0f) { HoldTarget = FocusedInteractable; HoldTimer = 0f; return; } // 누르고 있기 — UpdateHold가 진행
             FocusedInteractable.Interact();
         }
     }
@@ -394,6 +444,7 @@ public class Mgr_PlayerController : MonoBehaviour
         }
 
         IsWatching = true;
+        WatchTurnAngle = 0f;
         Character_Player.Inst.Animator.PlayWatch();
         ShowWatchRoutine = StartCoroutine(C_ShowWatch());
     }
@@ -438,7 +489,9 @@ public class Mgr_PlayerController : MonoBehaviour
         if (PlayState != EPlayState.Play) StopWatch(); // 메뉴 · 잡힘 · 사망 등 — 시계 끄기
         Mgr_Camera.Inst.SetCursorLock(PlayState != EPlayState.UI);
         if (PlayState != EPlayState.UI) OpenedZombie = null; // 메뉴가 닫히면 뒤지던 좀비도 닫힘
-        if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 닫히면 열린 상자도 닫힘    }
+        if (PlayState != EPlayState.UI && OpenedBox != null) Mgr_Sound.Inst.PlayLoot(OpenedBoxSound, false, OpenedBoxPosition); // 닫는 소리
+        if (PlayState != EPlayState.UI) OpenedBox = null; // 메뉴가 닫히면 열린 상자도 닫힘
+        if (PlayState != EPlayState.UI) OpenedWaterPurifier = null; // 메뉴가 닫히면 열린 정수기도 닫힘
     }
     #endregion
 
@@ -472,6 +525,19 @@ public class Mgr_PlayerController : MonoBehaviour
         return Vector3.Distance(ray.origin, Character_Player.Inst.CameraTarget.position) + InteractRange;
     }
 
+    // 막는 콜라이더까지 가장 가까운 거리 — 트리거 · 플레이어 몸 제외, 없으면 무한대
+    private float GetBlockDistance(RaycastHit[] hits)
+    {
+        Transform player = Character_Player.Inst.transform;
+        float dist = float.MaxValue;
+        foreach (RaycastHit hitInfo in hits)
+        {
+            if (hitInfo.collider.isTrigger || hitInfo.collider.transform.IsChildOf(player)) continue;
+            if (hitInfo.distance < dist) dist = hitInfo.distance;
+        }
+        return dist;
+    }
+
     // 시야 상태 갱신 + 레이캐스트 포커스 탐색
     private void UpdateInteractables()
     {
@@ -486,11 +552,15 @@ public class Mgr_PlayerController : MonoBehaviour
         float minDist = float.MaxValue;
         Vector3 origin = Character_Player.Inst.CameraTarget.position; // 거리 기준 (Player/CameraTarget)
 
-        foreach (RaycastHit hitInfo in Physics.RaycastAll(ray, GetInteractRayLength(ray)))
+        RaycastHit[] hits = Physics.RaycastAll(ray, GetInteractRayLength(ray));
+        float blockDist = GetBlockDistance(hits); // 벽 등 막는 콜라이더까지 거리
+
+        foreach (RaycastHit hitInfo in hits)
         {
             Interactable interactable = hitInfo.collider.GetComponentInParent<Interactable>();
             if (interactable == null || !interactable.CanInteract) continue;
             if ((hitInfo.point - origin).magnitude > InteractRange) continue; // CameraTarget에서 너무 멂
+            if (hitInfo.distance > blockDist + InteractBlockTolerance) continue; // 벽 너머
             if (hitInfo.distance >= minDist) continue;
 
             minDist = hitInfo.distance;
@@ -506,6 +576,32 @@ public class Mgr_PlayerController : MonoBehaviour
             FocusedInteractable = hit;
             if (FocusedInteractable != null) FocusedInteractable.OnFocus();
         }
+    }
+
+    // 누르고 있기 상호작용 — 시간이 다 차면 Interact, F를 떼거나 · 대상이 바뀌거나 · Play가 아니면 취소
+    private void UpdateHold()
+    {
+        if (HoldTarget == null) { if (HoldTimer > 0f) CancelHold(); return; } // 대상이 사라짐
+
+        bool keep = Mgr_Game.Inst.GameState == EGameState.Play && PlayState == EPlayState.Play && Mgr_Input.Inst.Interact
+                 && FocusedInteractable == HoldTarget && HoldTarget.CanInteract && HoldTarget.HoldTime > 0f;
+        if (!keep) { CancelHold(); return; }
+
+        HoldTimer += Time.deltaTime;
+        Mgr_UI.Inst.SetInteractProgress(HoldTimer / HoldTarget.HoldTime);
+        if (HoldTimer < HoldTarget.HoldTime) return;
+
+        Interactable target = HoldTarget;
+        CancelHold(); // 진행 표시 지우기
+        target.Interact();
+    }
+
+    // 누르고 있기 취소 — 진행 표시 지움
+    private void CancelHold()
+    {
+        HoldTarget = null;
+        HoldTimer  = 0f;
+        Mgr_UI.Inst.SetInteractProgress(0f);
     }
 
     #endregion

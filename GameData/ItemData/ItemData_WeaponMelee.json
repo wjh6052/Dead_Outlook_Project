@@ -16,7 +16,10 @@
             "WeaponMeleeType": "TwoHand_Blunt",
             "HandType": "TwoHand",
             "Damage": 20.0,
-            "AttackSpeed": 1.0
+            "AttackSpeed": 1.0,
+            "MaxDurability": 120.0,
+            "RepairAmount": 35.0,
+            "HitSoundType": "Axe"
         },
         {
             "ItemType": "WeaponMelee",
@@ -34,7 +37,10 @@
             "WeaponMeleeType": "TwoHand_Blunt",
             "HandType": "TwoHand",
             "Damage": 12.0,
-            "AttackSpeed": 1.2999999523162842
+            "AttackSpeed": 1.2999999523162842,
+            "MaxDurability": 80.0,
+            "RepairAmount": 25.0,
+            "HitSoundType": "Wood"
         },
         {
             "ItemType": "WeaponMelee",
@@ -52,7 +58,10 @@
             "WeaponMeleeType": "TwoHand_Blunt",
             "HandType": "TwoHand",
             "Damage": 18.0,
-            "AttackSpeed": 1.2000000476837159
+            "AttackSpeed": 1.2000000476837159,
+            "MaxDurability": 200.0,
+            "RepairAmount": 60.0,
+            "HitSoundType": "Metal_Heavy"
         },
         {
             "ItemType": "WeaponMelee",
@@ -70,7 +79,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 6.0,
-            "AttackSpeed": 2.0
+            "AttackSpeed": 2.0,
+            "MaxDurability": 50.0,
+            "RepairAmount": 15.0,
+            "HitSoundType": "Plastic"
         },
         {
             "ItemType": "WeaponMelee",
@@ -88,7 +100,10 @@
             "WeaponMeleeType": "TwoHand_Blunt",
             "HandType": "TwoHand",
             "Damage": 12.0,
-            "AttackSpeed": 1.600000023841858
+            "AttackSpeed": 1.600000023841858,
+            "MaxDurability": 60.0,
+            "RepairAmount": 20.0,
+            "HitSoundType": "Metal_Rod"
         },
         {
             "ItemType": "WeaponMelee",
@@ -106,7 +121,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 10.0,
-            "AttackSpeed": 2.0
+            "AttackSpeed": 2.0,
+            "MaxDurability": 150.0,
+            "RepairAmount": 45.0,
+            "HitSoundType": "Metal_Tool"
         },
         {
             "ItemType": "WeaponMelee",
@@ -124,7 +142,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 10.0,
-            "AttackSpeed": 1.600000023841858
+            "AttackSpeed": 1.600000023841858,
+            "MaxDurability": 60.0,
+            "RepairAmount": 20.0,
+            "HitSoundType": "Saw"
         },
         {
             "ItemType": "WeaponMelee",
@@ -142,7 +163,10 @@
             "WeaponMeleeType": "Knife",
             "HandType": "OneHand",
             "Damage": 8.0,
-            "AttackSpeed": 2.0999999046325685
+            "AttackSpeed": 2.0999999046325685,
+            "MaxDurability": 70.0,
+            "RepairAmount": 20.0,
+            "HitSoundType": "Stab"
         },
         {
             "ItemType": "WeaponMelee",
@@ -160,7 +184,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 11.0,
-            "AttackSpeed": 1.899999976158142
+            "AttackSpeed": 1.899999976158142,
+            "MaxDurability": 120.0,
+            "RepairAmount": 35.0,
+            "HitSoundType": "Metal_Rod"
         },
         {
             "ItemType": "WeaponMelee",
@@ -178,7 +205,10 @@
             "WeaponMeleeType": "Knife",
             "HandType": "OneHand",
             "Damage": 7.0,
-            "AttackSpeed": 2.4000000953674318
+            "AttackSpeed": 2.4000000953674318,
+            "MaxDurability": 80.0,
+            "RepairAmount": 25.0,
+            "HitSoundType": "Stab"
         },
         {
             "ItemType": "WeaponMelee",
@@ -196,7 +226,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 6.0,
-            "AttackSpeed": 2.200000047683716
+            "AttackSpeed": 2.200000047683716,
+            "MaxDurability": 40.0,
+            "RepairAmount": 10.0,
+            "HitSoundType": "Plastic"
         },
         {
             "ItemType": "WeaponMelee",
@@ -214,7 +247,10 @@
             "WeaponMeleeType": "Knife",
             "HandType": "OneHand",
             "Damage": 6.0,
-            "AttackSpeed": 2.5999999046325685
+            "AttackSpeed": 2.5999999046325685,
+            "MaxDurability": 30.0,
+            "RepairAmount": 10.0,
+            "HitSoundType": "Stab"
         },
         {
             "ItemType": "WeaponMelee",
@@ -232,7 +268,10 @@
             "WeaponMeleeType": "Blunt_Weapon",
             "HandType": "OneHand",
             "Damage": 13.0,
-            "AttackSpeed": 1.399999976158142
+            "AttackSpeed": 1.399999976158142,
+            "MaxDurability": 180.0,
+            "RepairAmount": 55.0,
+            "HitSoundType": "Metal_Tool"
         }
     ]
 }

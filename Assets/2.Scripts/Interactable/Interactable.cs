@@ -27,6 +27,7 @@ public class Interactable : MonoBehaviour
     }
 
     public virtual bool CanInteract => !IsDisabled; // 상호작용 가능 여부 — 자식이 조건을 덧붙일 수 있음
+    public virtual float HoldTime => 0f; // F를 누르고 있어야 하는 시간 (초, 0 = 누르면 바로)
 
     List<Outline> OutlineComps = new List<Outline>(); // 외각선 컴포넌트 목록
     public bool IsInView { get; private set; } // 현재 카메라 시야에 들어와 있는지 여부
@@ -86,7 +87,8 @@ public class Interactable : MonoBehaviour
         foreach (Renderer mr in GetComponentsInChildren<Renderer>())
         {
             if (!(mr is MeshRenderer) && !(mr is SkinnedMeshRenderer)) continue; // 뼈로 움직이는 메쉬(좀비)도 포함
-            Outline outline = mr.gameObject.AddComponent<Outline>();
+            Outline outline = mr.GetComponent<Outline>(); // 겹친 Interactable이 먼저 붙인 외곽선은 같이 씀
+            if (outline == null) outline = mr.gameObject.AddComponent<Outline>();
             outline.OutlineMode  = Outline.Mode.OutlineVisible;
             outline.OutlineColor = Color.white;
             outline.OutlineWidth = 3f;

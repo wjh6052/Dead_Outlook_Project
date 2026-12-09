@@ -13,7 +13,8 @@ public enum EEquipSlotType
     Top,    // 상의
     Bottom, // 하의
     Shoes,  // 신발
-    Wrist   // 손목 (시계)
+    Wrist,  // 손목 (시계)
+    Throwable // 던지는 아이템 (4번 키, 오른손) — 세이브 번호 유지를 위해 맨 끝
 }
 
 // 인벤토리 공통 부모 — 가방 · 옷 칸, 장착 판단 · 이동, 몸에 옷 · 가방 표시 (플레이어 InventoryComponent_Player · 좀비 InventoryComponent_Zombie, 주머니는 입은 옷에서)
@@ -121,6 +122,9 @@ public abstract class InventoryComponent : MonoBehaviour
 
             if (item.InnerInventory != null) Mgr_Item.Inst.LoadItems(item.InnerInventory, equip.Contents);
             if (item is Item_Armor armor) armor.LoadDurability(equip.Durability); // 옷이면 내구도
+            if (item is Item_Weapon weapon) weapon.LoadDurability(equip.Durability); // 무기면 내구도
+            if (item is Item_Throwable throwable) throwable.LoadThrowCounts(equip.Durability); // 던지는 아이템이면 던진 횟수
+            item.SetHidden(equip.IsHidden); // 탐색 전 여부
             SetEquip(GetLoadSlot(equip.Slot, item), item);
         }
     }
@@ -156,11 +160,13 @@ public abstract class InventoryComponent : MonoBehaviour
     #region 장착 — 판단 · 이동
 
     // 맞는 장착 칸이 비었으면 장착 — 조끼 · 가방 · 한손 무기(오른쪽 → 왼쪽 허리) · 양손 무기(등), 장착하면 true
+    // 묶음은 1개만 장착하고 false — 남은 묶음은 부르는 쪽에서 (TryAddItem)
     public bool TryEquip(Item item)
     {
         foreach (EEquipSlotType slot in System.Enum.GetValues(typeof(EEquipSlotType))) // 조끼 → 가방 → 오른쪽 허리 → 왼쪽 허리 → 등
         {
             if (!CanEquip(slot, item)) continue;
+            if (item.Amount > 1) { SetEquip(slot, SplitOne(item)); return false; } // 장착 칸은 1개만
             SetEquip(slot, item);
             return true;
         }
@@ -213,9 +219,19 @@ public abstract class InventoryComponent : MonoBehaviour
     {
         if (!CanEquip(slot, item)) return false;
 
+        if (item.Amount > 1) { SetEquip(slot, SplitOne(item)); return true; } // 장착 칸은 1개만 — 남은 묶음은 원래 칸에
         from?.RemoveItem(item);
         SetEquip(slot, item);
         return true;
+    }
+
+    // 묶음에서 1개 떼기 — 개당 값(던진 횟수 등)도 같이 옮김
+    private Item SplitOne(Item item)
+    {
+        Item one = item.Copy();
+        one.SetAmount(0);
+        item.MoveAmountTo(one, 1);
+        return one;
     }
 
     // 장착 칸끼리 옮기기 (예: 오른쪽 허리 → 왼쪽 허리) — 옮기면 true · from이 있으면 다른 인벤토리의 장착 칸에서 (좀비 ↔ 플레이어)
@@ -223,12 +239,24 @@ public abstract class InventoryComponent : MonoBehaviour
     {
         if (from == null) from = this;
         Item item = from.GetEquip(fromSlot);
-        if (!CanEquip(toSlot, item)) return false;
+        if (!CanEquip(toSlot, item))
+        {
+            if (!CanSwapEquip(fromSlot, toSlot, from)) return false;
+
+            // 두 칸 서로 바꾸기
+            Item toItem = GetEquip(toSlot);
+            SetEquip(fromSlot, toItem);
+            SetEquip(toSlot, item);
+            return true;
+        }
 
         from.SetEquip(fromSlot, null);
         SetEquip(toSlot, item);
         return true;
     }
+
+    // 두 장착 칸의 아이템을 서로 바꿀 수 있는지 — 기본은 불가, 자식이 칸을 정함 (플레이어는 양쪽 허리)
+    public virtual bool CanSwapEquip(EEquipSlotType fromSlot, EEquipSlotType toSlot, InventoryComponent from) => false;
 
     // 장착 해제 후 to 칸 (x, y)에 놓기 — 배치 · 가방 안에 넣기 (InventoryData/DropItemAt), 놓으면 true
     public bool UnequipDrop(EEquipSlotType slot, InventoryData to, int x, int y, bool rotated)
@@ -294,12 +322,15 @@ public abstract class InventoryComponent : MonoBehaviour
     {
         if (MeshComp == null || MeshComp.BodyMesh == null) return; // 몸 메쉬 없음 — 데이터 장착만
 
-        EquipItem_Armor armor = SpawnArmorOnBody(item, MeshComp.BodyMesh, OriginalBodyMesh, gameObject);
+        EquipItem_Armor armor = SpawnArmorOnBody(item, MeshComp.BodyMesh, OriginalBodyMesh, gameObject, UseClothCollision);
         if (armor != null) ArmorObjects[slot] = armor;
     }
 
+    // 입은 옷에 실행 중 옷-몸 접촉 계산을 붙일지 — 매 프레임 계산이라 무거움 (좀비는 끔)
+    protected virtual bool UseClothCollision => true;
+
     // 착용용 프리팹(_Worn)을 몸 뼈에 연결해 생성 — 입는 메쉬가 없거나 뼈가 안 맞으면 null (캐릭터 선택 미리보기도 사용)
-    public static EquipItem_Armor SpawnArmorOnBody(Item_Armor item, SkinnedMeshRenderer body, Mesh originalBody, GameObject owner)
+    public static EquipItem_Armor SpawnArmorOnBody(Item_Armor item, SkinnedMeshRenderer body, Mesh originalBody, GameObject owner, bool useClothCollision = true)
     {
         // 입는 메쉬가 없는 옷 — 데이터 장착은 유지하고 몸에 보이는 오브젝트만 생략
         GameObject      wornPrefab  = item is Item_Armor armorItem ? armorItem.WornPrefab : null; // 착용용 프리팹 (_Worn)
@@ -315,7 +346,7 @@ public abstract class InventoryComponent : MonoBehaviour
 
         armor.InitEquip(item, owner); // 줍기 · 물리 · 충돌 비활성화
         armor.AttachToSocket(body.transform.parent);
-        if (!armor.BindToBody(body, originalBody))
+        if (!armor.BindToBody(body, originalBody, useClothCollision))
         {
             Destroy(armor.gameObject); // 뼈가 맞지 않음 — 데이터 장착은 유지
             return null;

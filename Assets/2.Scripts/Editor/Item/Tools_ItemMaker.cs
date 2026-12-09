@@ -41,6 +41,7 @@ public class Tools_ItemMaker : EditorWindow
     private const int    PopupResolution  = 1024; // 해상도 드롭다운 기본 최대값
     private const float  ScrollZoomRate   = 0.01f; // 휠 거리 변화 비율 (한 칸 = 현재 거리의 약 3%)
     private const string ObjPath         = "Assets/1.Assets/Obj/Item"; // 아이템 원본 모델 폴더
+    private const string MeshPrefabRoot  = "Assets/4.Prefab/Item"; // 종류별 아이템 원본 프리팹 폴더
     private const string GamePrefabPath  = "Assets/Resources/Prefab/"; // 게임에서 쓰는 프리팹 폴더 (메쉬 원본으로 보지 않음)
 
     private string SaveFolder => GetIconFolder(); // 아이콘 저장 폴더 — 아이템 프리팹과 같은 폴더
@@ -613,7 +614,6 @@ public class Tools_ItemMaker : EditorWindow
         switch (_itemType)
         {
             case EItemType.WeaponMelee:
-            case EItemType.WeaponRanged:
             case EItemType.Throwable:
             case EItemType.Armor:
                 return true;
@@ -988,7 +988,7 @@ public class Tools_ItemMaker : EditorWindow
         if (SelectedItem == null) return ""; // 직접 입력은 타입을 확인할 수 없어 이동 안 함
 
         string path = AssetDatabase.GetAssetPath(_prefab);
-        if (path.StartsWith(ObjPath + "/")) return "";
+        if (path.StartsWith(ObjPath + "/") || path.StartsWith(MeshPrefabRoot + "/")) return "";
 
         string modelName = ToItemName(Path.GetFileNameWithoutExtension(path)); // 폴더 · 파일 이름의 띄어쓰기를 _로
         return $"{GetTypeFolder()}/{modelName}/{modelName}{Path.GetExtension(path)}";
@@ -999,9 +999,10 @@ public class Tools_ItemMaker : EditorWindow
     {
         folderType = "";
         string path = AssetDatabase.GetAssetPath(_prefab);
-        if (!path.StartsWith(ObjPath + "/")) return false;
+        string root = path.StartsWith(MeshPrefabRoot + "/") ? MeshPrefabRoot : ObjPath;
+        if (!path.StartsWith(root + "/")) return false;
 
-        string[] parts = path.Substring(ObjPath.Length + 1).Split('/');
+        string[] parts = path.Substring(root.Length + 1).Split('/');
         if (!System.Enum.TryParse(parts[0], out EItemType modelType)) return false; // 타입 폴더가 아님
 
         if (modelType != _itemType)
@@ -1370,7 +1371,6 @@ public class Tools_ItemMaker : EditorWindow
                 root.AddComponent<EquipItem_Weapon_Melee>();
                 AddWeaponPoints(root);
                 break;
-            case EItemType.WeaponRanged:
             case EItemType.Throwable: // 오른쪽 허리 칸 · 오른손 — 무기처럼 그립 · 홀스터 포인트
                 root.AddComponent<EquipItem_Weapon>();
                 AddWeaponPoints(root);
@@ -1874,7 +1874,7 @@ public class Tools_ItemMaker : EditorWindow
         List<string> fixes = new List<string>();
         if (!IsAttachItem()) return fixes;
 
-        if (_itemType != EItemType.WeaponMelee && _itemType != EItemType.WeaponRanged)
+        if (_itemType != EItemType.WeaponMelee)
         {
             if (needsCheck) fixes.Add(_itemType == EItemType.Armor ? "몸에 맞는 위치 · 크기" : "몸에 붙는 위치 (프리팹 원점)");
             return fixes;

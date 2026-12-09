@@ -151,17 +151,78 @@ MonoBehaviour:
   Mixer: {fileID: 24100000, guid: 62e796c58532fd24cbedd7de51d6238f, type: 2}
   SFXGroup: {fileID: 6772504419049714512, guid: 62e796c58532fd24cbedd7de51d6238f, type: 2}
   ThrowSound:
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: 315f50ef4316c4843af3b12895beafac, type: 3}
+    - {fileID: 8300000, guid: 95c61a829885dd74f852a7e1f4ebb28a, type: 3}
+    - {fileID: 8300000, guid: f316e33b58f4a5f489a038d79f73981d, type: 3}
     Volume: 0.6
     MaxDistance: 10
   GlassBreakSound:
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: 1e76f130d5bd8a04482d132489162a88, type: 3}
+    - {fileID: 8300000, guid: 8becdfb906b0ecc44aafadc820bf24d6, type: 3}
+    - {fileID: 8300000, guid: 0ba243ca418fabb4ba3036e4e4d706c6, type: 3}
     Volume: 1
     MaxDistance: 30
   PlayerHurtSound:
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: e466d880e966a8a418e3665956a79a90, type: 3}
+    - {fileID: 8300000, guid: d745eb5e68fa99a49a6795025ddb86eb, type: 3}
+    - {fileID: 8300000, guid: a80a583af65f23545be8d49e016f0acb, type: 3}
     Volume: 0.8
     MaxDistance: 15
+  PlayerHurtVoices:
+  - Character: 1
+    Clips:
+    - {fileID: 8300000, guid: e3663f7d3ddb2274ab4131f2740541a5, type: 3}
+    - {fileID: 8300000, guid: 61db90545dce02c479bbb32eb900f367, type: 3}
+    - {fileID: 8300000, guid: 151c12e5024d0cb4e91a649bd3a4714f, type: 3}
+  - Character: 2
+    Clips:
+    - {fileID: 8300000, guid: e466d880e966a8a418e3665956a79a90, type: 3}
+    - {fileID: 8300000, guid: d745eb5e68fa99a49a6795025ddb86eb, type: 3}
+    - {fileID: 8300000, guid: a80a583af65f23545be8d49e016f0acb, type: 3}
+  PlayerDeathVoices:
+  - Character: 1
+    Clips:
+    - {fileID: 8300000, guid: d0ded47bcf6aaa2488a89d1fb208a94d, type: 3}
+    - {fileID: 8300000, guid: caf9b3265dd8b004bb2888c3d7054f20, type: 3}
+    - {fileID: 8300000, guid: 8758122c74efc9c478fa0442fd685420, type: 3}
+  PushSound:
+    Clips:
+    - {fileID: 8300000, guid: a456be67bea47de4ea16c3ac47fd9197, type: 3}
+    - {fileID: 8300000, guid: f3e7343659165d944b425da77ac32202, type: 3}
+    - {fileID: 8300000, guid: 6595b33357d4d8748bc389ec2ec00e73, type: 3}
+    Volume: 0.8
+    MaxDistance: 15
+  PlayerEffortVoices:
+  - Character: 1
+    Clips:
+    - {fileID: 8300000, guid: e730e4bf08c0f604e9c41a387e48dfa6, type: 3}
+    - {fileID: 8300000, guid: b425227530f8f9d40a35da392f21749f, type: 3}
+    - {fileID: 8300000, guid: c04988357c887d346aa5c84720529e15, type: 3}
+    - {fileID: 8300000, guid: 8b775063142781d4fb2ef5dad9961262, type: 3}
+  - Character: 2
+    Clips:
+    - {fileID: 8300000, guid: 081d4dea868f02541b0b635e9575c77b, type: 3}
+    - {fileID: 8300000, guid: 53ac74f63b6f49344a003cd1be632d8f, type: 3}
+    - {fileID: 8300000, guid: 524c2cf98d1490e439b81b9192f929d3, type: 3}
+    - {fileID: 8300000, guid: 81046698eab38e640920dd0a777df559, type: 3}
+  StruggleSound:
+    Clips:
+    - {fileID: 8300000, guid: 71149592697d28a4ea7c022ba5191ec8, type: 3}
+    - {fileID: 8300000, guid: 20e4379c01f8b0b43966f2be615f2d92, type: 3}
+    - {fileID: 8300000, guid: 5f5b1a54badac714fbb107423830ff68, type: 3}
+    - {fileID: 8300000, guid: 5b78a74d8a604af4f998afbd3b455730, type: 3}
+    Volume: 0.8
+    MaxDistance: 15
+  PlayerStruggleVoices:
+  - Character: 1
+    Clips:
+    - {fileID: 8300000, guid: fc8d14e6849b8d24bbce02dd4d503088, type: 3}
+    - {fileID: 8300000, guid: 506fe7c9b49ce984f9d1761692e3ba31, type: 3}
+    - {fileID: 8300000, guid: 60a9e97c2b65cb84496726900d3c88c9, type: 3}
+    - {fileID: 8300000, guid: ef0ca092700de964b95295d85b1dc4bb, type: 3}
   KnifeStabSound:
     Clips:
     - {fileID: 8300000, guid: 1be3a83b6274c7a498754cb57d98bec1, type: 3}
@@ -172,6 +233,333 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 5c7b250a9863c78408c53e6089341781, type: 3}
     Volume: 0.8
     MaxDistance: 10
+  BodyFallSound:
+    Clips:
+    - {fileID: 8300000, guid: 8ae01915674101340b9ea6565d8bb8d1, type: 3}
+    - {fileID: 8300000, guid: 2290e853261911b42b768607d4c5b81f, type: 3}
+    - {fileID: 8300000, guid: ee679291f9c28da4a8cc77771272a5a4, type: 3}
+    - {fileID: 8300000, guid: 0e20626bc54f2c046824c87d88f96143, type: 3}
+    Volume: 0.8
+    MaxDistance: 15
+  CorpseSearchSound:
+    Clips:
+    - {fileID: 8300000, guid: 7726b2ce256908741a2237a4000ef3b7, type: 3}
+    - {fileID: 8300000, guid: 40122650f78a71141ac56658a54d25ce, type: 3}
+    - {fileID: 8300000, guid: 69ece9ba06d4bb246a046793abe92057, type: 3}
+    - {fileID: 8300000, guid: 80fb3cb2cafa9bb4babcc03614081c73, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  HideoutDoorOpenSound:
+    Clips:
+    - {fileID: 8300000, guid: a6e555762a397724d8b795020233b379, type: 3}
+    - {fileID: 8300000, guid: 1884eefca43a5ca4fbc33ba7ccde87e2, type: 3}
+    - {fileID: 8300000, guid: 92292ff065208b64393e4fedfdecd0c4, type: 3}
+    - {fileID: 8300000, guid: 3c535041d237fcd4ca39c954e2ae44a2, type: 3}
+    Volume: 0.8
+    MaxDistance: 0
+  HideoutDoorCloseSound:
+    Clips:
+    - {fileID: 8300000, guid: f0c0dd0639c70304e8a07b2faadcb057, type: 3}
+    - {fileID: 8300000, guid: c08a39c42a62ba7498b2971bc536aaac, type: 3}
+    - {fileID: 8300000, guid: 92acb9de51466ee4ab413b18df89cdb6, type: 3}
+    - {fileID: 8300000, guid: dc25e8997cb48a54ea80d376231eb7c4, type: 3}
+    Volume: 0.8
+    MaxDistance: 0
+  FoodWrapperSound:
+    Clips:
+    - {fileID: 8300000, guid: e1dc9bb88f0427f469f4b55f0e39d61d, type: 3}
+    - {fileID: 8300000, guid: f05a2145aa6431e4b9152c21d018783e, type: 3}
+    - {fileID: 8300000, guid: 14047a34b37465840b38e35ddb8d8e06, type: 3}
+    - {fileID: 8300000, guid: fc56d87463dca9f4cac6b6679273a502, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  EatSound:
+    Clips:
+    - {fileID: 8300000, guid: 286fb977539d114459894786d0e27e66, type: 3}
+    - {fileID: 8300000, guid: 1e0ec390ae40dea4f987e5f826d2094c, type: 3}
+    - {fileID: 8300000, guid: f2f3f6cf7cd5ee74cb97ee1b0d2e8ddd, type: 3}
+    - {fileID: 8300000, guid: a93df522537739e49a63d36f736bc908, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  DrinkSound:
+    Clips:
+    - {fileID: 8300000, guid: b2ee66d29a611a64793898361a75cf49, type: 3}
+    - {fileID: 8300000, guid: b7bd517869a12d0429eebbaff3b79940, type: 3}
+    - {fileID: 8300000, guid: 9cfaa3b0c84659a47b40e4e60d00c392, type: 3}
+    - {fileID: 8300000, guid: 303c0a766eadcd34d83e5b54fed23120, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  BandageSound:
+    Clips:
+    - {fileID: 8300000, guid: e1d8a7468c18ec845b074f3df0fff023, type: 3}
+    - {fileID: 8300000, guid: 3f237ea866c2e2d4cb9ceeff39cbd794, type: 3}
+    - {fileID: 8300000, guid: ea7af8c58d1799b4baecf61cba70f683, type: 3}
+    - {fileID: 8300000, guid: 68065b049b1d66c4795fbef768004d53, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  PillSound:
+    Clips:
+    - {fileID: 8300000, guid: b539482acc1ca664f80daba553f22b1f, type: 3}
+    - {fileID: 8300000, guid: 40761e1258435834eb8a1a51327a5003, type: 3}
+    - {fileID: 8300000, guid: d64e0ae45e9289e4eb2a14747df92e5f, type: 3}
+    - {fileID: 8300000, guid: 9ff4343f74fd2e447ad009867f3f19a2, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  LieBedSound:
+    Clips:
+    - {fileID: 8300000, guid: dedb1620acaca584088971992709e0ad, type: 3}
+    - {fileID: 8300000, guid: 8694f030e760a0a42aba305f80a6006a, type: 3}
+    - {fileID: 8300000, guid: a0543d4a7caeb6443854036ded767e82, type: 3}
+    - {fileID: 8300000, guid: 0d7af59ddb823eb4596497a8a0a2a061, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  LieSleepingBagSound:
+    Clips:
+    - {fileID: 8300000, guid: 9e9a17df3dee6c34386973dbdace0317, type: 3}
+    - {fileID: 8300000, guid: ba37ee4f286b95843b87b2a39f2be2ae, type: 3}
+    - {fileID: 8300000, guid: 6ff3c4a4577c3c044b9ea9540f007b07, type: 3}
+    - {fileID: 8300000, guid: a9b1be6b1abd4704199174acc0101b9d, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  FurnitureInstallSound:
+    Clips:
+    - {fileID: 8300000, guid: 1554b3bd39e62e946adfe00c16bb8fa6, type: 3}
+    - {fileID: 8300000, guid: 3ec61c535682c294ebd31c3234ca4b99, type: 3}
+    - {fileID: 8300000, guid: 9fde9a7cf8394904eb8b98fa3b133543, type: 3}
+    - {fileID: 8300000, guid: 168930d04a9191940b537013401147a8, type: 3}
+    Volume: 0.8
+    MaxDistance: 15
+  FurnitureDemolishSound:
+    Clips:
+    - {fileID: 8300000, guid: 9ddbad6299fe5cf4aa0c4cf315d4d316, type: 3}
+    - {fileID: 8300000, guid: 1c850989baf0e9141a7b717edfa3dc11, type: 3}
+    - {fileID: 8300000, guid: 8156e49308506f5468454d3d908362d3, type: 3}
+    - {fileID: 8300000, guid: 514e7f18b4b4563409bbf4eeef6d9b31, type: 3}
+    Volume: 0.8
+    MaxDistance: 15
+  SleepingBagInstallSound:
+    Clips:
+    - {fileID: 8300000, guid: 22332a5a7fced3e44a1ade56452e914f, type: 3}
+    - {fileID: 8300000, guid: 51e26ea0779047649b2e2da35b5371e9, type: 3}
+    - {fileID: 8300000, guid: 359a6cdaaffc7d642aaffdc39126915a, type: 3}
+    - {fileID: 8300000, guid: 8b9bbc270a8c6a64190299e98884d724, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  SleepingBagDemolishSound:
+    Clips:
+    - {fileID: 8300000, guid: f8a1b306b5a89aa4cbe1dc125ffc2fb3, type: 3}
+    - {fileID: 8300000, guid: ceb1c12c3a975874c8518dcb8433132f, type: 3}
+    - {fileID: 8300000, guid: b61e5aac40df7e74192c5df19de6a5b3, type: 3}
+    - {fileID: 8300000, guid: d3005f634d8bf6f4386cc4a9350e66d6, type: 3}
+    Volume: 0.8
+    MaxDistance: 10
+  DoorBangSound:
+    Clips:
+    - {fileID: 8300000, guid: c5e9a2be34283444b94208adb20e3ce9, type: 3}
+    - {fileID: 8300000, guid: 951bb029222271d419704b2cce7e6e77, type: 3}
+    - {fileID: 8300000, guid: 7a51706ca0faaf942b75f83290ddfb6a, type: 3}
+    - {fileID: 8300000, guid: 6a3ea68d207db4b4cbb6912c41b2442d, type: 3}
+    Volume: 0.8
+    MaxDistance: 20
+  DoorBreakSound:
+    Clips:
+    - {fileID: 8300000, guid: 5eaa623f75977a84d8f672c7f5b831b2, type: 3}
+    - {fileID: 8300000, guid: e1588438a5600c24999a09f253bcfddd, type: 3}
+    - {fileID: 8300000, guid: c0b05d9d42f47c742af0f3d5b8f44a9b, type: 3}
+    - {fileID: 8300000, guid: aafe05bc097167645adcd9ddeadb8620, type: 3}
+    Volume: 1
+    MaxDistance: 30
+  GlassDoorBangSound:
+    Clips:
+    - {fileID: 8300000, guid: 0e382331125cf294594fe11a27d1ed3a, type: 3}
+    - {fileID: 8300000, guid: 93944117f35dd2f49ac90373329c99d8, type: 3}
+    - {fileID: 8300000, guid: 1f66af4b0a444694d834a418508260d1, type: 3}
+    - {fileID: 8300000, guid: 313bba421008462489b880bbb4354261, type: 3}
+    Volume: 0.8
+    MaxDistance: 20
+  GlassDoorBreakSound:
+    Clips:
+    - {fileID: 8300000, guid: b6ee47a831641e04d8ed7335c7c8e976, type: 3}
+    - {fileID: 8300000, guid: 7b92fcd3a868c2a40a121c30a6638e81, type: 3}
+    - {fileID: 8300000, guid: 474a567255889d04a88fb1c851dbac4e, type: 3}
+    - {fileID: 8300000, guid: 49d4a5885c1b3b0479d93385b823d0e2, type: 3}
+    Volume: 1
+    MaxDistance: 30
+  LootSounds:
+  - Type: 0
+    Open:
+    - {fileID: 8300000, guid: a62ae4ee48273884c8a8fa0f4c45a2c2, type: 3}
+    - {fileID: 8300000, guid: 052a505e40eaa6048a802b75f0edb2fe, type: 3}
+    - {fileID: 8300000, guid: 27808e787fea864419aec01c3e619103, type: 3}
+    - {fileID: 8300000, guid: 4c346ce3a754e8a46914b16cca8dd49b, type: 3}
+    Close:
+    - {fileID: 8300000, guid: a425bb692450a5142b120e1b6723c121, type: 3}
+    - {fileID: 8300000, guid: 6334f66b48da15546aac4dfedb7697fa, type: 3}
+    - {fileID: 8300000, guid: 15342c9dfae78634289bd34f316fcac8, type: 3}
+    - {fileID: 8300000, guid: f5c13167943b70e4992d6830b323a5e9, type: 3}
+  - Type: 1
+    Open:
+    - {fileID: 8300000, guid: 5df21fcc5da9ff241be47bbf82988670, type: 3}
+    - {fileID: 8300000, guid: 8489f61953b78d14f9e829a0fcd90b19, type: 3}
+    - {fileID: 8300000, guid: be6f39d6a79db754e94991d637284466, type: 3}
+    - {fileID: 8300000, guid: 62fd633d9f0590b42a75a464921ead14, type: 3}
+    Close:
+    - {fileID: 8300000, guid: ac12bb6bac52d5e4e8b3cc847faf5be5, type: 3}
+    - {fileID: 8300000, guid: 8a50e162a74651d40bdef7bdbb0c5941, type: 3}
+    - {fileID: 8300000, guid: 90a81a3c7987beb4b8534728b2809105, type: 3}
+    - {fileID: 8300000, guid: 7d829dd63637b9440bf4f644038a07a0, type: 3}
+  - Type: 2
+    Open:
+    - {fileID: 8300000, guid: b7ea325121db13e4395f25c6d3969118, type: 3}
+    - {fileID: 8300000, guid: 7eac35133bf2e854b8953ce6f8b6a889, type: 3}
+    - {fileID: 8300000, guid: c81a4e9c02a64024e875820bac1bce0a, type: 3}
+    - {fileID: 8300000, guid: 36f997b084b82a8428656e9f91b5b847, type: 3}
+    Close:
+    - {fileID: 8300000, guid: a067c3bdcb198c847b135924df94efcc, type: 3}
+    - {fileID: 8300000, guid: 4e5a06f2f4a49fc4da44fecac41c0c04, type: 3}
+    - {fileID: 8300000, guid: 8c67ab5ddcd2cee4ca92b06ee987889f, type: 3}
+    - {fileID: 8300000, guid: 208f74e3a0bc27340869a3dcbf628b3e, type: 3}
+  - Type: 3
+    Open:
+    - {fileID: 8300000, guid: f8ee5f4c6edfe914ebe84623f341cfa5, type: 3}
+    - {fileID: 8300000, guid: 21a3e960e2259ce499caae1d5cbf08ea, type: 3}
+    - {fileID: 8300000, guid: 52a3fe7e03c2be04f8c3db61cd6e1d85, type: 3}
+    - {fileID: 8300000, guid: bfe59d5c2d941904e984d63d05977a58, type: 3}
+    Close:
+    - {fileID: 8300000, guid: 8d4ace340e7906644a45d62b2daccc19, type: 3}
+    - {fileID: 8300000, guid: 43d06705f168d4e469fbadcb3a17834f, type: 3}
+    - {fileID: 8300000, guid: 4419f90c9d91ae74287f0ada0c1f16c0, type: 3}
+    - {fileID: 8300000, guid: 4f4cb04710954494394b3d673722985b, type: 3}
+  - Type: 4
+    Open:
+    - {fileID: 8300000, guid: 583cca81ba727424eb091837c52c7368, type: 3}
+    - {fileID: 8300000, guid: 72faaf348b773dd419376f46891bfda5, type: 3}
+    - {fileID: 8300000, guid: eef4c01556c9e2d4cb4cefdb856d2198, type: 3}
+    - {fileID: 8300000, guid: cd16550043578374a9095762d9d6476f, type: 3}
+    Close:
+    - {fileID: 8300000, guid: 583cca81ba727424eb091837c52c7368, type: 3}
+    - {fileID: 8300000, guid: 72faaf348b773dd419376f46891bfda5, type: 3}
+    - {fileID: 8300000, guid: eef4c01556c9e2d4cb4cefdb856d2198, type: 3}
+    - {fileID: 8300000, guid: cd16550043578374a9095762d9d6476f, type: 3}
+  - Type: 5
+    Open:
+    - {fileID: 8300000, guid: 335137e5e041a7d418cfdb95fe20180d, type: 3}
+    - {fileID: 8300000, guid: a1c2267a8dee17245aebecff2bf10ccc, type: 3}
+    - {fileID: 8300000, guid: 01a747baa776e3e49adc0dfbe0b94fdc, type: 3}
+    - {fileID: 8300000, guid: 47bd889bdb7d7e443b561173db151114, type: 3}
+    Close: []
+  LootLevel:
+    Volume: 0.8
+    MaxDistance: 10
+  WeaponSounds:
+  - Weapon: 3
+    Swing:
+    - {fileID: 8300000, guid: d60df2f3c04d21f40b699030bdae679f, type: 3}
+    - {fileID: 8300000, guid: 10fc162748fc75443af4cdea995d083a, type: 3}
+  - Weapon: 1
+    Swing:
+    - {fileID: 8300000, guid: 3c5cb0f580ab87a4fb169d00f676eaa7, type: 3}
+    - {fileID: 8300000, guid: 8aeb56d0a90874c43aacb2f255cd8150, type: 3}
+  - Weapon: 4
+    Swing:
+    - {fileID: 8300000, guid: cd2ceaa5548d5904b95c5d87c942ac39, type: 3}
+    - {fileID: 8300000, guid: 369f2fe9fc2a7d7459f4f1c3d71adb07, type: 3}
+    - {fileID: 8300000, guid: 2c713b5465e21ee4cb95e471db021ba0, type: 3}
+    - {fileID: 8300000, guid: b675141e471c015468ea89486e49fa94, type: 3}
+  SwingLevel:
+    Volume: 0.7
+    MaxDistance: 15
+  WeaponHitSounds:
+  - Type: 0
+    Clips:
+    - {fileID: 8300000, guid: 5b0943cdaf5eb854cb075a640875850d, type: 3}
+    - {fileID: 8300000, guid: d02b73580a2b54c4dbb4b7b9fa8cb0f1, type: 3}
+    - {fileID: 8300000, guid: c15d848fc2841ea4685a7c2151a2cf3f, type: 3}
+    - {fileID: 8300000, guid: 1aa3622213a9edb439e4c71d9243c81d, type: 3}
+  - Type: 1
+    Clips:
+    - {fileID: 8300000, guid: 01f4c085ca493c8419c29b5f411bf1c8, type: 3}
+    - {fileID: 8300000, guid: a1c29feff4268b94789614e64322a77f, type: 3}
+    - {fileID: 8300000, guid: 9187d6981c020b141ab9d56f169a2035, type: 3}
+    - {fileID: 8300000, guid: f55ddd254e178e84e9648df88b94aac7, type: 3}
+  - Type: 2
+    Clips:
+    - {fileID: 8300000, guid: f5dbf115d08443341b285230d2198bb4, type: 3}
+    - {fileID: 8300000, guid: 3544d64adeffc5645bea868f1c161962, type: 3}
+    - {fileID: 8300000, guid: c860d1046cab0264cb58bdc28ed5939e, type: 3}
+    - {fileID: 8300000, guid: 4ea6ff28c24c0974a9789534a0bea6bd, type: 3}
+  - Type: 3
+    Clips:
+    - {fileID: 8300000, guid: 816acff17157ce64f810ca09a352ac28, type: 3}
+    - {fileID: 8300000, guid: b9b8c96adf14c304599b9f77ce19e14e, type: 3}
+    - {fileID: 8300000, guid: 8509374901532554e90a218f24f9e5e6, type: 3}
+    - {fileID: 8300000, guid: ce7d9567c0105c4468077f84daf5991a, type: 3}
+  - Type: 4
+    Clips:
+    - {fileID: 8300000, guid: ae1b9054e8018ec48958b424b376e033, type: 3}
+    - {fileID: 8300000, guid: 88ba32c4ff007fe4a8b20b3c5afb863f, type: 3}
+  - Type: 5
+    Clips:
+    - {fileID: 8300000, guid: 2279b194ac53ab0488de46a444e6bc01, type: 3}
+    - {fileID: 8300000, guid: 3fd14defb53412349ae4e7a02824dd93, type: 3}
+    - {fileID: 8300000, guid: d20b4f53d8a15234fbf3c300aeaea47a, type: 3}
+    - {fileID: 8300000, guid: 8254eb0888076fa4282bb87189172624, type: 3}
+  - Type: 6
+    Clips:
+    - {fileID: 8300000, guid: e6f49885aac17044f957eda6d17e3730, type: 3}
+    - {fileID: 8300000, guid: fdb331a0cdf98ef4981dac7eba85b43b, type: 3}
+    - {fileID: 8300000, guid: cc9493c61d9c845469492ffe3e22ee9b, type: 3}
+    - {fileID: 8300000, guid: 05dde6a4d52286645b4a0c146a62bdc9, type: 3}
+  - Type: 7
+    Clips:
+    - {fileID: 8300000, guid: 1c724405fb50e5c469117255fe0ce994, type: 3}
+    - {fileID: 8300000, guid: 86b1a8ef1abbc3241832a357cdd73dd3, type: 3}
+    - {fileID: 8300000, guid: ee9ef829131ca8a4d88f969f74a98d4a, type: 3}
+    - {fileID: 8300000, guid: 3ffc8337d8ec4b24fac09f24bfb83a86, type: 3}
+  HitLevel:
+    Volume: 0.8
+    MaxDistance: 20
+  ZombieVoiceSounds:
+  - Type: 1
+    Clips:
+    - {fileID: 8300000, guid: 805fb5f61d7cef84fa4bc66d811c8262, type: 3}
+    - {fileID: 8300000, guid: da5b2512db7309a4da4c3b002d63120c, type: 3}
+    - {fileID: 8300000, guid: 9f58e89764d55ce4592042999725126c, type: 3}
+    - {fileID: 8300000, guid: f943f57c03aa4214bba26af8d15bc35b, type: 3}
+    - {fileID: 8300000, guid: 75e0783d919a21b44ae08da8cdaa6470, type: 3}
+  - Type: 2
+    Clips:
+    - {fileID: 8300000, guid: 1260c90659937a9499da482373813483, type: 3}
+    - {fileID: 8300000, guid: cb7d2caa97700a94da681da30456930f, type: 3}
+    - {fileID: 8300000, guid: 945953c456fa6a241a5cbdef14b21177, type: 3}
+    - {fileID: 8300000, guid: cf5a239dd764de64484c2ee88a517abd, type: 3}
+  - Type: 3
+    Clips:
+    - {fileID: 8300000, guid: fab4371e911b2d94194134e86c7b0e16, type: 3}
+    - {fileID: 8300000, guid: 61910518504de834b82640a4d2a0ad05, type: 3}
+    - {fileID: 8300000, guid: b97b8c23d2daeb247b15e99d8d44f02d, type: 3}
+    - {fileID: 8300000, guid: fe3c12ec0848a56499ea76681bf2d438, type: 3}
+  - Type: 4
+    Clips:
+    - {fileID: 8300000, guid: a477ddd9eef723c4a869b468b8a141e4, type: 3}
+    - {fileID: 8300000, guid: 6e7df9c75b5586e4aba4c1785e55494e, type: 3}
+    - {fileID: 8300000, guid: dd7ad3f60db9d6e4e8b5aaa4aff7220d, type: 3}
+    - {fileID: 8300000, guid: 7562a2bed3cd3b24787f024b0d8d8669, type: 3}
+  - Type: 5
+    Clips:
+    - {fileID: 8300000, guid: e8d1d5272facd874a8928796940760bc, type: 3}
+    - {fileID: 8300000, guid: e1326a2d290da284e83935594297d1c1, type: 3}
+    - {fileID: 8300000, guid: e99abee7d535ddc439522ea367b425e4, type: 3}
+    - {fileID: 8300000, guid: f2d7b6ee85150e446b10a2b4f6d5ef38, type: 3}
+  - Type: 6
+    Clips:
+    - {fileID: 8300000, guid: cbd53319741a92e45bf5b813d7c9d56d, type: 3}
+    - {fileID: 8300000, guid: ecdf77affd7b25349bd0ef57cc8c1880, type: 3}
+    - {fileID: 8300000, guid: 250ef295c25935e4a955b41659a62efc, type: 3}
+    - {fileID: 8300000, guid: 218e9e64fb7bf754d81b3606a319ba8e, type: 3}
+  ZombieVoiceLevel:
+    Volume: 0.8
+    MaxDistance: 20
   FootstepVolume: 0.221
   WalkVolume: 0.6
   RunVolume: 0.8
@@ -185,9 +573,9 @@ MonoBehaviour:
   Footsteps:
   - Footwear: 0
     Walk:
-    - {fileID: 8300000, guid: ebec93a1baf4b6e44b757b9ff45b6d12, type: 3}
-    - {fileID: 8300000, guid: ab924197392a2c146bda92cde8c08e8d, type: 3}
-    - {fileID: 8300000, guid: 70dacb417bcda3243937f59fad8fe992, type: 3}
+    - {fileID: 8300000, guid: 2ec93ce3ca600054ebe185e9249877a9, type: 3}
+    - {fileID: 8300000, guid: edf9f912a78ad494fb5e85f35048ea28, type: 3}
+    - {fileID: 8300000, guid: 842dceb8ffe3b5d408e0617e4c7a3557, type: 3}
     WalkVolume: 1
     Run:
     - {fileID: 8300000, guid: 5860bdf19734d824c951ec572e55cc00, type: 3}
@@ -195,14 +583,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 8eb0a0c130255464b9b0342a598bad07, type: 3}
     RunVolume: 1
     CrouchWalk:
-    - {fileID: 8300000, guid: 94e10bb7f81c58349a3f3bb270eae38b, type: 3}
-    - {fileID: 8300000, guid: 5f0645fce19a4d941b64d28e2c34525f, type: 3}
-    - {fileID: 8300000, guid: cd1670c0926ea4a4cb447354a9dcb7d8, type: 3}
+    - {fileID: 8300000, guid: 1b5b67a3add14e443af7d31e7fd55d5b, type: 3}
+    - {fileID: 8300000, guid: fe3bd1807c32900408edcd77bc4d5241, type: 3}
+    - {fileID: 8300000, guid: c2600268771cf1240bae13865cd41480, type: 3}
     CrouchWalkVolume: 1
     CrouchRun:
-    - {fileID: 8300000, guid: 94e10bb7f81c58349a3f3bb270eae38b, type: 3}
-    - {fileID: 8300000, guid: 5f0645fce19a4d941b64d28e2c34525f, type: 3}
-    - {fileID: 8300000, guid: cd1670c0926ea4a4cb447354a9dcb7d8, type: 3}
+    - {fileID: 8300000, guid: ddaec8c0210dd6c4992df7d6dbc8e6a7, type: 3}
+    - {fileID: 8300000, guid: c8a5f3e5064dfd34689a00dc1e49f1fa, type: 3}
+    - {fileID: 8300000, guid: b42dd4e2b08416b46b7154fec2d7f1eb, type: 3}
     CrouchRunVolume: 1
   - Footwear: 1
     Walk:
@@ -216,14 +604,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 45b4d94862b482440a5380b4c85bc25e, type: 3}
     RunVolume: 1
     CrouchWalk:
-    - {fileID: 8300000, guid: 5ad6b668bb0c4704abf0239324d37117, type: 3}
-    - {fileID: 8300000, guid: 5bbcf5d867dd5ff4394813445c0d265f, type: 3}
-    - {fileID: 8300000, guid: 3c045e95bb8923b48bf358b0f554dc19, type: 3}
+    - {fileID: 8300000, guid: 4cdeb1e847313d446b81137f91f309f7, type: 3}
+    - {fileID: 8300000, guid: 323efa67accf3fe43a2ec7e94d23a684, type: 3}
+    - {fileID: 8300000, guid: aabfca462f61cf6419da5ba9caf84514, type: 3}
     CrouchWalkVolume: 1
     CrouchRun:
-    - {fileID: 8300000, guid: 5ad6b668bb0c4704abf0239324d37117, type: 3}
-    - {fileID: 8300000, guid: 5bbcf5d867dd5ff4394813445c0d265f, type: 3}
-    - {fileID: 8300000, guid: 3c045e95bb8923b48bf358b0f554dc19, type: 3}
+    - {fileID: 8300000, guid: 6c2fe3f9b2376b9489dc9a058733fbb0, type: 3}
+    - {fileID: 8300000, guid: 98ad28fc5b12cbd41acd5dbbc123fb35, type: 3}
+    - {fileID: 8300000, guid: 4f93f05bfa4d6e94b8b81b2dbddc8b89, type: 3}
     CrouchRunVolume: 1
   - Footwear: 2
     Walk:
@@ -237,14 +625,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 9615b5fed13dc8547b74b583b8264f3f, type: 3}
     RunVolume: 1
     CrouchWalk:
-    - {fileID: 8300000, guid: d98b5c378e5c748478d9029527f73362, type: 3}
-    - {fileID: 8300000, guid: 99d30a468ff209542b9b67e09cf3fa93, type: 3}
-    - {fileID: 8300000, guid: 688c86e5ce0d3d34fa578350874277ce, type: 3}
+    - {fileID: 8300000, guid: ebd6e458c30b9f942a72d6162f57ce10, type: 3}
+    - {fileID: 8300000, guid: d8016e1f46e770a4289f398b7d35c886, type: 3}
+    - {fileID: 8300000, guid: 232865bb62231614b84d4a68a7cfeb6f, type: 3}
     CrouchWalkVolume: 1
     CrouchRun:
-    - {fileID: 8300000, guid: d98b5c378e5c748478d9029527f73362, type: 3}
-    - {fileID: 8300000, guid: 99d30a468ff209542b9b67e09cf3fa93, type: 3}
-    - {fileID: 8300000, guid: 688c86e5ce0d3d34fa578350874277ce, type: 3}
+    - {fileID: 8300000, guid: cf34d57532cf41d49a3ce29fed7116bb, type: 3}
+    - {fileID: 8300000, guid: 310aba15339586441a59cb2d9e122ea7, type: 3}
+    - {fileID: 8300000, guid: ec35830f8ebce364eb37de22cae5e252, type: 3}
     CrouchRunVolume: 1
   - Footwear: 3
     Walk:
@@ -258,14 +646,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a07f7c217e13bce46bd6f2b155358087, type: 3}
     RunVolume: 1
     CrouchWalk:
-    - {fileID: 8300000, guid: 9031786e9f820254792030467372db46, type: 3}
-    - {fileID: 8300000, guid: eba7acd88a441bf42a3993649ddd25b5, type: 3}
-    - {fileID: 8300000, guid: 4a25b46b4334a7b4d94f9a4fcf17f0fc, type: 3}
+    - {fileID: 8300000, guid: 7d574fbc7d343874e811e124d2402aa4, type: 3}
+    - {fileID: 8300000, guid: f2589efc7f8141a478e21211dc1ab09d, type: 3}
+    - {fileID: 8300000, guid: 868fcb7ff3fe49b40a6c2e6072c12a24, type: 3}
     CrouchWalkVolume: 1
     CrouchRun:
-    - {fileID: 8300000, guid: 9031786e9f820254792030467372db46, type: 3}
-    - {fileID: 8300000, guid: eba7acd88a441bf42a3993649ddd25b5, type: 3}
-    - {fileID: 8300000, guid: 4a25b46b4334a7b4d94f9a4fcf17f0fc, type: 3}
+    - {fileID: 8300000, guid: 7663dcacd77b3d64381d4d0af831d4a7, type: 3}
+    - {fileID: 8300000, guid: 6fd4199418f5a2443b1bb4d3fb531b6f, type: 3}
+    - {fileID: 8300000, guid: 4b72152a8ffbf184090454bd3d72e06b, type: 3}
     CrouchRunVolume: 1
   - Footwear: 4
     Walk:
@@ -279,14 +667,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 6809c4d61e28f1642801223b6072801a, type: 3}
     RunVolume: 1
     CrouchWalk:
-    - {fileID: 8300000, guid: 9fc859fd8dc09c148b31b055a730f462, type: 3}
-    - {fileID: 8300000, guid: 2fdd6c6656dcb4d40899b28dd00b6f38, type: 3}
-    - {fileID: 8300000, guid: 3f07418ce72ba2648b8f6299dd2b576d, type: 3}
+    - {fileID: 8300000, guid: f56d6851f53399748b98cebc7587105d, type: 3}
+    - {fileID: 8300000, guid: 10d58577633f9dd4490600135486a363, type: 3}
+    - {fileID: 8300000, guid: ea8466366347bea48ae12d1938daa240, type: 3}
     CrouchWalkVolume: 1
     CrouchRun:
-    - {fileID: 8300000, guid: 9fc859fd8dc09c148b31b055a730f462, type: 3}
-    - {fileID: 8300000, guid: 2fdd6c6656dcb4d40899b28dd00b6f38, type: 3}
-    - {fileID: 8300000, guid: 3f07418ce72ba2648b8f6299dd2b576d, type: 3}
+    - {fileID: 8300000, guid: 8ff92c9b6f5ce5744a5b77644fffa938, type: 3}
+    - {fileID: 8300000, guid: efa534f601769b9448233d168cfe71fa, type: 3}
+    - {fileID: 8300000, guid: 74560122ef20e7246a57725518c47e1b, type: 3}
     CrouchRunVolume: 1
   SurfaceMaterials:
   - Surface: 0
@@ -305,7 +693,6 @@ MonoBehaviour:
     Materials: []
   - Surface: 3
     Materials: []
-  DefaultSurface: 0
 --- !u!4 &85905333
 Transform:
   m_ObjectHideFlags: 0
@@ -366,10 +753,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Game
   <GameState>k__BackingField: 0
-  <IsAdmin>k__BackingField: 1
-  DeathDelay: 5
+  DeathDelay: 2
   DeathOnEditorStop: 0
-  LoadingDelay: 0.001
+  UseCharacterSelect: 0
+  LoadingDelay: 0
 --- !u!1 &269039862
 GameObject:
   m_ObjectHideFlags: 0
@@ -447,8 +834,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0379deb4316e1c43ab43d30d05aff15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test_
-  NoiseIntensity: 4
-  NoiseRadius: 10
+  <IsAdmin>k__BackingField: 1
+  IsTestStart: 0
 --- !u!4 &352234523
 Transform:
   m_ObjectHideFlags: 0
@@ -603,6 +990,7 @@ MonoBehaviour:
   Aim: 0
   Run: 0
   Crouch: 0
+  Interact: 0
 --- !u!1 &968192631
 GameObject:
   m_ObjectHideFlags: 0
@@ -633,22 +1021,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Noise
   <HearThreshold>k__BackingField: 3
-  WalkNoise:
-    Stride: 2.7
-    Intensity: 6
-    Radius: 8
-  RunNoise:
-    Stride: 3.3
-    Intensity: 12
-    Radius: 20
-  CrouchRunNoise:
-    Stride: 2.7
-    Intensity: 5
-    Radius: 6
-  GlassBreakNoise:
-    Stride: 0
-    Intensity: 12
-    Radius: 20
 --- !u!4 &968192633
 Transform:
   m_ObjectHideFlags: 0
@@ -743,7 +1115,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82bc4364dfcc7964a8e2bfdd6c741e87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Map
+  MapScenes:
+    Entries:
+    - Map: 0
+      MainSceneAsset: {fileID: 102900000, guid: a8fb93387a829b743a9f202770bdb22d, type: 3}
+      SubSceneAssets: []
+      MainSceneName: Hideout_StationAttendant_Scene
+      SubSceneNames: []
+    - Map: 1
+      MainSceneAsset: {fileID: 102900000, guid: af32b6eee35ac2b469762417615bb7af, type: 3}
+      SubSceneAssets:
+      - {fileID: 102900000, guid: a72b70f2a53beff488559724dd4f143e, type: 3}
+      - {fileID: 102900000, guid: 75bb8bb0c731ffb489adc720ae2173a1, type: 3}
+      - {fileID: 102900000, guid: a1d346ed41539404bbb66a8fd8488ad1, type: 3}
+      - {fileID: 102900000, guid: 43f8569da1355264283d1b88668bb228, type: 3}
+      - {fileID: 102900000, guid: 65f2223f6aea4c64295df06a986a3ef0, type: 3}
+      MainSceneName: Field_Scene
+      SubSceneNames:
+      - BusanStation_1_Scene
+      - BusanStation_1.5_Scene
+      - BusanStation_2_Scene
+      - BusanStation_3_Scene
+      - BusanStation_4_Scene
+    - Map: 2
+      MainSceneAsset: {fileID: 102900000, guid: bc107c586d78ff549ad1e2c757ab0cd6, type: 3}
+      SubSceneAssets: []
+      MainSceneName: Test_Scene
+      SubSceneNames: []
   <CorpseKeepHours>k__BackingField: 72
+  <ZombieRefillHours>k__BackingField: 120
   DropRemoveChances:
   - Rarity: 0
     Chance: 0.05
@@ -802,6 +1202,7 @@ MonoBehaviour:
   <PlayState>k__BackingField: 0
   InteractRange: 2
   WatchRaiseTime: 1.5
+  WatchCancelTurnAngle: 15
   BuildRange: 8
   AssassinateDistances:
   - WeaponType: 1
@@ -810,8 +1211,6 @@ MonoBehaviour:
     Distance: 1.1
   - WeaponType: 3
     Distance: 0.9
-  - WeaponType: 0
-    Distance: 0.85
 --- !u!4 &1388210467
 Transform:
   m_ObjectHideFlags: 0
@@ -902,6 +1301,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 304fdef04c83d734196f95f150da012b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mgr_Item
+  SearchTimeNormal: 1.5
+  SearchTimeRare: 3
+  SearchTimeEpic: 4.5
+  SearchTimeUnique: 6
+  SearchTimeLegendary: 7.5
   DebugItems: []
   DebugBagItems: []
   DebugRecipes: []
@@ -943,6 +1347,57 @@ Transform:
   m_GameObject: {fileID: 1647807197}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1792706152
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1792706154}
+  - component: {fileID: 1792706153}
+  m_Layer: 0
+  m_Name: Mgr_VFX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1792706153
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1792706152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60e6215800e01d2449f96359740daba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mgr_VFX
+  ImpactPrefabs:
+  - Type: 0
+    Normal: {fileID: 3147803038125126213, guid: 6f0e3c583703b1d4f8d6d8a93ea0d683, type: 3}
+    Heavy: {fileID: 6677879715758320021, guid: 13e8aff4b85c2114da632ef366c0db3e, type: 3}
+  - Type: 1
+    Normal: {fileID: 5694141345112173573, guid: d9e3f19fa74df0047896f0df3ce96640, type: 3}
+    Heavy: {fileID: 6466371226941023505, guid: 8a8793fa93e83bf4ca6910f742ef9816, type: 3}
+--- !u!4 &1792706154
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1792706152}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1010,5 +1465,6 @@ SceneRoots:
   - {fileID: 1385585637}
   - {fileID: 2101100715}
   - {fileID: 1139525060}
+  - {fileID: 1792706154}
   - {fileID: 1439022709}
   - {fileID: 352234523}

@@ -48,8 +48,9 @@ public class UI_ContextMenu : MonoBehaviour
         Btn_Split.gameObject.SetActive(item.HasAmount);
         // 수량이 1 이하면 분할 버튼 비활성화
         Btn_Split.interactable = item.CanSplit;
-        // 옷 — 천으로 고치는 옷만 수리, 찢을 수 있는 옷만 찢기 (못 하는 이유는 눌렀을 때 메시지)
-        Btn_Repair.gameObject.SetActive(item is Item_Armor repairArmor && repairArmor.MaxDurability > 0f && repairArmor.RepairAmount > 0f);
+        // 옷 — 천으로 고치는 옷만 수리, 찢을 수 있는 옷만 찢기 (못 하는 이유는 눌렀을 때 메시지), 무기 — 수리량 있는 무기만 수리
+        Btn_Repair.gameObject.SetActive((item is Item_Armor repairArmor && repairArmor.MaxDurability > 0f && repairArmor.RepairAmount > 0f)
+                                     || (item is Item_Weapon repairWeapon && repairWeapon.MaxDurability > 0f && repairWeapon.RepairAmount > 0f));
         Btn_Tear.gameObject.SetActive(item is Item_Armor tearArmor && tearArmor.TearCloth > 0);
     }
 

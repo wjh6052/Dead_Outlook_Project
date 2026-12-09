@@ -197,6 +197,10 @@ GameObject:
   - component: {fileID: 4818147424541885347}
   - component: {fileID: 6299367503058512998}
   - component: {fileID: 8104519763884837182}
+  - component: {fileID: 3940709237958039811}
+  - component: {fileID: 8583866338942303133}
+  - component: {fileID: 837945945895953875}
+  - component: {fileID: 1831798743807578531}
   m_Layer: 6
   m_Name: PF_Player_StationAttendant
   m_TagString: Untagged
@@ -221,6 +225,8 @@ Transform:
   - {fileID: 7461307511920408046}
   - {fileID: 94565814343902140}
   - {fileID: 3655465335039451439}
+  - {fileID: 6763695717185299460}
+  - {fileID: 4448903750030541561}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &6299367503058512998
@@ -257,6 +263,417 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b846b2b4a63277f40b80196bac91f67e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimationEvents
+--- !u!114 &3940709237958039811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421130458765003694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7405c9c2574a434e8c3a5e3610359e68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.CharacterAnimationComponent
+  animationSettings: {fileID: 11400000, guid: 7c3e23068a0ad5d478832fac82b00470, type: 2}
+--- !u!114 &8583866338942303133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421130458765003694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60311a22a5a8487d8be3e3fbe6e655ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.ProceduralAnimationComponent
+  globalWeight: 1
+  proceduralSettings: {fileID: 0}
+  showModifierGizmos: 1
+--- !u!114 &837945945895953875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421130458765003694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20ef972d6aa4464f800c4a5e5ce93fd9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent
+  globalWeight: 1
+  layeredBlends:
+  - layer:
+      chainName: LowerBody
+      elementChain:
+      - name: pelvis
+        index: 1
+        depth: 1
+      - name: thigh_r
+        index: 2
+        depth: 2
+      - name: calf_r
+        index: 4
+        depth: 3
+      - name: foot_r
+        index: 5
+        depth: 4
+      - name: ball_r
+        index: 6
+        depth: 5
+      - name: thigh_l
+        index: 8
+        depth: 2
+      - name: calf_l
+        index: 10
+        depth: 3
+      - name: foot_l
+        index: 11
+        depth: 4
+      - name: ball_l
+        index: 12
+        depth: 5
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_LowerBody.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_LowerBody.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_LowerBody.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  - layer:
+      chainName: Spine
+      elementChain:
+      - name: spine_01
+        index: 14
+        depth: 2
+      - name: spine_02
+        index: 15
+        depth: 3
+      - name: spine_03
+        index: 16
+        depth: 4
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Spine.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Spine.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Spine.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  - layer:
+      chainName: Head
+      elementChain:
+      - name: neck_01
+        index: 17
+        depth: 5
+      - name: head
+        index: 18
+        depth: 6
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Head.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Head.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Head.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  - layer:
+      chainName: RightArm
+      elementChain:
+      - name: clavicle_r
+        index: 19
+        depth: 5
+      - name: upperarm_r
+        index: 20
+        depth: 6
+      - name: lowerarm_r
+        index: 22
+        depth: 7
+      - name: hand_r
+        index: 24
+        depth: 8
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_R.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_R.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_R.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  - layer:
+      chainName: LeftArm
+      elementChain:
+      - name: clavicle_l
+        index: 41
+        depth: 5
+      - name: upperarm_l
+        index: 42
+        depth: 6
+      - name: lowerarm_l
+        index: 44
+        depth: 7
+      - name: hand_l
+        index: 46
+        depth: 8
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_L.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_L.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Arm_L.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  - layer:
+      chainName: Fingers
+      elementChain:
+      - name: thumb_01_r
+        index: 25
+        depth: 9
+      - name: thumb_02_r
+        index: 26
+        depth: 10
+      - name: thumb_03_r
+        index: 27
+        depth: 11
+      - name: ring_01_r
+        index: 28
+        depth: 9
+      - name: ring_02_r
+        index: 29
+        depth: 10
+      - name: ring_03_r
+        index: 30
+        depth: 11
+      - name: pinky_01_r
+        index: 31
+        depth: 9
+      - name: pinky_02_r
+        index: 32
+        depth: 10
+      - name: pinky_03_r
+        index: 33
+        depth: 11
+      - name: middle_01_r
+        index: 34
+        depth: 9
+      - name: middle_02_r
+        index: 35
+        depth: 10
+      - name: middle_03_r
+        index: 36
+        depth: 11
+      - name: index_01_r
+        index: 37
+        depth: 9
+      - name: index_02_r
+        index: 38
+        depth: 10
+      - name: index_03_r
+        index: 39
+        depth: 11
+      - name: thumb_01_l
+        index: 47
+        depth: 9
+      - name: thumb_02_l
+        index: 48
+        depth: 10
+      - name: thumb_03_l
+        index: 49
+        depth: 11
+      - name: ring_01_l
+        index: 50
+        depth: 9
+      - name: ring_02_l
+        index: 51
+        depth: 10
+      - name: ring_03_l
+        index: 52
+        depth: 11
+      - name: pinky_01_l
+        index: 53
+        depth: 9
+      - name: pinky_02_l
+        index: 54
+        depth: 10
+      - name: pinky_03_l
+        index: 55
+        depth: 11
+      - name: middle_01_l
+        index: 56
+        depth: 9
+      - name: middle_02_l
+        index: 57
+        depth: 10
+      - name: middle_03_l
+        index: 58
+        depth: 11
+      - name: index_01_l
+        index: 59
+        depth: 9
+      - name: index_02_l
+        index: 60
+        depth: 10
+      - name: index_03_l
+        index: 61
+        depth: 11
+    baseWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Fingers.baseWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    additiveWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Fingers.additiveWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+    localWeight:
+      objectType: KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.LayeredBlendingComponent,
+        CAS.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+      propertyPath: Layering_Fingers.localWeight
+      defaultValue: 0
+      isBound: 1
+      friendlyObjectType: LayeredBlendingComponent
+  alwaysAnimatePoses: 1
+  linkAnimatorParameters: 1
+  applyRootMotion: 0
+  overlayParameters: []
+  Layering_LowerBody:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Layering_Spine:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Layering_Head:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Layering_Arm_R:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Layering_Arm_L:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Layering_Fingers:
+    baseWeight: 0
+    additiveWeight: 0
+    localWeight: 0
+  Mask_Procedural_Animation:
+    value: 0
+  Weapon_Bone_Weight:
+    value: 0
+  Mask_Look_Rotation:
+    value: 0
+  Mask_Attach_Hand:
+    value: 0
+  Enable_HandR_IK:
+    value: 0
+  Enable_HandL_IK:
+    value: 0
+  Enable_FootR_IK:
+    value: 0
+  Enable_FootL_IK:
+    value: 0
+  Interaction_HandR_IK:
+    value: 0
+  Interaction_HandL_IK:
+    value: 0
+  Traversal_Weight:
+    value: 0
+--- !u!114 &1831798743807578531
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421130458765003694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f93e93e0e4141fe8e3d80ca1b8ff1c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.CharacterTrajectory
+  pastTrajectoryPoints: 6
+  futureTrajectoryPoints: 6
+  trajectoryTimeDelta: 0.1
+  drawGizmos: 0
+  useDebugVelocity: 0
+  debugVelocity: {x: 0, y: 0, z: 0}
+  debugAngularVelocity: 0
 --- !u!1 &654018355899164077
 GameObject:
   m_ObjectHideFlags: 0
@@ -356,6 +773,159 @@ Transform:
   - {fileID: 6424224004871287048}
   m_Father: {fileID: 4618696006515896904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1028234983494027917
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4448903750030541561}
+  - component: {fileID: 731850460770231095}
+  m_Layer: 6
+  m_Name: StationAttendant_Eye_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4448903750030541561
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028234983494027917}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4818147424541885347}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!137 &731850460770231095
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028234983494027917}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fcf8b3fbcffc024a999dd5c4deab138, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: 6e1ab87ab229f66429da5d55f1fec3b9, type: 2}
+  m_Bones:
+  - {fileID: 4618696006515896904}
+  - {fileID: 5629229058350388985}
+  - {fileID: 4587795425613195120}
+  - {fileID: 2561867776959765389}
+  - {fileID: 224381773812101461}
+  - {fileID: 4516556844453334101}
+  - {fileID: 7011958270157664317}
+  - {fileID: 2965819878502616226}
+  - {fileID: 6652887662782061430}
+  - {fileID: 1978401705671467644}
+  - {fileID: 417446660190978945}
+  - {fileID: 8847129883265946195}
+  - {fileID: 484077527394618550}
+  - {fileID: 1572697765526210809}
+  - {fileID: 4506837490859556281}
+  - {fileID: 4910412309755306084}
+  - {fileID: 3154379603235874325}
+  - {fileID: 3353819354781949733}
+  - {fileID: 366666908997129844}
+  - {fileID: 2397902352324732054}
+  - {fileID: 7027650807470322846}
+  - {fileID: 2752574302935239589}
+  - {fileID: 7723915746698407250}
+  - {fileID: 9186967969816212401}
+  - {fileID: 8637504095873713075}
+  - {fileID: 8456004690242766904}
+  - {fileID: 3408922602404933176}
+  - {fileID: 6751642836525008451}
+  - {fileID: 2792721761067500265}
+  - {fileID: 5387128247114028421}
+  - {fileID: 3906897698609540368}
+  - {fileID: 1745847091595133332}
+  - {fileID: 5711580109476385348}
+  - {fileID: 7755859777551253867}
+  - {fileID: 951027175442188153}
+  - {fileID: 7429013875228719383}
+  - {fileID: 2351088469708437891}
+  - {fileID: 7351457769190507078}
+  - {fileID: 1061796137665249941}
+  - {fileID: 6998849430162098796}
+  - {fileID: 3174313683316162621}
+  - {fileID: 6558452704609359753}
+  - {fileID: 3708823912146665509}
+  - {fileID: 3291823062037311770}
+  - {fileID: 6666868815249553334}
+  - {fileID: 1370788787879617632}
+  - {fileID: 5425247650730561162}
+  - {fileID: 7512908638858271774}
+  - {fileID: 7873849319475037479}
+  - {fileID: 7199397735193609571}
+  - {fileID: 8866194772263258510}
+  - {fileID: 8108616485286864940}
+  - {fileID: 659450534733520727}
+  - {fileID: 1431051241788832142}
+  - {fileID: 446966305615618116}
+  - {fileID: 434804294095052245}
+  - {fileID: 5991284235307608474}
+  - {fileID: 856414826906478750}
+  - {fileID: 7951167133473192073}
+  - {fileID: 7478138144066402564}
+  - {fileID: 5527849826636879191}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 4618696006515896904}
+  m_AABB:
+    m_Center: {x: -0.00011730194, y: 1.4930173, z: 0.002067618}
+    m_Extent: {x: 0.331353, y: 0.37698257, z: 0.34515402}
+  m_DirtyAABB: 0
 --- !u!1 &1164273603814446305
 GameObject:
   m_ObjectHideFlags: 0
@@ -937,6 +1507,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4618696006515896904}
+  - component: {fileID: 2080639940950962357}
   m_Layer: 6
   m_Name: root
   m_TagString: Untagged
@@ -958,8 +1529,950 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5629229058350388985}
+  - {fileID: 6897919557997989008}
+  - {fileID: 7726741152478864344}
   m_Father: {fileID: 4818147424541885347}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2080639940950962357
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2906375809693883926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ea4e6e0e6604595bf46d06cc6cca03a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CAS.Runtime::KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Core.CharacterSkeleton
+  skeleton:
+  - transform: {fileID: 4618696006515896904}
+    rigElement:
+      name: root
+      index: 0
+      depth: 0
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5629229058350388985}
+    rigElement:
+      name: pelvis
+      index: 1
+      depth: 1
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 434804294095052245}
+    rigElement:
+      name: thigh_r
+      index: 2
+      depth: 2
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5527849826636879191}
+    rigElement:
+      name: thigh_twist_01_r
+      index: 3
+      depth: 3
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5991284235307608474}
+    rigElement:
+      name: calf_r
+      index: 4
+      depth: 3
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7951167133473192073}
+    rigElement:
+      name: foot_r
+      index: 5
+      depth: 4
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7478138144066402564}
+    rigElement:
+      name: ball_r
+      index: 6
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 856414826906478750}
+    rigElement:
+      name: calf_twist_01_r
+      index: 7
+      depth: 4
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7199397735193609571}
+    rigElement:
+      name: thigh_l
+      index: 8
+      depth: 2
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 446966305615618116}
+    rigElement:
+      name: thigh_twist_01_l
+      index: 9
+      depth: 3
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 8866194772263258510}
+    rigElement:
+      name: calf_l
+      index: 10
+      depth: 3
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 659450534733520727}
+    rigElement:
+      name: foot_l
+      index: 11
+      depth: 4
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1431051241788832142}
+    rigElement:
+      name: ball_l
+      index: 12
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 8108616485286864940}
+    rigElement:
+      name: calf_twist_01_l
+      index: 13
+      depth: 4
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 4587795425613195120}
+    rigElement:
+      name: spine_01
+      index: 14
+      depth: 2
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2561867776959765389}
+    rigElement:
+      name: spine_02
+      index: 15
+      depth: 3
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 224381773812101461}
+    rigElement:
+      name: spine_03
+      index: 16
+      depth: 4
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7512908638858271774}
+    rigElement:
+      name: neck_01
+      index: 17
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7873849319475037479}
+    rigElement:
+      name: head
+      index: 18
+      depth: 6
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3408922602404933176}
+    rigElement:
+      name: clavicle_r
+      index: 19
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6751642836525008451}
+    rigElement:
+      name: upperarm_r
+      index: 20
+      depth: 6
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5425247650730561162}
+    rigElement:
+      name: upperarm_twist_01_r
+      index: 21
+      depth: 7
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2792721761067500265}
+    rigElement:
+      name: lowerarm_r
+      index: 22
+      depth: 7
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1370788787879617632}
+    rigElement:
+      name: lowerarm_twist_01_r
+      index: 23
+      depth: 8
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5387128247114028421}
+    rigElement:
+      name: hand_r
+      index: 24
+      depth: 8
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3708823912146665509}
+    rigElement:
+      name: thumb_01_r
+      index: 25
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3291823062037311770}
+    rigElement:
+      name: thumb_02_r
+      index: 26
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6666868815249553334}
+    rigElement:
+      name: thumb_03_r
+      index: 27
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6998849430162098796}
+    rigElement:
+      name: ring_01_r
+      index: 28
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3174313683316162621}
+    rigElement:
+      name: ring_02_r
+      index: 29
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6558452704609359753}
+    rigElement:
+      name: ring_03_r
+      index: 30
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2351088469708437891}
+    rigElement:
+      name: pinky_01_r
+      index: 31
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7351457769190507078}
+    rigElement:
+      name: pinky_02_r
+      index: 32
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1061796137665249941}
+    rigElement:
+      name: pinky_03_r
+      index: 33
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7755859777551253867}
+    rigElement:
+      name: middle_01_r
+      index: 34
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 951027175442188153}
+    rigElement:
+      name: middle_02_r
+      index: 35
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7429013875228719383}
+    rigElement:
+      name: middle_03_r
+      index: 36
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3906897698609540368}
+    rigElement:
+      name: index_01_r
+      index: 37
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1745847091595133332}
+    rigElement:
+      name: index_02_r
+      index: 38
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5711580109476385348}
+    rigElement:
+      name: index_03_r
+      index: 39
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3674350561256540855}
+    rigElement:
+      name: HandSocket_R
+      index: 40
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 4516556844453334101}
+    rigElement:
+      name: clavicle_l
+      index: 41
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7011958270157664317}
+    rigElement:
+      name: upperarm_l
+      index: 42
+      depth: 6
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 8456004690242766904}
+    rigElement:
+      name: upperarm_twist_01_l
+      index: 43
+      depth: 7
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2965819878502616226}
+    rigElement:
+      name: lowerarm_l
+      index: 44
+      depth: 7
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 8637504095873713075}
+    rigElement:
+      name: lowerarm_twist_01_l
+      index: 45
+      depth: 8
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6652887662782061430}
+    rigElement:
+      name: hand_l
+      index: 46
+      depth: 8
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2752574302935239589}
+    rigElement:
+      name: thumb_01_l
+      index: 47
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7723915746698407250}
+    rigElement:
+      name: thumb_02_l
+      index: 48
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 9186967969816212401}
+    rigElement:
+      name: thumb_03_l
+      index: 49
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 366666908997129844}
+    rigElement:
+      name: ring_01_l
+      index: 50
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2397902352324732054}
+    rigElement:
+      name: ring_02_l
+      index: 51
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7027650807470322846}
+    rigElement:
+      name: ring_03_l
+      index: 52
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 4910412309755306084}
+    rigElement:
+      name: pinky_01_l
+      index: 53
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3154379603235874325}
+    rigElement:
+      name: pinky_02_l
+      index: 54
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 3353819354781949733}
+    rigElement:
+      name: pinky_03_l
+      index: 55
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 484077527394618550}
+    rigElement:
+      name: middle_01_l
+      index: 56
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1572697765526210809}
+    rigElement:
+      name: middle_02_l
+      index: 57
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 4506837490859556281}
+    rigElement:
+      name: middle_03_l
+      index: 58
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 1978401705671467644}
+    rigElement:
+      name: index_01_l
+      index: 59
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 417446660190978945}
+    rigElement:
+      name: index_02_l
+      index: 60
+      depth: 10
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 8847129883265946195}
+    rigElement:
+      name: index_03_l
+      index: 61
+      depth: 11
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2855004386349645878}
+    rigElement:
+      name: HandSocket_L
+      index: 62
+      depth: 9
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 113071770144676377}
+    rigElement:
+      name: BackSocket
+      index: 63
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 2059754737566298204}
+    rigElement:
+      name: BagSocket
+      index: 64
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7560997895565295895}
+    rigElement:
+      name: VestSocket
+      index: 65
+      depth: 5
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 5766239117930300675}
+    rigElement:
+      name: HipSocket_R
+      index: 66
+      depth: 2
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6424224004871287048}
+    rigElement:
+      name: HipSocket_L
+      index: 67
+      depth: 2
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 6897919557997989008}
+    rigElement:
+      name: IK foot_r
+      index: 68
+      depth: 1
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  - transform: {fileID: 7726741152478864344}
+    rigElement:
+      name: IK foot_l
+      index: 69
+      depth: 1
+    meshPose:
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+  skeletonBoneChains:
+  - chainName: root
+    elementChain:
+    - name: root
+      index: 0
+      depth: 0
+  - chainName: pelvis
+    elementChain:
+    - name: pelvis
+      index: 1
+      depth: 1
+  - chainName: thigh_r
+    elementChain:
+    - name: thigh_r
+      index: 2
+      depth: 2
+  - chainName: thigh_twist_01_r
+    elementChain:
+    - name: thigh_twist_01_r
+      index: 3
+      depth: 3
+  - chainName: calf_r
+    elementChain:
+    - name: calf_r
+      index: 4
+      depth: 3
+  - chainName: foot_r
+    elementChain:
+    - name: foot_r
+      index: 5
+      depth: 4
+    - name: ball_r
+      index: 6
+      depth: 5
+  - chainName: calf_twist_01_r
+    elementChain:
+    - name: calf_twist_01_r
+      index: 7
+      depth: 4
+  - chainName: thigh_l
+    elementChain:
+    - name: thigh_l
+      index: 8
+      depth: 2
+  - chainName: thigh_twist_01_l
+    elementChain:
+    - name: thigh_twist_01_l
+      index: 9
+      depth: 3
+  - chainName: calf_l
+    elementChain:
+    - name: calf_l
+      index: 10
+      depth: 3
+  - chainName: foot_l
+    elementChain:
+    - name: foot_l
+      index: 11
+      depth: 4
+    - name: ball_l
+      index: 12
+      depth: 5
+  - chainName: calf_twist_01_l
+    elementChain:
+    - name: calf_twist_01_l
+      index: 13
+      depth: 4
+  - chainName: spine_01
+    elementChain:
+    - name: spine_01
+      index: 14
+      depth: 2
+    - name: spine_02
+      index: 15
+      depth: 3
+    - name: spine_03
+      index: 16
+      depth: 4
+  - chainName: neck_01
+    elementChain:
+    - name: neck_01
+      index: 17
+      depth: 5
+    - name: head
+      index: 18
+      depth: 6
+  - chainName: clavicle_r
+    elementChain:
+    - name: clavicle_r
+      index: 19
+      depth: 5
+    - name: upperarm_r
+      index: 20
+      depth: 6
+  - chainName: upperarm_twist_01_r
+    elementChain:
+    - name: upperarm_twist_01_r
+      index: 21
+      depth: 7
+  - chainName: lowerarm_r
+    elementChain:
+    - name: lowerarm_r
+      index: 22
+      depth: 7
+  - chainName: lowerarm_twist_01_r
+    elementChain:
+    - name: lowerarm_twist_01_r
+      index: 23
+      depth: 8
+  - chainName: hand_r
+    elementChain:
+    - name: hand_r
+      index: 24
+      depth: 8
+  - chainName: thumb_01_r
+    elementChain:
+    - name: thumb_01_r
+      index: 25
+      depth: 9
+    - name: thumb_02_r
+      index: 26
+      depth: 10
+    - name: thumb_03_r
+      index: 27
+      depth: 11
+  - chainName: ring_01_r
+    elementChain:
+    - name: ring_01_r
+      index: 28
+      depth: 9
+    - name: ring_02_r
+      index: 29
+      depth: 10
+    - name: ring_03_r
+      index: 30
+      depth: 11
+  - chainName: pinky_01_r
+    elementChain:
+    - name: pinky_01_r
+      index: 31
+      depth: 9
+    - name: pinky_02_r
+      index: 32
+      depth: 10
+    - name: pinky_03_r
+      index: 33
+      depth: 11
+  - chainName: middle_01_r
+    elementChain:
+    - name: middle_01_r
+      index: 34
+      depth: 9
+    - name: middle_02_r
+      index: 35
+      depth: 10
+    - name: middle_03_r
+      index: 36
+      depth: 11
+  - chainName: index_01_r
+    elementChain:
+    - name: index_01_r
+      index: 37
+      depth: 9
+    - name: index_02_r
+      index: 38
+      depth: 10
+    - name: index_03_r
+      index: 39
+      depth: 11
+  - chainName: HandSocket_R
+    elementChain:
+    - name: HandSocket_R
+      index: 40
+      depth: 9
+  - chainName: clavicle_l
+    elementChain:
+    - name: clavicle_l
+      index: 41
+      depth: 5
+    - name: upperarm_l
+      index: 42
+      depth: 6
+  - chainName: upperarm_twist_01_l
+    elementChain:
+    - name: upperarm_twist_01_l
+      index: 43
+      depth: 7
+  - chainName: lowerarm_l
+    elementChain:
+    - name: lowerarm_l
+      index: 44
+      depth: 7
+  - chainName: lowerarm_twist_01_l
+    elementChain:
+    - name: lowerarm_twist_01_l
+      index: 45
+      depth: 8
+  - chainName: hand_l
+    elementChain:
+    - name: hand_l
+      index: 46
+      depth: 8
+  - chainName: thumb_01_l
+    elementChain:
+    - name: thumb_01_l
+      index: 47
+      depth: 9
+    - name: thumb_02_l
+      index: 48
+      depth: 10
+    - name: thumb_03_l
+      index: 49
+      depth: 11
+  - chainName: ring_01_l
+    elementChain:
+    - name: ring_01_l
+      index: 50
+      depth: 9
+    - name: ring_02_l
+      index: 51
+      depth: 10
+    - name: ring_03_l
+      index: 52
+      depth: 11
+  - chainName: pinky_01_l
+    elementChain:
+    - name: pinky_01_l
+      index: 53
+      depth: 9
+    - name: pinky_02_l
+      index: 54
+      depth: 10
+    - name: pinky_03_l
+      index: 55
+      depth: 11
+  - chainName: middle_01_l
+    elementChain:
+    - name: middle_01_l
+      index: 56
+      depth: 9
+    - name: middle_02_l
+      index: 57
+      depth: 10
+    - name: middle_03_l
+      index: 58
+      depth: 11
+  - chainName: index_01_l
+    elementChain:
+    - name: index_01_l
+      index: 59
+      depth: 9
+    - name: index_02_l
+      index: 60
+      depth: 10
+    - name: index_03_l
+      index: 61
+      depth: 11
+  - chainName: HandSocket_L
+    elementChain:
+    - name: HandSocket_L
+      index: 62
+      depth: 9
+  - chainName: BackSocket
+    elementChain:
+    - name: BackSocket
+      index: 63
+      depth: 5
+  - chainName: BagSocket
+    elementChain:
+    - name: BagSocket
+      index: 64
+      depth: 5
+  - chainName: VestSocket
+    elementChain:
+    - name: VestSocket
+      index: 65
+      depth: 5
+  - chainName: HipSocket_R
+    elementChain:
+    - name: HipSocket_R
+      index: 66
+      depth: 2
+  - chainName: HipSocket_L
+    elementChain:
+    - name: HipSocket_L
+      index: 67
+      depth: 2
+  - chainName: IK foot_r
+    elementChain:
+    - name: IK foot_r
+      index: 68
+      depth: 1
+  - chainName: IK foot_l
+    elementChain:
+    - name: IK foot_l
+      index: 69
+      depth: 1
 --- !u!1 &2997445460581814070
 GameObject:
   m_ObjectHideFlags: 0
@@ -985,7 +2498,7 @@ Transform:
   m_GameObject: {fileID: 2997445460581814070}
   serializedVersion: 2
   m_LocalRotation: {x: -0.073095374, y: -0.010871641, z: 0.3782442, w: -0.9227514}
-  m_LocalPosition: {x: -0.060900014, y: 0.026800059, z: 0.00009997658}
+  m_LocalPosition: {x: -0.0609, y: 0.0268, z: 0.0001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1023,6 +2536,37 @@ Transform:
   - {fileID: 8456004690242766904}
   - {fileID: 2965819878502616226}
   m_Father: {fileID: 4516556844453334101}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3118086973028822952
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7726741152478864344}
+  m_Layer: 6
+  m_Name: IK foot_l
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7726741152478864344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3118086973028822952}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4618696006515896904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3183779451154164292
 GameObject:
@@ -1843,6 +3387,159 @@ Transform:
   - {fileID: 2855004386349645878}
   m_Father: {fileID: 2965819878502616226}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5529497651468508240
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6763695717185299460}
+  - component: {fileID: 7420356655409608195}
+  m_Layer: 6
+  m_Name: StationAttendant_Eye_L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6763695717185299460
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5529497651468508240}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4818147424541885347}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!137 &7420356655409608195
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5529497651468508240}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fcf8b3fbcffc024a999dd5c4deab138, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: 5fa416d641f22f54cb0c165f6548c6b8, type: 2}
+  m_Bones:
+  - {fileID: 4618696006515896904}
+  - {fileID: 5629229058350388985}
+  - {fileID: 4587795425613195120}
+  - {fileID: 2561867776959765389}
+  - {fileID: 224381773812101461}
+  - {fileID: 4516556844453334101}
+  - {fileID: 7011958270157664317}
+  - {fileID: 2965819878502616226}
+  - {fileID: 6652887662782061430}
+  - {fileID: 1978401705671467644}
+  - {fileID: 417446660190978945}
+  - {fileID: 8847129883265946195}
+  - {fileID: 484077527394618550}
+  - {fileID: 1572697765526210809}
+  - {fileID: 4506837490859556281}
+  - {fileID: 4910412309755306084}
+  - {fileID: 3154379603235874325}
+  - {fileID: 3353819354781949733}
+  - {fileID: 366666908997129844}
+  - {fileID: 2397902352324732054}
+  - {fileID: 7027650807470322846}
+  - {fileID: 2752574302935239589}
+  - {fileID: 7723915746698407250}
+  - {fileID: 9186967969816212401}
+  - {fileID: 8637504095873713075}
+  - {fileID: 8456004690242766904}
+  - {fileID: 3408922602404933176}
+  - {fileID: 6751642836525008451}
+  - {fileID: 2792721761067500265}
+  - {fileID: 5387128247114028421}
+  - {fileID: 3906897698609540368}
+  - {fileID: 1745847091595133332}
+  - {fileID: 5711580109476385348}
+  - {fileID: 7755859777551253867}
+  - {fileID: 951027175442188153}
+  - {fileID: 7429013875228719383}
+  - {fileID: 2351088469708437891}
+  - {fileID: 7351457769190507078}
+  - {fileID: 1061796137665249941}
+  - {fileID: 6998849430162098796}
+  - {fileID: 3174313683316162621}
+  - {fileID: 6558452704609359753}
+  - {fileID: 3708823912146665509}
+  - {fileID: 3291823062037311770}
+  - {fileID: 6666868815249553334}
+  - {fileID: 1370788787879617632}
+  - {fileID: 5425247650730561162}
+  - {fileID: 7512908638858271774}
+  - {fileID: 7873849319475037479}
+  - {fileID: 7199397735193609571}
+  - {fileID: 8866194772263258510}
+  - {fileID: 8108616485286864940}
+  - {fileID: 659450534733520727}
+  - {fileID: 1431051241788832142}
+  - {fileID: 446966305615618116}
+  - {fileID: 434804294095052245}
+  - {fileID: 5991284235307608474}
+  - {fileID: 856414826906478750}
+  - {fileID: 7951167133473192073}
+  - {fileID: 7478138144066402564}
+  - {fileID: 5527849826636879191}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 4618696006515896904}
+  m_AABB:
+    m_Center: {x: -0.00011730194, y: 1.4930173, z: 0.002067618}
+    m_Extent: {x: 0.331353, y: 0.37698257, z: 0.34515402}
+  m_DirtyAABB: 0
 --- !u!1 &6065701441997993006
 GameObject:
   m_ObjectHideFlags: 0
@@ -2481,6 +4178,37 @@ Transform:
   m_Children:
   - {fileID: 6751642836525008451}
   m_Father: {fileID: 224381773812101461}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7973991570009370154
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6897919557997989008}
+  m_Layer: 6
+  m_Name: IK foot_r
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6897919557997989008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7973991570009370154}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4618696006515896904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8132530853203685622
 GameObject:

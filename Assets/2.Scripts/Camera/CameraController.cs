@@ -1,37 +1,45 @@
+using KINEMATION.CharacterAnimationSystem.Scripts.Runtime.Camera;
 using UnityEngine;
 
+// 카메라 리그 — 플레이어 발 위치를 따라가고, 입력 각도 · 조준 · 앉기를 CAS 카메라(CharacterCamera, Camera_Main)에 넘김
+// 카메라 위치 · 자세 전환 · 벽 충돌은 CAS 카메라가 계산
 [SelectionBase]
+[DefaultExecutionOrder(-10)] // CAS 카메라(0)가 계산하기 전에 리그를 옮김
 public class CameraController : MonoBehaviour
 {
-    [Header("카메라 위치")]
-    [Tooltip("카메라 위치 — 중심점(CameraTarget) 기준, 화면 방향 오프셋 (X 오른쪽 · Y 위 · Z 뒤는 -)")]
-    [SerializeField] private Vector3 CameraOffset = new Vector3(0.5f, 0.2f, -2f);
-    public Vector3 BaseOffset => CameraOffset; // 원래 카메라 위치 (벽에 줄어들기 전) — CameraCollision이 사용
-
     [Header("수직 각도 제한")]
     public float MinPitch = -30f;
     public float MaxPitch = 60f;
 
     public Camera MainCamera { get; private set; }
     public Camera WorldUICamera { get; private set; }
-    public Vector3 Offset { get; private set; } // 지금 카메라 위치 (중심점 기준) — CameraEffect가 원래 자리로 쓸 때 사용
+    public float Distance { get; private set; } = float.MaxValue; // 지금 카메라 거리 (중심점 기준, 벽에 줄어든 값) — CameraEffect가 연출 전 값으로 갱신
+    public void SetDistance(float distance) { Distance = distance; }
 
+    private CharacterCamera CasCamera; // Camera_Main의 CAS 카메라
     private float Yaw;
     private float Pitch;
 
-    // 카메라 준비 — 찾은 카메라 저장 · 위치 적용 (SceneController_Camera가 호출) (위치는 Mgr_Camera/SetTarget에서 → 다시 여기서 CameraOffset으로)
+    // 카메라 준비 — 찾은 카메라 저장 (SceneController_Camera가 호출)
     public void Init(Camera mainCamera, Camera worldUICamera)
     {
         MainCamera    = mainCamera;
         WorldUICamera = worldUICamera;
-        SetOffset(CameraOffset);
+        CasCamera     = mainCamera.GetComponent<CharacterCamera>();
+        if (CasCamera == null) Debug.LogError("[CameraController] Camera_Main에 CharacterCamera 없음");
     }
 
     private void LateUpdate()
     {
-        if (Mgr_Camera.Inst.Target == null) return;
+        Transform target = Mgr_Camera.Inst.Target;
+        if (target == null) return;
 
-        transform.position = Mgr_Camera.Inst.Target.position;
+        // 리그는 대상의 발 위치 (CameraTarget의 부모 = 플레이어) — 높이는 CAS 카메라 자세가 가짐
+        transform.SetPositionAndRotation(target.parent != null ? target.parent.position : target.position, Quaternion.identity);
+
+        if (CasCamera == null || Character_Player.Inst == null) return;
+        CasCamera.isAiming    = Character_Player.Inst.Animator.IsAim;
+        CasCamera.isCrouching = Character_Player.Inst.Movement.StanceType == EStanceType.Crouch;
     }
 
     public void Rotate(Vector2 look)
@@ -40,15 +48,9 @@ public class CameraController : MonoBehaviour
         Pitch -= look.y * Mgr_Camera.Inst.SensitivityY;
         Pitch  = Mathf.Clamp(Pitch, MinPitch, MaxPitch);
 
-        transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-    }
-
-    // 카메라 위치 적용 — 중심점 기준 오프셋 (메인 · 월드 UI 카메라 함께)
-    public void SetOffset(Vector3 offset)
-    {
-        Offset = offset;
-        MainCamera.transform.localPosition    = offset;
-        WorldUICamera.transform.localPosition = offset;
+        if (CasCamera == null) return;
+        CasCamera.yawInput   = Yaw;
+        CasCamera.pitchInput = Pitch;
     }
 
 #if UNITY_EDITOR

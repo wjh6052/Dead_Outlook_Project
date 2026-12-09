@@ -28,7 +28,7 @@ public class Mgr_Hideout : MonoBehaviour
 
     public bool IsFreeCraft { get; private set; } // 재료 사용 안 함 — 어드민 테스트용 (저장 안 함, 해체해도 재료 안 돌려줌)
     public void SetFreeCraft(bool isOn) { IsFreeCraft = isOn; }
-    private bool UseFreeCraft => IsFreeCraft && Mgr_Game.Inst.IsAdmin; // 어드민일 때만 적용
+    private bool UseFreeCraft => IsFreeCraft && Mgr_Test.IsAdminOn; // 어드민일 때만 적용
 
     private void Awake()
     {
@@ -104,8 +104,11 @@ public class Mgr_Hideout : MonoBehaviour
 
             FRecipe recipe = Mgr_Item.Inst.GetRecipe(target.BoxType.ToString()); // 삭제 전에 종류로 레시피 찾기
             if (recipe != null && !recipe.CanDemolish) { error = "해체할 수 없는 가구입니다"; return false; } // 시트 D열
+            EHideoutBoxType demolishType = target.BoxType;          // 소리용 — 삭제 전에 기억
+            Vector3         demolishPos  = target.transform.position;
             if (!BuildMap.RemoveBox(out error)) return false;
             if (!UseFreeCraft) GiveDemolishItems(recipe); // 무료 제작 중엔 안 줌 (공짜 재료 방지)
+            PlayBuildSound(demolishType, demolishPos, false);
             return true;
         }
 
@@ -125,15 +128,27 @@ public class Mgr_Hideout : MonoBehaviour
                 return false; // 고르기만 — 설치 모드 유지
             }
 
-            return BuildMap.MoveBox(MoveBox, BuildRotation, out error);
+            if (!BuildMap.MoveBox(MoveBox, BuildRotation, out error)) return false;
+            PlayBuildSound(MoveBox.BoxType, MoveBox.transform.position, true); // 옮긴 자리에서 설치 소리
+            return true;
         }
 
         // 설치 — 재료 확인 → 설치 → 재료 빼기 (설치 실패면 재료 그대로)
         string furnitureId = BuildPrefab.BoxType.ToString(); // 레시피 시트 A열 이름
         if (!CanCraft(furnitureId, out error)) return false;
-        if (!BuildMap.PlaceBox(BuildPrefab, BuildRotation, out error)) return false;
+        if (!BuildMap.PlaceBox(BuildPrefab, BuildRotation, out Interactable_Hideout placed, out error)) return false;
         if (!UseFreeCraft) ConsumeMaterials(furnitureId); // 무료 제작 — 재료 그대로
+        PlayBuildSound(placed.BoxType, placed.transform.position, true);
         return true;
+    }
+
+    // 설치 · 해체 소리 — 침낭은 펼치기 · 말기, 나머지 가구는 공통
+    private void PlayBuildSound(EHideoutBoxType type, Vector3 position, bool isInstall)
+    {
+        bool isBag = type == EHideoutBoxType.SleepingBag;
+        ESoundType sound = isInstall ? (isBag ? ESoundType.SleepingBagInstall  : ESoundType.FurnitureInstall)
+                                     : (isBag ? ESoundType.SleepingBagDemolish : ESoundType.FurnitureDemolish);
+        Mgr_Sound.Inst.PlayAt(sound, position);
     }
 
     // 설치 모드 끝 — 은신처 맵 · 설치할 상자 · 회전 비움
@@ -218,7 +233,10 @@ public class Mgr_Hideout : MonoBehaviour
 
         if (Mgr_Map.Inst.CurrentMap is MapController_Hideout hideout)
             foreach (Interactable_Hideout box in hideout.Boxes)
+            {
+                if (box is Interactable_Hideout_WaterPurifier) continue; // 정수기 물병은 재료로 안 씀 — 직접 옮길 때만
                 if (box != null && box is IBoxStorage storage && storage.BoxInventory != null) sources.Add(storage.BoxInventory); // 보관 칸 있는 가구만
+            }
 
         return sources;
     }

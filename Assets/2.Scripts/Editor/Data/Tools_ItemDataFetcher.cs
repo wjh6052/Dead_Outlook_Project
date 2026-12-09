@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using UnityEngine.Networking;
 using GoogleSheetsToUnity;
 using GoogleSheetsToUnity.ThirdPary;
+using TinyJSON;
 
 public class Tools_ItemDataFetcher : EditorWindow
 {
@@ -15,6 +16,10 @@ public class Tools_ItemDataFetcher : EditorWindow
     private static readonly string SaveDir    = "GameData/ItemData"; // 시트별 파일 저장 폴더 (ItemData_{종류}.json) — 프로젝트 루트 기준
     private static readonly string RecipeDir  = "GameData/RecipeData"; // 레시피 파일 저장 폴더 (HideoutFurniture_RecipeData.json) — 프로젝트 루트 기준
     private static readonly string StatDir    = "GameData/PlayerStatData"; // 플레이어 스탯 파일 저장 폴더 (PlayerStatData.json) — 프로젝트 루트 기준
+    private static readonly string NoiseDir   = "GameData/NoiseData"; // 소음 파일 저장 폴더 (NoiseData.json) — 프로젝트 루트 기준
+    private static readonly string LootDir    = "GameData/LootData"; // 파밍 파일 저장 폴더 (FieldLootData.json) — 프로젝트 루트 기준
+    private const string LootDistributionSheet = "FieldLootDistribution_Sheet"; // 방 종류 × 상자 종류 → 목록
+    private const string LootListSheet         = "FieldLootList_Sheet";         // 목록별 아이템
 
     private static int            TotalSheets;
     private static int            LoadedSheets;
@@ -25,6 +30,7 @@ public class Tools_ItemDataFetcher : EditorWindow
     private static int            LoadedItemSheets; // 끝난 아이템 시트 수
     private static bool           ItemSheetFailed;  // 아이템 시트 하나라도 읽기 실패
     private static bool           HasRecipe;        // 레시피 시트 있음 — 아이템 시트가 끝난 뒤 읽기
+    private static bool           HasLoot;          // 파밍 탭 2개 있음 — 아이템 시트가 끝난 뒤 읽기
 
     [MenuItem("Tools/Dead Outlook/데이터/구글시트 업데이트")]
     public static void FetchItemData()
@@ -81,7 +87,15 @@ public class Tools_ItemDataFetcher : EditorWindow
         bool hasStartItem = tabs.Contains(startItemSheet);
         if (!hasStartItem) missingSheets.Add("PlayerStartItem");
 
-        TotalSheets = readTypes.Count + (hasRecipe ? 1 : 0) + (hasStat ? 1 : 0) + (hasStartItem ? 1 : 0); // 아이템 시트들 + 레시피 시트 + 스탯 시트 + 시작 복장 시트
+        const string noiseSheet = "Noise_Sheet";
+        bool hasNoise = tabs.Contains(noiseSheet);
+        if (!hasNoise) missingSheets.Add("Noise");
+
+        bool hasLoot = tabs.Contains(LootDistributionSheet) && tabs.Contains(LootListSheet); // 두 탭을 합쳐 한 파일로 저장
+        if (!hasLoot) missingSheets.Add("FieldLoot");
+        HasLoot = hasLoot;
+
+        TotalSheets = readTypes.Count + (hasRecipe ? 1 : 0) + (hasStat ? 1 : 0) + (hasStartItem ? 1 : 0) + (hasNoise ? 1 : 0) + (hasLoot ? 1 : 0); // 아이템 시트들 + 레시피 시트 + 스탯 시트 + 시작 복장 시트 + 소음 시트 + 파밍(탭 2개를 하나로)
         if (missingSheets.Count > 0)
             Debug.Log($"[Tools_ItemDataFetcher] 아직 없는 시트: {string.Join(", ", missingSheets)}");
 
@@ -94,8 +108,8 @@ public class Tools_ItemDataFetcher : EditorWindow
                 sheet => OnSheetLoaded(sheet, capturedType));
         }
 
-        // 은신처 가구 레시피 시트 — 이름 → ID 변환 때문에 아이템 시트가 끝난 뒤 OnItemSheetDone에서 읽기
-        if (hasRecipe && readTypes.Count == 0)
+        // 은신처 가구 레시피 시트 — 이름 → ID 변환 때문에 아이템 시트가 끝난 뒤 OnItemSheetDone에서 읽기 (파밍 탭도 같음)
+        if ((hasRecipe || hasLoot) && readTypes.Count == 0)
             OnItemSheetDone();
 
         // 플레이어 캐릭터별 스탯 시트
@@ -105,6 +119,10 @@ public class Tools_ItemDataFetcher : EditorWindow
         // 플레이어 캐릭터별 시작 복장 시트
         if (hasStartItem)
             SpreadsheetManager.Read(new GSTU_Search(SheetID, startItemSheet), OnStartItemSheetLoaded);
+
+        // 소음 종류별 값 시트
+        if (hasNoise)
+            SpreadsheetManager.Read(new GSTU_Search(SheetID, noiseSheet), OnNoiseSheetLoaded);
     }
 
     // 구글 시트의 탭 이름 목록 받기 — 실패하면 null
@@ -164,12 +182,9 @@ public class Tools_ItemDataFetcher : EditorWindow
                     melee.AttackSpeed     = cells.Count > 9 && !string.IsNullOrEmpty(cells[9].value) ? float.Parse(cells[9].value) : 1f;
                     melee.WeaponMeleeType = cells.Count > 10 && !string.IsNullOrEmpty(cells[10].value) ? cells[10].value.Trim() : "TwoHand_Blunt";
                     melee.HandType        = cells.Count > 11 && !string.IsNullOrEmpty(cells[11].value) ? cells[11].value.Trim() : "TwoHand";
-                }));
-                break;
-            case EItemType.WeaponRanged:
-                SaveSheet(itemType, ParseRows<ItemDataDTO_Weapon>(sheet, itemType, (ranged, cells) =>
-                {
-                    ranged.WeaponType = "Ranged";
+                    melee.MaxDurability   = cells.Count > 12 && !string.IsNullOrEmpty(cells[12].value) ? float.Parse(cells[12].value) : 0f; // 빈 칸은 닳지 않음
+                    melee.RepairAmount    = cells.Count > 13 && !string.IsNullOrEmpty(cells[13].value) ? float.Parse(cells[13].value) : 0f; // 빈 칸은 수리 불가
+                    melee.HitSoundType    = cells.Count > 14 && !string.IsNullOrEmpty(cells[14].value) ? cells[14].value.Trim() : "";           // 타격음 종류 — 빈 칸은 한손 쇠
                 }));
                 break;
             case EItemType.Medical:
@@ -210,6 +225,7 @@ public class Tools_ItemDataFetcher : EditorWindow
                 {
                     throwable.ThrowForce = cells.Count > 8 && !string.IsNullOrEmpty(cells[8].value) ? float.Parse(cells[8].value) : 10f;           // 빈 칸은 10
                     throwable.NoiseType  = cells.Count > 9 && !string.IsNullOrEmpty(cells[9].value) ? cells[9].value.Trim() : "GlassBreak";       // 빈 칸은 유리 깨짐
+                    throwable.MaxThrowCount = cells.Count > 10 && !string.IsNullOrEmpty(cells[10].value) ? int.Parse(cells[10].value) : 1; // 빈 칸은 1
                 }));
                 break;
             default: // 전용 칸 없는 아이템 (General · Tool)
@@ -221,20 +237,29 @@ public class Tools_ItemDataFetcher : EditorWindow
         OnItemSheetDone();
     }
 
-    // 아이템 시트 하나 끝 — 모두 끝나면 레시피 시트 읽기 (실패한 시트가 있으면 레시피는 기존 파일 유지)
+    // 아이템 시트 하나 끝 — 모두 끝나면 레시피 시트 읽기 (실패한 시트가 있으면 레시피는 기존 파일 유지) · 파밍 탭도 같은 방식
     private static void OnItemSheetDone()
     {
         LoadedItemSheets++;
-        if (LoadedItemSheets < TotalItemSheets || !HasRecipe) return;
+        if (LoadedItemSheets < TotalItemSheets || (!HasRecipe && !HasLoot)) return;
 
         if (ItemSheetFailed || NameToID.Count == 0)
         {
-            Debug.LogError("[Tools_ItemDataFetcher] 아이템 시트를 다 읽지 못해 레시피 이름을 변환할 수 없음 — 레시피는 기존 파일을 유지합니다.");
-            OnSheetDone();
+            if (HasRecipe)
+            {
+                Debug.LogError("[Tools_ItemDataFetcher] 아이템 시트를 다 읽지 못해 레시피 이름을 변환할 수 없음 — 레시피는 기존 파일을 유지합니다.");
+                OnSheetDone();
+            }
+            if (HasLoot)
+            {
+                Debug.LogError("[Tools_ItemDataFetcher] 아이템 시트를 다 읽지 못해 파밍 아이템 이름을 변환할 수 없음 — 파밍은 기존 파일을 유지합니다.");
+                OnSheetDone();
+            }
             return;
         }
 
-        SpreadsheetManager.Read(new GSTU_Search(SheetID, "HideoutFurniture_Recipe_Sheet"), OnRecipeSheetLoaded);
+        if (HasRecipe) SpreadsheetManager.Read(new GSTU_Search(SheetID, "HideoutFurniture_Recipe_Sheet"), OnRecipeSheetLoaded);
+        if (HasLoot)   EditorCoroutineRunner.StartCoroutine(C_ReadLootSheets());
     }
 
     private const int RecipeMaterialColumn = 4;  // E열 — 재료1 (A 결과 · B 이름 · C 제작 가능 · D 해체 가능)
@@ -306,6 +331,140 @@ public class Tools_ItemDataFetcher : EditorWindow
         }
     }
 
+    // 파밍 탭 2개 읽기 — 목록 다음 분배(목록 이름 확인), 둘 다 읽으면 FieldLootData.json 하나로 저장 (하나라도 실패하면 기존 파일 유지)
+    private static IEnumerator C_ReadLootSheets()
+    {
+        List<List<string>> listRows = null;
+        List<List<string>> distRows = null;
+        yield return EditorCoroutineRunner.StartCoroutine(C_ReadSheetValues(LootListSheet, rows => listRows = rows));
+        yield return EditorCoroutineRunner.StartCoroutine(C_ReadSheetValues(LootDistributionSheet, rows => distRows = rows));
+
+        if (listRows == null || distRows == null)
+        {
+            Debug.LogError("[Tools_ItemDataFetcher] 파밍 탭 읽기 실패 — 기존 파일을 유지합니다.");
+            OnSheetDone();
+            yield break;
+        }
+
+        LootDataList data = new LootDataList();
+        ParseLootLists(listRows, data);
+        ParseLootDistributions(distRows, data);
+
+        if (!Directory.Exists(LootDir)) Directory.CreateDirectory(LootDir);
+        File.WriteAllText($"{LootDir}/FieldLootData.json", JsonUtility.ToJson(data, true));
+        Debug.Log($"[Tools_ItemDataFetcher] 파밍 저장 — 목록 {data.Lists.Count}개 · 분배 {data.Distributions.Count}줄 → {LootDir}/FieldLootData.json");
+        SheetCounts["FieldLoot"] = data.Lists.Count;
+
+        OnSheetDone();
+    }
+
+    // 탭 값을 표 그대로 읽기 (A~F열) — GSTU 줄 이름표를 쓰지 않아 같은 값이 반복돼도 경고 없음, 실패하면 null
+    private static IEnumerator C_ReadSheetValues(string sheetName, Action<List<List<string>>> onComplete)
+    {
+        string url = $"https://sheets.googleapis.com/v4/spreadsheets/{SheetID}/values/{sheetName}!A:F";
+
+        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        {
+            request.SetRequestHeader("Authorization", $"Bearer {SpreadsheetManager.Config.gdr.access_token}");
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError($"[Tools_ItemDataFetcher] {sheetName} 읽기 실패 ({request.responseCode})");
+                onComplete?.Invoke(null);
+                yield break;
+            }
+
+            List<List<string>> values = null;
+            try   { values = JSON.Load(request.downloadHandler.text).Make<ValueRange>().values ?? new List<List<string>>(); }
+            catch (Exception e) { Debug.LogError($"[Tools_ItemDataFetcher] {sheetName} 변환 실패: {e.Message}"); }
+            onComplete?.Invoke(values);
+        }
+    }
+
+    // 파밍 목록 탭 — 목록 이름 | 뽑는 횟수 | 아이템 이름 | 확률(%) | 최소 | 최대 (목록 이름 · 뽑는 횟수는 목록 첫 줄에만, 빈 칸은 뽑는 횟수 1 · 최소 1 · 최대 = 최소)
+    private static void ParseLootLists(List<List<string>> rows, LootDataList data)
+    {
+        FLootList current = null; // 지금 채우는 목록 — 목록 줄이 틀리면 null (아래 아이템 줄 건너뜀)
+        for (int r = 1; r < rows.Count; r++) // 0 = 제목 줄
+        {
+            List<string> cells = rows[r];
+            try
+            {
+                string listName = LootCell(cells, 0);
+                if (!string.IsNullOrEmpty(listName)) // 새 목록 시작
+                {
+                    current = null;
+                    if (data.Lists.Exists(l => l.Name == listName)) throw new Exception($"목록 이름 중복 '{listName}'");
+                    int rolls = ParseLootInt(LootCell(cells, 1), 1);
+                    if (rolls < 1) throw new Exception($"뽑는 횟수 1 미만 '{listName}'");
+
+                    current = new FLootList { Name = listName, Rolls = rolls };
+                    data.Lists.Add(current);
+                }
+
+                string itemName = LootCell(cells, 2);
+                if (string.IsNullOrEmpty(itemName)) continue; // 아이템 없는 줄
+                if (current == null) throw new Exception("목록 이름 없는 줄");
+                if (!NameToID.TryGetValue(itemName, out string id)) throw new Exception($"알 수 없는 아이템 이름 '{itemName}'"); // 시트 칸은 이름 — ID로 변환
+
+                FLootItem item = new FLootItem { ID = id, Chance = ParseLootFloat(LootCell(cells, 3)) };
+                item.MinCount = ParseLootInt(LootCell(cells, 4), 1);
+                item.MaxCount = ParseLootInt(LootCell(cells, 5), item.MinCount);
+                if (item.Chance <= 0f)             throw new Exception($"확률 0 이하 '{itemName}'");
+                if (item.MinCount < 1)             throw new Exception($"최소 1 미만 '{itemName}'");
+                if (item.MaxCount < item.MinCount) throw new Exception($"최대 < 최소 '{itemName}'");
+                current.Items.Add(item);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tools_ItemDataFetcher] 파밍 목록 파싱 실패 Row {r + 1}: {e.Message}");
+            }
+        }
+    }
+
+    // 파밍 분배 탭 — 방 종류 | 상자 종류 | 목록 이름 | 가중치 | 최소 | 최대 (빈 칸은 가중치 1 · 최소 0 · 최대 0 = 제한 없음)
+    private static void ParseLootDistributions(List<List<string>> rows, LootDataList data)
+    {
+        for (int r = 1; r < rows.Count; r++) // 0 = 제목 줄
+        {
+            List<string> cells = rows[r];
+            string room      = LootCell(cells, 0);
+            string container = LootCell(cells, 1);
+            string listName  = LootCell(cells, 2);
+            if (string.IsNullOrEmpty(room) && string.IsNullOrEmpty(container) && string.IsNullOrEmpty(listName)) continue; // 빈 줄
+
+            try
+            {
+                if (!Enum.TryParse(room, out ELootRoom _))           throw new Exception($"알 수 없는 방 종류 '{room}'");
+                if (!Enum.TryParse(container, out ELootContainer _)) throw new Exception($"알 수 없는 상자 종류 '{container}'");
+                if (!data.Lists.Exists(l => l.Name == listName))     throw new Exception($"없는 목록 이름 '{listName}'");
+
+                FLootDistribution dist = new FLootDistribution { Room = room, Container = container, ListName = listName };
+                dist.Weight   = ParseLootInt(LootCell(cells, 3), 1);
+                dist.MinCount = ParseLootInt(LootCell(cells, 4), 0);
+                dist.MaxCount = ParseLootInt(LootCell(cells, 5), 0);
+                if (dist.Weight <= 0)                                   throw new Exception("가중치 0 이하");
+                if (dist.MinCount < 0 || dist.MaxCount < 0)             throw new Exception("최소 · 최대 음수");
+                if (dist.MaxCount > 0 && dist.MinCount > dist.MaxCount) throw new Exception("최대 < 최소");
+                data.Distributions.Add(dist);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tools_ItemDataFetcher] 파밍 분배 파싱 실패 Row {r + 1}: {e.Message}");
+            }
+        }
+    }
+
+    // 파밍 탭 칸 — 없거나 빈 칸이면 ""
+    private static string LootCell(List<string> cells, int index) => cells != null && index < cells.Count && cells[index] != null ? cells[index].Trim() : "";
+
+    // 파밍 탭 정수 칸 — 빈 칸은 empty
+    private static int ParseLootInt(string value, int empty) => string.IsNullOrEmpty(value) ? empty : int.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+
+    // 파밍 탭 확률 칸 — % 표시는 떼고 읽음, 빈 칸은 0
+    private static float ParseLootFloat(string value) => string.IsNullOrEmpty(value) ? 0f : float.Parse(value.Replace("%", ""), System.Globalization.CultureInfo.InvariantCulture);
+
     // 스탯 시트 읽기 — 캐릭터 | 최대 체력 | 근접 공격력 배율 | 최대 스태미나 | 달리기 소모 | 과적 무게 | 배고픔 감소 | 목마름 감소 | 받는 데미지 배율 | 잡힘 힘 (실제 값, 빈 칸은 -1 = 씬 기본값)
     private static void OnStatSheetLoaded(GstuSpreadSheet sheet)
     {
@@ -356,11 +515,11 @@ public class Tools_ItemDataFetcher : EditorWindow
         OnSheetDone();
     }
 
-    // 시작 복장 시트의 B열부터 칸 순서 — 모자 | 겉옷 | 상의 | 하의 | 신발 | 손목 | 조끼 | 가방 | 허리_R | 허리_L | 등
+    // 시작 복장 시트의 B열부터 칸 순서 — 모자 | 겉옷 | 상의 | 하의 | 신발 | 손목 | 조끼 | 가방 | 허리_R | 허리_L | 등 | 던지는 아이템
     private static readonly EEquipSlotType[] StartItemSlots =
     {
         EEquipSlotType.Hat, EEquipSlotType.Outer, EEquipSlotType.Top, EEquipSlotType.Bottom, EEquipSlotType.Shoes, EEquipSlotType.Wrist,
-        EEquipSlotType.Vest, EEquipSlotType.Bag, EEquipSlotType.Hip_R, EEquipSlotType.Hip_L, EEquipSlotType.Back,
+        EEquipSlotType.Vest, EEquipSlotType.Bag, EEquipSlotType.Hip_R, EEquipSlotType.Hip_L, EEquipSlotType.Back, EEquipSlotType.Throwable,
     };
 
     // 시작 복장 시트 읽기 — 캐릭터 | 칸마다 아이템 ID (빈칸은 장착 안 함)
@@ -401,6 +560,52 @@ public class Tools_ItemDataFetcher : EditorWindow
         OnSheetDone();
     }
 
+    // 소음 시트 읽기 — 이름(한글, 저장 안 함) | 종류(ENoiseType) | 사거리 | 세기
+    private static void OnNoiseSheetLoaded(GstuSpreadSheet sheet)
+    {
+        // 제목 줄도 없는 응답은 저장 안 함 — 기존 파일 유지
+        if (sheet.rows.primaryDictionary.Count == 0)
+        {
+            Debug.LogError("[Tools_ItemDataFetcher] Noise_Sheet 읽기 실패 — 기존 파일을 유지합니다.");
+            OnSheetDone();
+            return;
+        }
+
+        NoiseDataList data = new NoiseDataList();
+
+        foreach (var pair in sheet.rows.primaryDictionary)
+        {
+            if (pair.Key == 1) continue; // 제목 줄
+
+            List<GSTU_Cell> cells = pair.Value;
+            if (cells.Count < 4 || string.IsNullOrEmpty(cells[1].value)) continue; // 종류 없음
+
+            try
+            {
+                string type = cells[1].value.Trim();
+                if (!Enum.IsDefined(typeof(ENoiseType), type)) throw new Exception($"알 수 없는 소음 종류 '{type}' — ENoiseType에 없음");
+
+                data.Noises.Add(new FNoiseData
+                {
+                    Type      = type,
+                    Radius    = float.Parse(cells[2].value, System.Globalization.CultureInfo.InvariantCulture),
+                    Intensity = float.Parse(cells[3].value, System.Globalization.CultureInfo.InvariantCulture),
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tools_ItemDataFetcher] 소음 파싱 실패 Row {pair.Key}: {e.Message}");
+            }
+        }
+
+        if (!Directory.Exists(NoiseDir)) Directory.CreateDirectory(NoiseDir);
+        File.WriteAllText($"{NoiseDir}/NoiseData.json", JsonUtility.ToJson(data, true));
+        Debug.Log($"[Tools_ItemDataFetcher] 소음 저장 — {data.Noises.Count}종 → {NoiseDir}/NoiseData.json");
+        SheetCounts["Noise"] = data.Noises.Count;
+
+        OnSheetDone();
+    }
+
     // 스탯 칸 읽기 — 실제 값, 빈 칸은 -1 (씬 기본값 사용)
     private static float ParseStat(List<GSTU_Cell> cells, int index) => cells.Count > index && !string.IsNullOrEmpty(cells[index].value) ? float.Parse(cells[index].value, System.Globalization.CultureInfo.InvariantCulture) : -1f;
 
@@ -413,7 +618,7 @@ public class Tools_ItemDataFetcher : EditorWindow
         AssetDatabase.Refresh();
 
         // 시트별 개수 — 타입 순서, 레시피 · 스탯은 마지막
-        List<string> sheetNames = new List<string>(Enum.GetNames(typeof(EItemType))) { "Recipe", "PlayerStat", "PlayerStartItem" };
+        List<string> sheetNames = new List<string>(Enum.GetNames(typeof(EItemType))) { "Recipe", "PlayerStat", "PlayerStartItem", "Noise", "FieldLoot" };
         List<string> countTexts = new List<string>();
         foreach (string sheetName in sheetNames)
             if (SheetCounts.TryGetValue(sheetName, out int count)) countTexts.Add($"{sheetName} {count}");

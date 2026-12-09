@@ -13,7 +13,8 @@
             "IconKey": "Prefab/Item/Throwable/PF_Glass_Bottle/Icon_Glass_Bottle",
             "PrefabKey": "Prefab/Item/Throwable/PF_Glass_Bottle/PF_Glass_Bottle",
             "ThrowForce": 10.0,
-            "NoiseType": "GlassBreak"
+            "NoiseType": "GlassBreak",
+            "MaxThrowCount": 1
         },
         {
             "ItemType": "Throwable",
@@ -28,7 +29,8 @@
             "IconKey": "Prefab/Item/Throwable/PF_Aluminum_Can/Icon_Aluminum_Can",
             "PrefabKey": "Prefab/Item/Throwable/PF_Aluminum_Can/PF_Aluminum_Can",
             "ThrowForce": 12.0,
-            "NoiseType": "GlassBreak"
+            "NoiseType": "GlassBreak",
+            "MaxThrowCount": 5
         }
     ]
 }

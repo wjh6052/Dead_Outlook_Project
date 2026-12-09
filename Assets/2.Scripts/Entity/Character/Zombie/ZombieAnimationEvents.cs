@@ -20,5 +20,7 @@ public class ZombieAnimationEvents : MonoBehaviour
     #region 애니메이션 이벤트 — 클립에 입력된 함수 이름과 같아야 함
     public void OnBite()    => Zombie.OnBite();
     public void EndAttack() => Zombie.EndAttack();
+    public void OnBodyFall() => Zombie.OnBodyFall();
+    public void OnDoorHit()  => Zombie.OnDoorHit();
     #endregion
 }

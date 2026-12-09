@@ -53,7 +53,7 @@ public class Interactable_EscapeZone : Interactable
         if (Escape_Timer.IsReached)
         {
             StopEscape();
-            if (Mgr_Game.Inst.IsAdmin) Mgr_PlayerController.Inst.OpenDeployMap(); // 어드민: 지도에서 선택
+            if (Mgr_Test.IsAdminOn) Mgr_PlayerController.Inst.OpenDeployMap(); // 어드민: 지도에서 선택
             else                       Mgr_Game.Inst.ChangeScene(EScene.Hideout); // 일반: 확인 창 없이 바로 은신처로 귀환
         }
     }

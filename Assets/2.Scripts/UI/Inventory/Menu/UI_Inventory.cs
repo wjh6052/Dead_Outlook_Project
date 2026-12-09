@@ -14,6 +14,8 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
     [FormerlySerializedAs("Weapon_2_EquipSlot")]
     [SerializeField] private UI_EquipSlot Hip_L_EquipSlot;
     [SerializeField] private UI_EquipSlot Back_EquipSlot;
+    [Tooltip("던지는 아이템 칸")]
+    [SerializeField] private UI_EquipSlot Throwable_EquipSlot;
     [SerializeField] private UI_EquipSlot Hat_EquipSlot;
     [SerializeField] private UI_EquipSlot Outer_EquipSlot;
     [SerializeField] private UI_EquipSlot Top_EquipSlot;
@@ -45,6 +47,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
     [SerializeField] private UI_ItemGrid Box_ItemGrid;
 
     private const string ZombiePanelPath = "Prefab/UI/Menu/Inventory/PF_UI_Loot_Zombie"; // 좀비 패널 프리팹 (Resources)
+    private const string WaterPurifierPanelPath = "Prefab/UI/Menu/Inventory/PF_UI_WaterPurifier"; // 정수기 패널 프리팹 (Resources)
 
 
     private void OnDestroy()
@@ -62,6 +65,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
         Hip_R_EquipSlot.Setup(Player_Inventory);
         Hip_L_EquipSlot.Setup(Player_Inventory);
         Back_EquipSlot.Setup(Player_Inventory);
+        Throwable_EquipSlot.Setup(Player_Inventory);
         Hat_EquipSlot.Setup(Player_Inventory);
         Outer_EquipSlot.Setup(Player_Inventory);
         Top_EquipSlot.Setup(Player_Inventory);
@@ -76,6 +80,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
 
         ShowBox(Mgr_PlayerController.Inst.OpenedBox); // 열어 둔 상자가 있으면 상자 칸 (탭을 바꿔 다시 생성돼도 유지)
         ShowZombie(Mgr_PlayerController.Inst.OpenedZombie); // 뒤지는 좀비가 있으면 좀비 패널
+        ShowWaterPurifier(Mgr_PlayerController.Inst.OpenedWaterPurifier); // 열어 둔 정수기가 있으면 정수기 패널
     }
 
     // 장착 칸 · 조끼 · 가방 칸 표시 (열 때 · 장착 변경 시)
@@ -87,6 +92,7 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
         Hip_R_EquipSlot.Show(Player_Inventory.Hip_R_Item);
         Hip_L_EquipSlot.Show(Player_Inventory.Hip_L_Item);
         Back_EquipSlot.Show(Player_Inventory.Back_Item);
+        Throwable_EquipSlot.Show(Player_Inventory.Throwable_Item);
         Hat_EquipSlot.Show(Player_Inventory.Hat_Item);
         Outer_EquipSlot.Show(Player_Inventory.Outer_Item);
         Top_EquipSlot.Show(Player_Inventory.Top_Item);
@@ -126,6 +132,20 @@ public class UI_Inventory : MonoBehaviour, IUI_MenuPanel
         UI_ZombieInventory panel = Instantiate(prefab, Box_ItemGrid.transform.parent);
         panel.Init(zombie);
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)Box_ItemGrid.transform.parent); // 좀비 패널 크기로 맞춤
+    }
+
+    // 정수기 패널 표시 — 상자 칸 자리에 생성 (메뉴가 닫히면 같이 삭제), null이면 생성 안 함
+    private void ShowWaterPurifier(Interactable_Hideout_WaterPurifier purifier)
+    {
+        if (purifier == null) return;
+
+        UI_WaterPurifier prefab = Resources.Load<UI_WaterPurifier>(WaterPurifierPanelPath);
+        if (prefab == null) { Debug.LogError($"[UI_Inventory] 프리팹 없음 — {WaterPurifierPanelPath}"); return; }
+
+        Box_ItemGrid.gameObject.SetActive(false);
+        UI_WaterPurifier panel = Instantiate(prefab, Box_ItemGrid.transform.parent);
+        panel.Init(purifier);
+        LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)Box_ItemGrid.transform.parent); // 정수기 패널 크기로 맞춤
     }
 
 

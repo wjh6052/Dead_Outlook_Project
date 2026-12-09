@@ -37,6 +37,9 @@ public class ItemDataDTO_Weapon : ItemDataDTO
     public string HandType;     // EWeaponHandType 이름 (OneHand · TwoHand)
     public float  Damage;
     public float  AttackSpeed;
+    public float  MaxDurability; // 최대 내구도 (0 = 닳지 않음)
+    public float  RepairAmount;  // 수리 재료 1개로 회복하는 내구도 (0 = 수리 불가)
+    public string HitSoundType;  // EWeaponHitSoundType 이름 (빈 값은 Metal_Tool)
 }
 
 // Medical 전용
@@ -67,6 +70,7 @@ public class ItemDataDTO_Throwable : ItemDataDTO
 {
     public float  ThrowForce; // 던지는 힘
     public string NoiseType;  // ENoiseType 이름 (GlassBreak)
+    public int    MaxThrowCount; // 이 횟수만큼 던지면 부서짐 (1 = 한 번 던지면 부서짐)
 }
 
 // Armor 전용

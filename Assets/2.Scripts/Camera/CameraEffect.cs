@@ -111,6 +111,13 @@ public class CameraEffect : MonoBehaviour
     {
         if (Controller.MainCamera == null) return; // 카메라 준비 전
 
+        // CAS 카메라가 방금 계산한 자리 = 원래 카메라 자리 — 월드 UI 카메라를 같은 자리로, 벽에 줄어든 거리 기록
+        Transform main = Controller.MainCamera.transform;
+        Vector3    basePosition = main.position;
+        Quaternion baseRotation = main.rotation;
+        Controller.WorldUICamera.transform.SetPositionAndRotation(basePosition, baseRotation);
+        if (Mgr_Camera.Inst.Target != null) Controller.SetDistance(Vector3.Distance(basePosition, Mgr_Camera.Inst.Target.position));
+
         if (!HasDefaultFov)
         {
             DefaultFov    = Controller.MainCamera.fieldOfView;
@@ -132,8 +139,8 @@ public class CameraEffect : MonoBehaviour
 
         // 원래 위치 → 클로즈업 위치 섞기
         float t = Mathf.SmoothStep(0f, 1f, CloseUpWeight);
-        Vector3    position = Vector3.Lerp(transform.TransformPoint(Controller.Offset), CloseUpPosition, t);
-        Quaternion rotation = Quaternion.Slerp(transform.rotation, CloseUpRotation, t);
+        Vector3    position = Vector3.Lerp(basePosition, CloseUpPosition, t);
+        Quaternion rotation = Quaternion.Slerp(baseRotation, CloseUpRotation, t);
         float      fov      = DefaultFov + CloseUpFovOffset * t;
 
         // 흔들림 — 남은 시간만큼 약해짐
@@ -273,13 +280,11 @@ public class CameraEffect : MonoBehaviour
             + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
     }
 
-    // 카메라를 CameraController가 정한 자리로 되돌림
+    // 카메라를 CameraController가 정한 자리로 되돌림 — 위치 · 방향은 CAS 카메라가 매 프레임 다시 계산
     private void ResetPose()
     {
         foreach (Camera cam in new[] { Controller.MainCamera, Controller.WorldUICamera })
         {
-            cam.transform.localPosition = Controller.Offset;
-            cam.transform.localRotation = Quaternion.identity;
             if (HasDefaultFov) cam.fieldOfView = DefaultFov;
         }
         ActivePath       = null;

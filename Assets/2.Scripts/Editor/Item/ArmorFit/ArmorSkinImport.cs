@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 // Blender에서 뼈를 붙여 온 옷 모델 → 입는 메쉬 (가중치는 Blender 값 그대로, 정점 · bindposes는 Mannequin_GPT 몸 기준)
 public static class ArmorSkinImport
 {
-    private const string MannequinPath = "Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab"; // 옷 가중치를 칠한 기준 몸 (플레이어 · 좀비와 같은 몸 메쉬)
+    private const string MannequinPath = "Assets/1.Assets/Player/Mannequin_GPT/Mannequin_GPT.fbx"; // 옷 가중치를 칠한 기준 몸 (플레이어 · 좀비와 같은 몸 메쉬)
     private const float  MaxClipPush   = 0.2f; // 뚫림 수정 때 한 정점을 밀 수 있는 최대 거리 (m)
 
 

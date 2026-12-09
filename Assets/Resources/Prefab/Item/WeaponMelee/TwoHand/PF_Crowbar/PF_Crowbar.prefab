@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 220438836654779353}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.21753778, y: 0.59250605, z: 0.23438218, w: 0.73937744}
+  m_LocalPosition: {x: 0.29000005, y: 0.0049998946, z: 0.012999982}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -195,6 +195,7 @@ MonoBehaviour:
     <IsRotated>k__BackingField: 0
     <Icon>k__BackingField: {fileID: 0}
     <Prefab>k__BackingField: {fileID: 0}
+  DropTime: 0
 --- !u!54 &4453578438844351479
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -280,8 +281,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9079310968949279030}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5828368, y: 0.4003769, z: 0.5828364, w: 0.4003767}
-  m_LocalPosition: {x: 0.12799999, y: 0.00000005087512, z: -0.00000016156365}
+  m_LocalRotation: {x: 0.61021787, y: 0.35725975, z: 0.5524144, w: 0.44140458}
+  m_LocalPosition: {x: 0.12666601, y: -0.018431509, z: -0.00000016915357}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

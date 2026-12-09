@@ -58,6 +58,8 @@ public class UI_EquipSlot : UI_ItemGrid
     public override void HighlightSlots(int x, int y, Item item, bool rotated)
     {
         bool canEquip = Owner.CanEquip(SlotType, item);
+        if (!canEquip && UI_ItemIcon.BeingDragged != null && UI_ItemIcon.BeingDragged.Inventory is UI_EquipSlot fromEquip)
+            canEquip = Owner.CanSwapEquip(fromEquip.Type, SlotType, fromEquip.Owner); // 장착 칸끼리 바꾸기
         ESlotHighlight highlight = canEquip ? ESlotHighlight.Valid : ESlotHighlight.Invalid;
         Slot.SetHighlight(highlight);
 
@@ -74,6 +76,7 @@ public class UI_EquipSlot : UI_ItemGrid
             ? inventory.MoveEquip(fromEquip.Type, SlotType, fromEquip.Owner) // 장착 칸끼리 (왼쪽 ↔ 오른쪽 허리) · 좀비 ↔ 플레이어 장착 칸
             : inventory.Equip(SlotType, source.Data, item);
 
+        if (changed && source.Data != null && source.Data.Items.Contains(item)) return false; // 묶음에서 1개만 장착됨 — 남은 묶음 아이콘은 제자리로
         if (changed) Destroy(sourceIcon.gameObject);
         return changed;
     }

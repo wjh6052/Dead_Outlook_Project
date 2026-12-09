@@ -20,7 +20,9 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
-# 게임 세이브 파일 (에디터 테스트 시 프로젝트 루트의 GameData/Save에 생성)
+# 게임 세이브 파일 (에디터 테스트 시 프로젝트 루트의 SaveData에 생성)
+/SaveData/
+# 예전 세이브 위치
 /GameData/[Ss]ave/
 
 # 다운로드한 원본 모델 · 텍스처 (용량이 커서 PC에만 보관)
@@ -116,3 +118,7 @@ InitTestScene*.unity*
 # GSTU OAuth 인증 정보 — 커밋 금지
 /[Aa]ssets/9.ThirdParty/Google Sheets to Unity/Resources/GSTU_Config.asset
 /[Aa]ssets/9.ThirdParty/Google Sheets to Unity/Resources/GSTU_Config.asset.meta
+
+# Unity 크래시 복구 씬 (자동 생성)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

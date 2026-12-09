@@ -19,9 +19,9 @@ public class Tools_EquipItemSetting : EditorWindow
 {
     private const string ItemPrefabPath      = "Assets/Resources/Prefab/Item";              // 아이템 프리팹 폴더 (하위 폴더 이름 = 아이템 타입)
     private const string PlayerScenePath    = "Assets/0.Scene/Core/Player_Scene.unity";    // 캐릭터가 있는 씬
-    private const string TPoseModelPath     = "Assets/1.Assets/Player/Humanoid_Bot/Models/Mannequin_GPT.prefab"; // T 포즈 기준 모델 (휴머노이드 조정 자세)
+    private const string TPoseModelPath     = "Assets/1.Assets/Player/Mannequin_GPT/Mannequin_GPT.fbx"; // T 포즈 기준 모델 (휴머노이드 조정 자세)
     private const string StandPoseClipPath      = "Assets/3.Animation/Player/Base Layer/Idle.FBX"; // 무기 전용 대기가 없을 때 서 있는 자세 클립
-    private const string PlayerControllerPath   = "Assets/3.Animation/Player/AC_Player.controller"; // 무기별 자세 · 공격 상태를 찾을 컨트롤러
+    private const string PlayerControllerPath   = "Assets/3.Animation/Player/AC_Player_Overlay.controller"; // 무기별 자세 · 공격 상태를 찾을 컨트롤러 (CAS 상체 오버레이)
 
     private const string ArmorSocketName = "마네킹 원점"; // 옷이 붙는 위치 표시
     private const float  MinSizeRatio      = 0.25f; // 크기 슬라이더 최소 비율
@@ -87,12 +87,14 @@ public class Tools_EquipItemSetting : EditorWindow
     [SerializeField] private EArmorViewPose SelectedArmorPose; // 착용 결과 확인 자세
     private bool ShowFitClearance; // 세부 간격 편집 표시
     [SerializeField, Tooltip("현재 자세의 마네킹 윤곽을 옷 너머로 표시합니다.")] private bool ShowBodyOutline;
+    [SerializeField, Tooltip("양손 무기의 왼손을 게임처럼 GripPoint_L에 붙여 표시합니다.")] private bool ShowLeftGripIk = true;
     private readonly Renderer[] OutlineBody = new Renderer[1]; // 옷 맞춤 씬의 몸 렌더러
     [SerializeField] private float SkinClipGap; // Blender 옷 뚫림 수정 간격 (mm, 0이면 안 함)
     [SerializeField] private float SkinHideDistance; // Blender 옷 몸 숨기기 거리 (cm, 0이면 안 함)
     private SkinnedMeshRenderer PreviewBody;         // 몸 숨기기 미리보기 중인 몸
     private Mesh                PreviewBodyOriginal; // 미리보기 전 몸 메쉬
     private Mesh                PreviewBodyMesh;     // 미리보기용 숨긴 몸 메쉬
+    private float IkPreviewSignature = float.NaN; // 손 IK 미리보기 — 마지막으로 맞춘 상태 값 (그립 · 소켓 · 손이 바뀌면 달라짐)
     private AnimationClip CachedStandClip;    // 상체 클립 아래에 깔 서 있는 자세
 
 
@@ -134,11 +136,13 @@ public class Tools_EquipItemSetting : EditorWindow
     {
         LoadPrefabList();
         SceneView.duringSceneGui += DrawBodyOutline;
+        SceneView.duringSceneGui += UpdateLeftGripPreview;
     }
 
     private void OnDisable()
     {
         SceneView.duringSceneGui -= DrawBodyOutline;
+        SceneView.duringSceneGui -= UpdateLeftGripPreview;
         StopAttackPreview();
     }
 
@@ -295,13 +299,13 @@ public class Tools_EquipItemSetting : EditorWindow
         return null;
     }
 
-    // AC_Player 상체 레이어에서 상태 이름으로 클립 찾기 — 없으면 null
+    // AC_Player_Overlay 상체 레이어에서 상태 이름으로 클립 찾기 — 없으면 null
     private AnimationClip FindUpperClip(string stateName)
     {
         UnityEditor.Animations.AnimatorController controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(PlayerControllerPath);
         if (controller == null) return null;
 
-        return FindClipInMachine(controller.layers[(int)EAnimatorLayer.Upper].stateMachine, stateName);
+        return FindClipInMachine(controller.layers[(int)EOverlayLayer.Upper].stateMachine, stateName);
     }
 
     // 상태 머신과 그 안의 묶음까지 이름으로 클립 찾기
@@ -334,6 +338,7 @@ public class Tools_EquipItemSetting : EditorWindow
 
         DrawPoseSettings(stage.PrefabPath, stage);
         DrawAttackPreview(stage);
+        DrawLeftGripIkToggle(stage);
         if (isArmor)
         {
             if (stage.BoneFit != null) stage.BoneFit.DrawGUI();
@@ -1064,7 +1069,7 @@ public class Tools_EquipItemSetting : EditorWindow
     {
         HandTypes.Clear();
         MeleeTypes.Clear();
-        foreach (string sheet in new[] { "WeaponMelee", "WeaponRanged" })
+        foreach (string sheet in new[] { "WeaponMelee" })
         {
             string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "GameData", "ItemData", $"ItemData_{sheet}.json");
             if (!File.Exists(path)) continue;
@@ -1130,13 +1135,13 @@ public class Tools_EquipItemSetting : EditorWindow
 
     // Blender 옷인지 — 옷 프리팹의 원본 모델에 뼈 있는 메쉬가 있음
 
-    // 아이템별 맞출 위치 — 양손 무기는 오른손 · 등, 한손 무기는 양손 · 양쪽 허리
+    // 아이템별 맞출 위치 — 양손 무기는 오른손 · 왼손 그립 · 등, 한손 무기는 양손 · 양쪽 허리
     private List<EEquipFitMode> GetFitModes(string prefabPath, GameObject prefab)
     {
         if (prefab.GetComponent<EquipItem_Weapon>() == null) return new List<EEquipFitMode> { EEquipFitMode.Body };
 
         bool isTwoHand = HandTypes.TryGetValue(prefabPath, out EWeaponHandType handType) && handType == EWeaponHandType.TwoHand;
-        if (isTwoHand) return new List<EEquipFitMode> { EEquipFitMode.RightHand, EEquipFitMode.HolsterBack };
+        if (isTwoHand) return new List<EEquipFitMode> { EEquipFitMode.RightHand, EEquipFitMode.LeftGrip, EEquipFitMode.HolsterBack };
 
         return new List<EEquipFitMode> { EEquipFitMode.RightHand, EEquipFitMode.LeftHand, EEquipFitMode.HolsterHip_L, EEquipFitMode.HolsterHip_R };
     }
@@ -1166,7 +1171,7 @@ public class Tools_EquipItemSetting : EditorWindow
             case EEquipFitMode.LeftHand:
                 return "Scene 뷰에서 이동(W) · 회전(E)으로 무기를 왼손에 맞추세요.\nGripPoint_L에 저장되며 메쉬는 움직이지 않습니다.";
             case EEquipFitMode.LeftGrip:
-                return "Scene 뷰에서 GripPoint_L을 왼손이 잡을 곳에 맞추세요.\n지금은 왼손 IK가 없어 값만 저장됩니다.";
+                return "Scene 뷰에서 GripPoint_L을 왼손이 잡을 곳에 맞추세요.\n왼손이 게임의 왼손 IK와 같은 자리에 붙어 보입니다.";
             case EEquipFitMode.HolsterBack:
                 return "Scene 뷰에서 무기를 등 위치에 맞추세요.\nHolsterPoint에 저장됩니다.";
             case EEquipFitMode.HolsterHip_R:
@@ -1431,6 +1436,103 @@ public class Tools_EquipItemSetting : EditorWindow
         if (poseClip != null) SampleClip(character, poseClip, 0f);
     }
 
+    // 양손 무기 왼손 IK 미리보기 — GripPoint_L을 움직이거나 자세가 바뀌면 왼팔을 다시 맞춤
+    private void UpdateLeftGripPreview(SceneView view)
+    {
+        if (!(StageUtility.GetCurrentStage() is EquipItemSettingStage stage) || PreviewClip != null) return; // 공격 미리보기 중에는 SamplePreviewClip이 맞춤
+
+        Transform grip = GetLeftGripForIk(stage);
+        if (grip == null) return;
+
+        Transform character = stage.Character.transform;
+        if (GetIkSignature(character, grip) == IkPreviewSignature) return; // 바뀐 것 없음
+
+        ApplyPose(stage.Character, stage.OriginalModel, SelectedPose, stage.PrefabPath); // 팔을 자세대로 되돌린 뒤 다시 맞춤
+        SolveLeftGripIk(character, grip);
+        IkPreviewSignature = GetIkSignature(character, grip);
+        view.Repaint();
+    }
+
+    // 손 IK 미리보기 상태 값 — 그립 · 왼손 소켓 · 두 손 중 하나라도 바뀌면 달라짐
+    private float GetIkSignature(Transform character, Transform grip)
+    {
+        float     signature = 0f;
+        Transform socket    = FindChild(character, nameof(MeshComponent.HandSocket_L));
+        Transform handLeft  = FindChild(character, "hand_l");
+        Transform handRight = FindChild(character, "hand_r");
+
+        if (grip != null)        signature += Vector3.Dot(grip.position, new Vector3(1.1f, 2.3f, 3.7f)) + Quaternion.Dot(grip.rotation, new Quaternion(4.1f, 5.3f, 6.7f, 7.9f));
+        if (socket != null)      signature += Vector3.Dot(socket.localPosition, new Vector3(8.3f, 9.1f, 10.7f)) + Quaternion.Dot(socket.localRotation, new Quaternion(11.3f, 12.7f, 13.1f, 14.9f));
+        if (handLeft != null)    signature += Vector3.Dot(handLeft.position, new Vector3(15.1f, 16.3f, 17.9f));
+        if (handRight != null)   signature += Vector3.Dot(handRight.position, new Vector3(18.7f, 19.3f, 20.9f));
+        return signature;
+    }
+
+    // 왼손 IK 미리보기를 보일 화면의 GripPoint_L — 양손 무기를 손에 든 화면(오른손 · 왼손)에서 켜져 있을 때만, 아니면 null
+    private Transform GetLeftGripForIk(EquipItemSettingStage stage)
+    {
+        if (!ShowLeftGripIk || !IsLeftGripIkStage(stage) || stage.Character == null || stage.ItemRoot == null) return null;
+        return FindChild(stage.ItemRoot, nameof(EquipItem_Weapon.GripPoint_L));
+    }
+
+    // 왼손 IK가 쓰이는 화면인지 — 양손 무기의 오른손 · 왼손 맞춤
+    private bool IsLeftGripIkStage(EquipItemSettingStage stage)
+    {
+        if (stage == null || (stage.FitMode != EEquipFitMode.RightHand && stage.FitMode != EEquipFitMode.LeftGrip)) return false;
+        return HandTypes.TryGetValue(stage.PrefabPath, out EWeaponHandType handType) && handType == EWeaponHandType.TwoHand;
+    }
+
+    // 왼손 IK 미리보기 켜기 · 끄기 — 끄면 클립 자세 그대로 (IK가 있을 때와 비교)
+    private void DrawLeftGripIkToggle(EquipItemSettingStage stage)
+    {
+        if (!IsLeftGripIkStage(stage)) return;
+
+        bool show = EditorGUILayout.Toggle(new GUIContent("왼손 IK 미리보기", "양손 무기의 왼손을 게임처럼 GripPoint_L에 붙여 표시합니다."), ShowLeftGripIk);
+        if (show == ShowLeftGripIk) return;
+
+        ShowLeftGripIk = show;
+        if (PreviewClip == null) ApplyPose(stage.Character, stage.OriginalModel, SelectedPose, stage.PrefabPath); // 팔을 클립 자세로 — 켰으면 다음 화면 갱신에서 다시 붙음
+        SceneView.RepaintAll();
+    }
+
+    // 왼팔 두 뼈 IK — 손 뼈 목표는 게임과 같은 계산 (PlayerAnimator/UpdateLeftHandIk)
+    private void SolveLeftGripIk(Transform character, Transform grip)
+    {
+        Transform upper  = FindChild(character, "upperarm_l");
+        Transform lower  = FindChild(character, "lowerarm_l");
+        Transform hand   = FindChild(character, "hand_l");
+        Transform socket = FindChild(character, nameof(MeshComponent.HandSocket_L));
+        if (upper == null || lower == null || hand == null || socket == null) return;
+
+        // 손 뼈 자리 = 그립에서 소켓의 손 기준 위치만큼 거꾸로
+        Quaternion inverse = Quaternion.Inverse(socket.localRotation);
+        SolveArmIk(character, upper, lower, hand, grip.TransformPoint(-(inverse * socket.localPosition)), grip.rotation * inverse);
+    }
+
+    // 팔 두 뼈 IK — 어깨 · 팔꿈치를 굽혀 손 뼈를 목표 위치 · 회전에 맞춤
+    private void SolveArmIk(Transform character, Transform upper, Transform lower, Transform hand, Vector3 targetPosition, Quaternion targetRotation)
+    {
+        float upperLength = Vector3.Distance(upper.position, lower.position);
+        float lowerLength = Vector3.Distance(lower.position, hand.position);
+        float reach       = Mathf.Clamp(Vector3.Distance(upper.position, targetPosition), 0.001f, upperLength + lowerLength - 0.001f); // 팔 길이를 넘으면 다 편 채로
+
+        Vector3 toHand  = hand.position - upper.position;
+        Vector3 toElbow = lower.position - upper.position;
+        Vector3 axis    = Vector3.Cross(toHand, toElbow); // 팔꿈치가 굽는 축
+        if (axis.sqrMagnitude < 1e-8f) axis = Vector3.Cross(toHand, Vector3.down - character.forward); // 팔이 곧으면 팔꿈치를 뒤 · 아래로
+        axis.Normalize();
+
+        float shoulderNow = Vector3.Angle(toHand, toElbow);
+        float elbowNow    = Vector3.Angle(upper.position - lower.position, hand.position - lower.position);
+        float shoulderNew = Mathf.Acos(Mathf.Clamp((upperLength * upperLength + reach * reach - lowerLength * lowerLength) / (2f * upperLength * reach), -1f, 1f)) * Mathf.Rad2Deg;
+        float elbowNew    = Mathf.Acos(Mathf.Clamp((upperLength * upperLength + lowerLength * lowerLength - reach * reach) / (2f * upperLength * lowerLength), -1f, 1f)) * Mathf.Rad2Deg;
+
+        upper.rotation = Quaternion.AngleAxis(shoulderNew - shoulderNow, axis) * upper.rotation; // 어깨 — 팔 길이에 맞게
+        lower.rotation = Quaternion.AngleAxis(elbowNew - elbowNow, axis) * lower.rotation;       // 팔꿈치 굽힘
+        upper.rotation = Quaternion.FromToRotation(hand.position - upper.position, targetPosition - upper.position) * upper.rotation; // 손을 목표 방향으로
+        hand.rotation  = targetRotation;
+    }
+
     // 맞춤 화면의 캐릭터에 클립의 한 시점 적용
     private void SampleClip(GameObject character, AnimationClip clip, float time)
     {
@@ -1506,6 +1608,9 @@ public class Tools_EquipItemSetting : EditorWindow
     {
         if (PreviewWornObject != null && AssetDatabase.GetAssetPath(clip).Contains(UpperClipFolder)) SampleUpperClip(character, clip, time);
         else SampleClip(character, clip, time);
+
+        Transform grip = GetLeftGripForIk(PreviewStage); // 게임처럼 공격 중에도 왼손을 그립에
+        if (grip != null) SolveLeftGripIk(character.transform, grip);
         ArmorPreviewBody.SyncPose(); // 다른 캐릭터 몸도 같은 자세
     }
 
@@ -1596,7 +1701,7 @@ public class Tools_EquipItemSetting : EditorWindow
         GUILayout.Label("장착했을 때", EditorStyles.boldLabel);
         bool isOneHand = modes.Contains(EEquipFitMode.LeftHand);
         if (isOneHand) DrawFitModeButtons(stage, EEquipFitMode.LeftHand, EEquipFitMode.RightHand);
-        else           DrawFitModeButtons(stage, EEquipFitMode.RightHand); // 양손 무기는 오른손만
+        else           DrawFitModeButtons(stage, EEquipFitMode.RightHand, EEquipFitMode.LeftGrip); // 양손 무기는 오른손 · 왼손 그립
 
         EditorGUILayout.Space(4);
         GUILayout.Label("몸에 부착", EditorStyles.boldLabel);
@@ -1614,7 +1719,8 @@ public class Tools_EquipItemSetting : EditorWindow
         foreach (EEquipFitMode mode in modes)
         {
             bool   isCurrent = stage.FitMode == mode;
-            string label     = HasFitValue(prefab, mode) ? $"{GetModeLabel(mode)} ✓" : GetModeLabel(mode); // 저장된 값이 있으면 체크
+            string label     = $"{GetModeLabel(mode)} ({GetPointName(mode)})"; // 무기 프리팹 안에서 옮기는 기준점 이름
+            if (HasFitValue(prefab, mode)) label += " ✓"; // 저장된 값이 있으면 체크
             if (GUILayout.Toggle(isCurrent, label, "Button", GUILayout.Height(26)) && !isCurrent)
                 EditorApplication.delayCall += () => ChangeFitMode(stage, mode);
         }

@@ -31,7 +31,7 @@ public class UI_Menu : MonoBehaviour
 
     private Dictionary<EMenuTab, MonoBehaviour> PanelPrefabs = new Dictionary<EMenuTab, MonoBehaviour>(); // 탭별 패널 프리팹
     private MonoBehaviour CurrentPanel; // 지금 열린 패널 (없으면 null)
-    private EMenuTab      CurrentTab;   // 지금 고른 탭
+    public EMenuTab       CurrentTab { get; private set; } // 지금 고른 탭
 
 
     private void Awake()
@@ -66,7 +66,7 @@ public class UI_Menu : MonoBehaviour
     public void ShowTab(EMenuTab tab)
     {
         Craft_Tab.gameObject.SetActive(Mgr_Hideout.Inst.CanBuildHere); // 은신처에서만 제작 탭
-        Test_Tab.gameObject.SetActive(Mgr_Game.Inst.IsAdmin);          // 어드민일 때만 테스트 탭
+        Test_Tab.gameObject.SetActive(Mgr_Test.IsAdminOn);          // 어드민일 때만 테스트 탭
         Inventory_Tab.interactable = tab != EMenuTab.Inventory; // 고른 탭은 눌린 상태
         Craft_Tab.interactable     = tab != EMenuTab.Craft;
         Info_Tab.interactable      = tab != EMenuTab.Info;
